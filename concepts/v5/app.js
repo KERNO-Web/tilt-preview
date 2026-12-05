@@ -137,10 +137,7 @@
   const OBJ = { aegis: ['Аегис', 'icons/aegis.png'], baron: ['Бафф Барона', 'icons/baron.png'] };
   const obj = (kind, t, k) => `<span class="obj obj--${kind}" title="${OBJ[kind][0]} у ${short(k)}, ещё ${clock(t)}"><img src="${OBJ[kind][1]}" alt="" width="22" height="22"><span class="sr">${OBJ[kind][0]}, ещё </span><span class="num" data-cd="${t}" data-loop="0">${clock(t)}</span></span>`;
   /* перевес по золоту: от центра к лидеру, полная половина = 10 тыс. */
-  const goldline = (lv) => {
-    const w = Math.min(50, Math.abs(lv.gold) / 10000 * 50).toFixed(1), a = lv.gold > 0;
-    return `<span class="gl" aria-hidden="true"><span class="gl-h"><i class="fa" style="width:${a ? w * 2 : 0}%"></i></span><span class="gl-h"><i class="fb" style="width:${a ? 0 : w * 2}%"></i></span></span>`;
-  };
+
   function pastBlock(m, x, isCs) {
     const won = x.w ?? (x.r[0] > x.r[1] ? 0 : 1), sc = x.r || x.k, sep = isCs ? ':' : '–';
     /* лучший — в команде-победителе: в CS2 по урону за раунд, в Dota/LoL по (убийства + помощь) / смерти */
@@ -218,8 +215,8 @@
       const dk = (arr) => arr.map((d) => DRAKE[d]).join(', ') || 'нет';
       const leadB = lv.gold < 0;
       info = `<div class="lv lv--moba">
-        <div class="gold gold--${leadB ? 'b' : 'a'}"><span class="gold-l">Перевес по золоту</span><b class="num">+${tys(lv.gold)}</b><span class="gold-k">у ${short(leadB ? m.b : m.a)}</span>${goldline(lv)}</div>
         <div class="tape">
+          <div class="tp tp--gold gold--${leadB ? 'b' : 'a'}"><span class="tp-l">Золото</span><b class="gold-v num">+${tys(lv.gold)} <span>у ${short(leadB ? m.b : m.a)}</span></b></div>
           ${row('Убийства', lv.kills[0], lv.kills[1])}
           ${row('Вышки', lost(lv.tb), lost(lv.ta))}
           ${row(lv.lol ? 'Ингибиторы' : 'Бараки', lost(lv.rb), lost(lv.ra), '', true)}
@@ -448,8 +445,8 @@
   }
 
   function mnav() {
-    $('#mnav').innerHTML = [['Ставки', 'ticket'], ['Мини-игры', 'gamepad-2'], ['Маркет', 'store'], ['Раздача', 'gift'], ['Мои ставки', 'receipt-text']]
-      .map(([t, ic], i) => `<a href="#"${i === 0 ? ' aria-current="page"' : ''}>${I(ic)}<span>${t}</span>${i === 4 ? `<span class="n" data-mybets>${state.mybets}</span>` : ''}</a>`).join('');
+    $('#mnav').innerHTML = [['Ставки', 'ticket'], ['Мои ставки', 'receipt-text']]
+      .map(([t, ic], i) => `<a href="#"${i === 0 ? ' aria-current="page"' : ''}>${I(ic)}<span>${t}</span>${i === 1 ? `<span class="n" data-mybets>${state.mybets}</span>` : ''}</a>`).join('');
   }
   function sound() {
     const b = $('[data-sound-toggle]'), on = document.body.dataset.sound !== 'off';

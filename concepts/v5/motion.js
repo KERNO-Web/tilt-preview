@@ -48,7 +48,7 @@
     const d = e.detail || {};
     if (d.buttonEl || d.slipEl) return;           // полные опции fx.js обработает сам
     const slip = $('#slip'), bal = $('[data-balance]'), to = +bal.dataset.value, amount = +d.amount || 0;
-    const legs = (d.legs || []).map((l) => ({ match: l.vs || l.match, pick: 'Победа ' + l.pick, odds: +l.odds, gameName: l.gameName, mark: l.mark, ev: l.ev, stage: l.stage, when: l.when }));
+    const legs = (d.legs || []).map((l) => ({ match: l.vs || l.match, pick: 'Победа ' + l.pick, odds: +l.odds, game: l.game, gameName: l.gameName, mark: l.mark, ev: l.ev, stage: l.stage, when: l.when }));
     const single = Array.isArray(d.odds);
     const each = single ? amount / Math.max(1, legs.length) : amount;
     const payout = single ? legs.reduce((a, l) => a + each * l.odds, 0) : amount * (+d.odds || 1);

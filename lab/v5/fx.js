@@ -64,23 +64,24 @@
 .rc-logo{font:900 26px/1 Unbounded,system-ui,sans-serif;letter-spacing:-.02em;}
 .rc-top span{font-size:12px;font-weight:600;text-align:right;color:#4A4741;font-variant-numeric:tabular-nums;}
 .rc-band{height:8px;margin-top:10px;background:radial-gradient(circle,var(--accent,#FF7A2A) 1.6px,transparent 2px) 0 0/5px 5px;}
-.rc-leg{padding-top:12px;border-top:1.5px dashed rgba(14,13,12,.35);}
+.rc-leg{--g:#0E0D0C;padding:12px 0 0;border-top:1.5px dashed rgba(14,13,12,.35);}
 .rc-g{display:flex;align-items:center;gap:6px;font-size:12px;color:#4A4741;}
-.rc-g .gmark{width:15px;height:15px;color:#0E0D0C;}
-.rc-g b{font-weight:700;color:#0E0D0C;}
+.rc-n{flex:none;display:grid;place-items:center;width:22px;height:22px;background:#0E0D0C;color:#FFFFFF;font:900 12px/1 Unbounded,system-ui,sans-serif;}
+.rc-chip{flex:none;display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 7px;background:var(--g);color:#0E0D0C;font:900 11px/1 Unbounded,system-ui,sans-serif;text-transform:uppercase;}
+.rc-chip .gmark{width:13px;height:13px;color:#0E0D0C;}
 .rc-g span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.rc-m{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:4px;}
+.rc-m{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:7px;}
 .rc-m b{font:700 15px/1.25 Onest,system-ui,sans-serif;}
 .rc-m span{font-size:12px;color:#4A4741;white-space:nowrap;}
-.rc-p{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px;padding:6px 8px;background:#F3F0EA;}
+.rc-p{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px;padding:7px 10px 7px 9px;border-left:5px solid var(--g);background:color-mix(in srgb,var(--g) 18%,#FFFFFF);}
 .rc-p span{font-weight:700;}
-.rc-p b{font:900 18px/1 Unbounded,system-ui,sans-serif;font-variant-numeric:tabular-nums;}
-.rc-row{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-weight:600;font-variant-numeric:tabular-nums;}
-.rc-row:first-child{padding-top:12px;border-top:1.5px dashed rgba(14,13,12,.35);}
-.rc-row b{font-weight:700;}
-.rc-win{display:grid;gap:4px;padding:12px 0 2px;border-top:2px solid #0E0D0C;}
-.rc-win span{font-size:12px;font-weight:600;color:#4A4741;}
-.rc-win b{font:900 30px/1 Unbounded,system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.rc-p b{font:900 19px/1 Unbounded,system-ui,sans-serif;font-variant-numeric:tabular-nums;}
+.rc-sum{display:grid;gap:2px;padding:12px 12px 14px;background:#0E0D0C;color:#F3F0EA;}
+.rc-row{display:flex;justify-content:space-between;gap:10px;padding:2px 0;font-weight:600;font-variant-numeric:tabular-nums;color:rgba(243,240,234,.75);}
+.rc-row b{font-weight:700;color:#F3F0EA;}
+.rc-win{display:grid;gap:4px;margin-top:8px;padding-top:10px;border-top:1.5px dashed rgba(243,240,234,.35);}
+.rc-win span{font-size:12px;font-weight:600;color:rgba(243,240,234,.75);}
+.rc-win b{font:900 30px/1 Unbounded,system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--accent,#FF7A2A);}
 .rc-code{display:grid;gap:4px;justify-items:center;}
 .rc-bars{width:100%;height:34px;fill:#0E0D0C;}
 .rc-code span{font-size:11px;font-weight:600;color:#4A4741;letter-spacing:.04em;}
@@ -259,6 +260,8 @@
     return `<svg class="rc-bars" viewBox="0 0 ${x} 34" preserveAspectRatio="none" aria-hidden="true">${bars}</svg>`;
   }
 
+  // цвет и короткое имя игры на чеке: каждое событие экспресса своей краской
+  const GCOL = { cs2: '#FF7A2A', dota: '#F0444B', lol: '#9C7FF0' }, GSHORT = { cs2: 'CS2', dota: 'Dota 2', lol: 'LoL' };
   async function betPlaced(o) {
     injectCSS();
     finishCurrent();
@@ -292,11 +295,11 @@
     wrap.setAttribute('role', 'status'); wrap.setAttribute('aria-live', 'polite'); wrap.title = 'Нажми, чтобы оторвать чек';
     const blocks = [
       `<div class="rc-top"><b class="rc-logo">TILT</b><span>Прогноз № ${no}<br>${stamp}</span></div><div class="rc-band"></div>`,
-      ...legs.map((g) => `<div class="rc-leg"><div class="rc-g">${g.mark || ''}<b>${esc(g.gameName || '')}</b><span>${esc(g.ev || '')}${g.stage ? ', ' + esc(g.stage) : ''}</span></div>
+      ...legs.map((g, k) => `<div class="rc-leg" style="--g:${GCOL[g.game] || 'var(--accent,#FF7A2A)'}"><div class="rc-g"><i class="rc-n">${k + 1}</i><b class="rc-chip">${g.mark || ''}${esc(GSHORT[g.game] || g.gameName || '')}</b><span>${esc(g.ev || '')}${g.stage ? ', ' + esc(g.stage) : ''}</span></div>
         <div class="rc-m"><b>${esc(g.match)}</b><span>${esc(g.when || '')}</span></div>
         <div class="rc-p"><span>${esc(g.pick)}</span><b>${(+g.odds).toFixed(2)}</b></div></div>`),
-      `<div class="rc-row"><span>${kind}</span><b>${single ? '—' : (+t.odds).toFixed(2)}</b></div><div class="rc-row"><span>Сумма</span><b>${fmtNum(t.amount)} ${cur}</b></div>`,
-      `<div class="rc-win"><span>Возможный выигрыш</span><b>${fmtNum(t.payout)} ${cur}</b></div>`,
+      `<div class="rc-sum"><div class="rc-row"><span>${kind}</span><b>${single ? '—' : (+t.odds).toFixed(2)}</b></div><div class="rc-row"><span>Сумма</span><b>${fmtNum(t.amount)} ${cur}</b></div>
+        <div class="rc-win"><span>Возможный выигрыш</span><b>${fmtNum(t.payout)} ${cur}</b></div></div>`,
       `<div class="rc-code">${barcode(no)}<span>${no} · демо-баланс, без денег</span></div>`,
     ];
     const inner = document.createElement('div'); inner.className = 'rcpt';
