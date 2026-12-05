@@ -9,8 +9,11 @@
    Персонажи: серые пиксели тени → чёрный, поверх точки цвета зоны на ровной сетке 45°, шаг 6.5 px.
    Эти точки — частицы с отталкиванием от курсора и пружиной возврата. Плоская часть слоя готовится один раз.
 
-   Переход камеры 900 мс easeMove. Только во время перехода: кадр «на двойках» (12 к/с) и сдвиг печатных слоёв
-   (цвет и чёрный разъезжаются на 6 px и сходятся за 300 мс после остановки).
+   Переход камеры 900 мс easeMove, кадр плавный. Эффекты зависят от скорости камеры s (0..1), поэтому растут
+   к середине пути и спадают к концу: разъезд цветной и чёрной формы по ходу движения, шлейф из силуэтов,
+   линии скорости из точек, раздувание точек, инерция слоёв. При прибытии формы чуть проскакивают и встают
+   в приводку. ?fx=-smear,-lines,-split,-bloom,-impact,-lag выключает отдельные эффекты, ?fx=none — все.
+   Высота полосы меняется вместе с карточкой: холст перерисовывается в ResizeObserver до показа кадра.
    prefers-reduced-motion: мгновенная смена с растворением 200 мс, без параллакса и отталкивания. */
 (function () {
   'use strict';
@@ -19,10 +22,20 @@
   const MOTION = {
     ease: [0.2, 0.7, 0.2, 1],        // --ease: появления, схождение слоёв
     easeMove: [0.77, 0, 0.175, 1],   // перемещение камеры
-    dur: { dissolve: 200, scene: 900, misregIn: 160, misregOut: 300 },
-    twosMs: 1000 / 12,
-    misregPx: 7,
+    dur: { dissolve: 200, scene: 900, impact: 300 },
+    // эффекты перехода зависят от скорости камеры s (0 — стоит, 1 — пик), поэтому нарастают и спадают по всему пути
+    vPeak: 2.4,          // px/мс экрана, на которой s = 1
+    misregPx: 11,        // разъезд цветной и чёрной формы при s = 1
+    lagMs: 34,           // инерция слоёв: ближние отстают, дальние забегают
   };
+  // ?fx=-lines,-smear — выключить отдельные эффекты для сравнения
+  const FX = { split: 1, smear: 1, lines: 1, bloom: 1, impact: 1, lag: 1 };
+  (new URLSearchParams(location.search).get('fx') || '').split(',').forEach((t) => {
+    t = t.trim(); if (!t) return;
+    const off = t[0] === '-', k = off ? t.slice(1) : t;
+    if (k === 'none') { for (const n in FX) FX[n] = 0; return; }
+    if (k in FX) FX[k] = off ? 0 : 1;
+  });
   function bezier(x1, y1, x2, y2) {
     const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
     const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
@@ -65,7 +78,8 @@
       // «Все игры»: групповой постер целиком, со своими цветами; тени — нейтральные точки
       id: 'all', x: -2 * ZS, accent: '#A8A398', keepColor: true,
       word: null, stripes: [],
-      fig: { src: 'poster', cx: 10, top: 10, h: 740, fade: { b: 0.16, l: 0.12, t: 0.05, r: 0.05 } },
+      // на компьютере размер и место считает layoutPoster(): во всю высоту полосы, справа от карточки
+      fig: { src: 'poster', cx: 10, top: 10, h: 740, fade: { b: 0.1, l: 0.1, r: 0.02 } },
       narrow: { focus: 0, word: null },
     },
     {
@@ -96,7 +110,7 @@
         [-1000, 620, 360, -110, 26, 'solid'], [-760, 840, 840, 40, 76, 'dots'],
         [-300, 880, 980, 230, 6, 'gold'], [-1080, 330, -100, -170, 50, 'dots'],
       ],
-      fig: { src: 'jinx', cx: 170, top: 30, h: 1020, fade: { b: 0.24, l: 0.08, t: 0.06 } },
+      fig: { src: 'jinx', cx: 190, top: 22, h: 1260, fade: { b: 0.24, l: 0.05 } },
       narrow: { focus: 170, word: { cx: 60, cy: 120 } },
     },
   ];
@@ -167,7 +181,11 @@
       }
     }
     kx.putImageData(kd, 0, 0); cx.putImageData(cd, 0, 0);
-    return { w, h, key: mips(keyC), col: mips(colC), gray, alpha };
+    // силуэт цвета зоны в половину размера: из него «шлейф» персонажа на скорости
+    const silC = canvas(w / 2, h / 2), sl = silC.getContext('2d');
+    sl.drawImage(keyC, 0, 0, silC.width, silC.height);
+    sl.globalCompositeOperation = 'source-in'; sl.fillStyle = accentHex; sl.fillRect(0, 0, silC.width, silC.height);
+    return { w, h, key: mips(keyC), col: mips(colC), sil: mips(silC), gray, alpha };
   }
   // уменьшенные копии форм: общий план не пережимает картинку 1500 px в каждом кадре
   function mips(c0) {
@@ -272,10 +290,13 @@
     const ptrEl = opts.pointerTarget || root;
     let Vw = 0, Vh = 0, dpr = 1, u = 1, narrow = false;
     let OX = 0, OY = 0, RW = 1;          // центр и ширина рамки, куда ставится зона (справа от карточки на сайте)
+    let CARD = -1;                       // правый край карточки «Матч дня» в px сцены (если страница его дала)
     let state = 'all';
     const cam = { cx: 0, cy: 380, z: 1 };
     let tr = null;                    // переход камеры
-    let settleT0 = -1, misDir = [1, 0.35];
+    let impactT0 = -1, impactDir = 1;   // «удар» при прибытии: формы отскакивают и встают в приводку
+    const fxs = { v: 0, s: 0, dir: 1, lineOff: 0 };   // скорость камеры на экране (px/мс), её доля s и направление
+    let lines = [];                      // линии скорости из точек, новый набор на каждый переход
     let dissolve = null;              // reduced motion: снимок прошлого кадра
     const snap = canvas(1, 1);
     const pointer = { x: -1e4, y: -1e4, sx: -1e4, sy: -1e4, in: false, str: 0, mx: 0, my: 0, cmx: 0, cmy: 0 };
@@ -293,6 +314,7 @@
       narrow = Vw <= 700;
       u = narrow ? (opts.zone ? Vw / 760 : Math.min(Vw / 700, Vh / 1150)) : (opts.zone ? Math.min(Vh, REF_H) : Vh) / REF_H;
       frameFor(state);
+      layoutPoster();
       cv.width = Math.round(Vw * dpr); cv.height = Math.round(Vh * dpr);
       snap.width = cv.width; snap.height = cv.height;
     }
@@ -300,6 +322,20 @@
       const z = opts.zone ? opts.zone(Vw, Vh, narrow, st) : null;
       const l = z ? z.l : 0, r = z ? z.r : Vw, t = z ? z.t : 0, b = z ? z.b : Vh;
       OX = (l + r) / 2; OY = (t + b) / 2; RW = Math.max(1, r - l);
+      CARD = z && z.card != null ? z.card : -1;
+    }
+    /* Постер «Все игры» на компьютере: ровно во всю высоту полосы. Влезает справа от карточки — стоит
+       посередине свободного места; не влезает — прижат к правому краю (6% уходят за край, там пасть
+       ракетницы), а лишнее слева прячется под карточку. */
+    function layoutPoster() {
+      const f = figs.find((x) => x.zone.id === 'all'); if (!f) return;
+      const sp = f.spec, s0 = f.spec0;
+      if (narrow || !opts.zone || CARD < 0) { sp.cx = s0.cx; sp.top = s0.top; sp.h = s0.h; return; }
+      const sc = u * (opts.gameZ || 1);
+      sp.top = 0; sp.h = Vh / sc;
+      const Wp = sp.h * sc * f.pl.w / f.pl.h, free0 = CARD + 16;
+      const left = free0 + Wp <= Vw ? free0 + (Vw - free0 - Wp) / 2 : Vw - Wp * 0.94;
+      sp.cx = (left + Wp / 2 - OX) / sc;
     }
     function zAll() { return narrow ? 0.62 : clamp(RW / (u * PANW), 0.25, 0.85); }
     // общий план: сверху полоса под слова, низ персонажей уходит в затухание
@@ -350,7 +386,7 @@
       }
       fieldCols = { BINS, out };
     }
-    function drawField() {
+    function drawField(shift, rMul) {
       const d = D.field, S = scaleOf(d), r = S / (u * cam.z);
       const gw = 16 / (u * K.field);                  // шаг сетки в мире поля: 16 px в наезде
       const sxS = S, X0 = cam.cx + (0 - OX + pointer.cmx * PAR_PX * r) / sxS, X1 = cam.cx + (Vw - OX + pointer.cmx * PAR_PX * r) / sxS;
@@ -371,10 +407,10 @@
           const w1 = Math.sin(vy * 0.16 + 2.4 * Math.sin(ux * 0.045 + vy * 0.02));
           const w2 = Math.sin(ux * 0.11 + 1.9 * Math.sin(vy * 0.07 + ux * 0.01));
           const X = baseX + amp * w1, Y = j * gw + amp * 0.7 * w2;
-          let x = projX(X, S, r), y = projY(Y, S, r);
+          let x = projX(X, S, r) + shift, y = projY(Y, S, r);
           if (x < -4 || y < -4 || x > Vw + 4 || y > Vh + 4) continue;
           const crest = 0.5 + 0.5 * Math.sin(ux * 0.07 + vy * 0.13 + 2.2 * w1);
-          let rr = rBase * (0.35 + 0.95 * crest * crest);
+          let rr = rBase * (0.35 + 0.95 * crest * crest) * rMul;
           if (dent) {
             const dx = x - px, dy = y - py, d2 = dx * dx + dy * dy;
             if (d2 < R2) { const dd = Math.sqrt(d2) || 1, f = 1 - dd / R; x += (dx / dd) * f * f * 22 * str; y += (dy / dd) * f * f * 22 * str; rr *= 1 - 0.65 * f * str; }
@@ -422,10 +458,11 @@
       ctx.globalAlpha = 1;
     }
 
-    // 1 — камера в этой зоне, 0 — ушла дальше чем на 45% шага: прошлая игра не просвечивает за карточкой
+    // Уходящая игра гаснет, пока камера не отъехала на 45% шага: не просвечивает за карточкой.
+    // Новая проявляется раньше, ещё за правым краем: на пике скорости в кадре есть кого смазать.
     function zoneVis(zn) {
-      const fx = narrow && opts.zone ? zn.fig.cx : 0;
-      return smooth(0.45, 0.08, Math.abs(cam.cx - (zn.x + fx)) / ZS);
+      const fx = narrow && opts.zone ? zn.fig.cx : 0, d = Math.abs(cam.cx - (zn.x + fx)) / ZS;
+      return zn.id === state ? smooth(0.85, 0.4, d) : smooth(0.45, 0.08, d);
     }
     /* --- слово --- */
     function wordAlpha(i) {
@@ -497,23 +534,53 @@
       if (lv.settled) resetSim(lv);
       return !lv.settled;
     }
-    function drawFig(f, g, offKey, offCol) {
+    function drawFig(f, g, offKey, offCol, F) {
       const w = f.pl.w * g.a, h = f.pl.h * g.a;
-      if (g.bx + w < 0 || g.bx > Vw || g.by + h < 0 || g.by > Vh) return 0;
+      const trail = FX.smear ? F.s * (12 + 30 * F.s) : 0;
+      if (g.bx + w + trail * 3 < 0 || g.bx - trail * 3 > Vw || g.by + h < 0 || g.by > Vh) return 0;
       const vis = zoneVis(f.zone); if (vis < 0.01) return 0;
+      // постер «Все игры» на компьютере не вылезает из-под карточки: обрезан по её правому краю, край мягкий
+      const clipL = f.zone.id === 'all' && CARD >= 0 && !narrow ? CARD : -1;
+      if (clipL >= 0) {
+        if (g.bx + w + trail * 3 < clipL) { ctx.globalAlpha = 1; return 0; }
+        ctx.save(); ctx.beginPath(); ctx.rect(clipL, 0, Vw - clipL, Vh); ctx.clip();
+      }
+      // шлейф: три силуэта цвета зоны тянутся за персонажем против движения, как смаз в мультфильме
+      if (trail > 0.5) {
+        let ms = 0; const needS = w * dpr * 0.5;
+        while (ms + 1 < f.pl.sil.length && f.pl.sil[ms + 1].width >= needS) ms++;
+        const A = [0.42, 0.24, 0.11];
+        for (let j = 3; j >= 1; j--) {
+          ctx.globalAlpha = vis * F.s * A[j - 1];
+          ctx.drawImage(f.pl.sil[ms], g.bx + offKey[0] + F.dir * j * trail, g.by + offKey[1], w, h);
+        }
+      }
+      const c = drawFigBody(f, g, w, h, vis, offKey, offCol, F);
+      if (clipL >= 0) {
+        if (g.bx < clipL + 72) {
+          const gr = ctx.createLinearGradient(clipL, 0, clipL + 72, 0);
+          gr.addColorStop(0, BG); gr.addColorStop(1, 'rgba(14,13,12,0)');
+          ctx.globalAlpha = 1; ctx.fillStyle = gr; ctx.fillRect(clipL, 0, 72, Vh);
+        }
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+      return c;
+    }
+    function drawFigBody(f, g, w, h, vis, offKey, offCol, F) {
       ctx.globalAlpha = vis;
       let m = 0; const need = w * dpr;
       while (m + 1 < f.pl.key.length && f.pl.key[m + 1].width >= need) m++;
       ctx.drawImage(f.pl.key[m], g.bx + offKey[0], g.by + offKey[1], w, h);
       ctx.drawImage(f.pl.col[m], g.bx + offCol[0], g.by + offCol[1], w, h);
       const lv = f.lv; if (!lv) { ctx.globalAlpha = 1; return 0; }
-      const n = lv.n, X = lv.x, Y = lv.y, Rr = lv.r, ox = lv.ox, oy = lv.oy, a = g.a;
+      const n = lv.n, X = lv.x, Y = lv.y, Rr = lv.r, ox = lv.ox, oy = lv.oy, a = g.a * F.dotMul;
       const bx = g.bx + offCol[0], by = g.by + offCol[1];
       ctx.fillStyle = f.zone.accent; ctx.beginPath();
       let c = 0;
       for (let i = 0; i < n; i++) {
         const rr = Rr[i] * a; if (rr < 0.3) continue;
-        const x = X[i] * a + bx + ox[i], y = Y[i] * a + by + oy[i];
+        const x = X[i] * g.a + bx + ox[i], y = Y[i] * g.a + by + oy[i];
         if (x < -rr || y < -rr || x > Vw + rr || y > Vh + rr) continue;
         if (tr) { const q = rr * 1.77; ctx.rect(x - q * 0.5, y - q * 0.5, q, q); } else { ctx.moveTo(x + rr, y); ctx.arc(x, y, rr, 0, 6.2832); }
         c++;
@@ -524,24 +591,53 @@
     }
 
     /* --- кадр --- */
-    function render(mis) {
+    // F: { mis, s, dir, v, imp, dotMul } — состояние эффектов кадра
+    const lagOf = (layer, F) => (FX.lag ? F.v * MOTION.lagMs * (K[layer] - 0.72) : 0);
+    function render(F) {
       const t0 = performance.now();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.fillStyle = BG; ctx.fillRect(0, 0, Vw, Vh);
-      const offCol = [mis[0] * 0.5, mis[1] * 0.5], offKey = [-mis[0] * 0.5, -mis[1] * 0.5];
-      let n = drawField();
-      for (let i = 0; i < ZONES.length; i++) drawWord(i, offCol);
-      for (let i = 0; i < ZONES.length; i++) drawStripes(ZONES[i], offCol);
+      const hc = F.mis * 0.5;
+      let n = drawField(lagOf('field', F), 1 + (FX.bloom ? 0.55 * F.s : 0) + (FX.impact ? 0.35 * F.imp : 0));
+      for (let i = 0; i < ZONES.length; i++) drawWord(i, [hc + lagOf('word', F), 0]);
+      for (let i = 0; i < ZONES.length; i++) drawStripes(ZONES[i], [hc + lagOf('stripe', F), 0]);
       for (const f of figs) {
-        const g = f.g || figGeom(f);
-        n += drawFig(f, g, offKey, offCol);
+        const g = f.g || figGeom(f), L = lagOf(f.layer, F);
+        n += drawFig(f, g, [-hc + L, 0], [hc + L, 0], F);
       }
+      if (FX.lines && F.s > 0.03) drawLines(F);
       if (dissolve) {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.globalAlpha = dissolve.a; ctx.drawImage(snap, 0, 0); ctx.globalAlpha = 1;
       }
       stats.renders++; stats.dots = n;
       const ms = performance.now() - t0; stats.ms.push(ms); if (stats.ms.length > 240) stats.ms.shift();
+    }
+
+    /* линии скорости: ряды точек вдоль движения, длина и яркость растут со скоростью */
+    function makeLines(accent) {
+      const ZL = Math.max(0, OX - RW / 2), out = [];
+      let seed = (Math.random() * 1e9) | 0;
+      const rnd = () => ((seed = (seed * 1664525 + 1013904223) | 0) >>> 0) / 4294967296;
+      for (let i = 0; i < 18; i++) {
+        out.push({ x: rnd(), y: 0.06 + rnd() * 0.88, len: 40 + rnd() * 150, w: 2 + rnd() * 2.4, c: rnd() < 0.72 ? accent : '#F3F0EA', a: 0.4 + rnd() * 0.5, sp: 1.2 + rnd() * 1.4 });
+      }
+      return { ZL, out };
+    }
+    function drawLines(F) {
+      if (!lines.out) return;
+      const ZL = lines.ZL, span = Vw - ZL + 600;
+      ctx.lineCap = 'round';
+      for (const l of lines.out) {
+        const L = l.len * (0.25 + 1.25 * F.s);
+        let x = ZL - 300 + ((((l.x * span + fxs.lineOff * l.sp) % span) + span) % span);
+        const y = l.y * Vh;
+        ctx.globalAlpha = l.a * smooth(0.03, 0.35, F.s);
+        ctx.strokeStyle = l.c; ctx.lineWidth = l.w;
+        ctx.setLineDash([0.01, l.w * 2.4]);
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + F.dir * L, y); ctx.stroke();
+      }
+      ctx.setLineDash([]); ctx.globalAlpha = 1;
     }
 
     function camAt(p) {
@@ -552,67 +648,75 @@
 
     function kick() { if (!raf && ready && visible) { last = performance.now(); raf = requestAnimationFrame(frame); } }
 
+    // скорость камеры по экрану (px/мс) прямо из кривой: не зависит от частоты кадров и от стоп-кадра для скриншотов
+    function trVel(p) {
+      const a = Math.max(0, p - 0.01), b = Math.min(1, p + 0.01);
+      const de = (easeMove(b) - easeMove(a)) / ((b - a) || 1e-6);
+      return (tr.to.cx - tr.from.cx) * u * cam.z * de / MOTION.dur.scene;
+    }
+
     function frame(now) {
       raf = 0;
       if (!visible) return;
       const red = isReduced();
-      let busy = false, draw = false, steps = 1;
-      let mis = [0, 0];
+      let busy = false, steps = 1;
+      const dt = Math.min(64, Math.max(1, now - (lastRender || now - 16.667)));
+      steps = Math.max(1, Math.min(6, Math.round(dt / 16.667)));
 
       if (tr) {
         busy = true;
         // window.__heroFreezeAt — крючок для скриншотов: остановить переход на заданной миллисекунде
         const t = window.__heroFreezeAt != null ? window.__heroFreezeAt : now - tr.t0;
         if (t >= MOTION.dur.scene) {
-          camAt(1); tr.stat.end = now; stats.trans.push(tr.stat); tr = null; settleT0 = now; draw = true;
-          steps = Math.max(1, Math.min(6, Math.round((now - lastRender) / 16.667)));
+          camAt(1); tr.stat.end = now; stats.trans.push(tr.stat);
+          impactDir = fxs.dir; tr = null; impactT0 = now;
         } else {
-          // плавно, каждый кадр; от Spider-Verse остаётся только разъезд печатных слоёв
-          {
-            tr.stat.frames++;
-            camAt(t / MOTION.dur.scene);
-            draw = true; steps = Math.max(1, Math.min(6, Math.round((now - lastRender) / 16.667)));
-            const m = MOTION.misregPx * ease(clamp(t / MOTION.dur.misregIn, 0, 1));
-            mis = [misDir[0] * m, misDir[1] * m];
-          }
+          tr.stat.frames++;
+          const p = t / MOTION.dur.scene;
+          camAt(p);
+          fxs.v = trVel(p);
         }
-      } else {
-        draw = true;
-        steps = Math.max(1, Math.min(4, Math.round((now - last) / 16.667)));
       }
+      if (!tr) { fxs.v *= Math.exp(-dt / 80); if (Math.abs(fxs.v) < 0.004) fxs.v = 0; }
+      if (fxs.v) { fxs.dir = fxs.v > 0 ? 1 : -1; busy = true; }
+      const sv = clamp(Math.abs(fxs.v) / MOTION.vPeak, 0, 1);
+      fxs.s = sv * sv * (3 - 2 * sv);
+      fxs.lineOff -= fxs.v * 1.6 * dt;
+      let imp = 0, ip = 1;
+      if (impactT0 >= 0) {
+        ip = (now - impactT0) / MOTION.dur.impact;
+        if (ip >= 1) impactT0 = -1; else { imp = (1 - ip) * (1 - ip); busy = true; }
+      }
+      // разъезд форм: ведёт цвет, отстаёт чёрный; при прибытии формы чуть проскакивают и встают в приводку
+      let mis = FX.split ? -fxs.dir * MOTION.misregPx * fxs.s : 0;
+      if (FX.impact && imp) mis += impactDir * 5 * Math.sin(ip * Math.PI * 2.2) * imp;
       last = now;
-      if (!tr && settleT0 >= 0) {
-        const p = (now - settleT0) / MOTION.dur.misregOut;
-        if (p >= 1) settleT0 = -1; else { const m = MOTION.misregPx * (1 - ease(p)); mis = [misDir[0] * m, misDir[1] * m]; busy = true; }
-      }
 
-      if (draw) {
-        // параллакс от мыши и вмятина поля — сглаженно
-        const kk = 1 - Math.pow(1 - 0.12, steps);
-        if (!red) {
-          pointer.cmx += (pointer.mx - pointer.cmx) * kk; pointer.cmy += (pointer.my - pointer.cmy) * kk;
-          const sTarget = pointer.in ? 1 : 0;
-          pointer.str += (sTarget - pointer.str) * kk;
-          pointer.sx += (pointer.x - pointer.sx) * Math.min(1, kk * 2.5); pointer.sy += (pointer.y - pointer.sy) * Math.min(1, kk * 2.5);
-          if (Math.abs(pointer.mx - pointer.cmx) > 0.002 || Math.abs(pointer.my - pointer.cmy) > 0.002 || Math.abs(sTarget - pointer.str) > 0.003) busy = true;
-          if (pointer.in && (Math.abs(pointer.x - pointer.sx) > 0.5 || Math.abs(pointer.y - pointer.sy) > 0.5)) busy = true;
-        } else { pointer.cmx = pointer.cmy = 0; pointer.str = 0; }
+      // параллакс от мыши и вмятина поля — сглаженно
+      const kk = 1 - Math.pow(1 - 0.12, steps);
+      if (!red) {
+        pointer.cmx += (pointer.mx - pointer.cmx) * kk; pointer.cmy += (pointer.my - pointer.cmy) * kk;
+        const sTarget = pointer.in ? 1 : 0;
+        pointer.str += (sTarget - pointer.str) * kk;
+        pointer.sx += (pointer.x - pointer.sx) * Math.min(1, kk * 2.5); pointer.sy += (pointer.y - pointer.sy) * Math.min(1, kk * 2.5);
+        if (Math.abs(pointer.mx - pointer.cmx) > 0.002 || Math.abs(pointer.my - pointer.cmy) > 0.002 || Math.abs(sTarget - pointer.str) > 0.003) busy = true;
+        if (pointer.in && (Math.abs(pointer.x - pointer.sx) > 0.5 || Math.abs(pointer.y - pointer.sy) > 0.5)) busy = true;
+      } else { pointer.cmx = pointer.cmy = 0; pointer.str = 0; }
 
-        const pushOn = pointer.in && !red;
-        for (const f of figs) {
-          f.g = figGeom(f);
-          pickLevel(f, f.g.a);
-          const w = f.pl.w * f.g.a, h = f.pl.h * f.g.a;
-          const near = pushOn && pointer.x > f.g.bx - REPEL_R && pointer.x < f.g.bx + w + REPEL_R && pointer.y > f.g.by - REPEL_R && pointer.y < f.g.by + h + REPEL_R;
-          if (simFig(f, f.g, steps, near)) busy = true;
-        }
-        if (dissolve) {
-          const p = (now - dissolve.t0) / MOTION.dur.dissolve;
-          if (p >= 1) dissolve = null; else { dissolve.a = 1 - ease(p); busy = true; }
-        }
-        render(mis);
-        lastRender = now;
+      const pushOn = pointer.in && !red;
+      for (const f of figs) {
+        f.g = figGeom(f);
+        pickLevel(f, f.g.a);
+        const w = f.pl.w * f.g.a, h = f.pl.h * f.g.a;
+        const near = pushOn && pointer.x > f.g.bx - REPEL_R && pointer.x < f.g.bx + w + REPEL_R && pointer.y > f.g.by - REPEL_R && pointer.y < f.g.by + h + REPEL_R;
+        if (simFig(f, f.g, steps, near)) busy = true;
       }
+      if (dissolve) {
+        const p = (now - dissolve.t0) / MOTION.dur.dissolve;
+        if (p >= 1) dissolve = null; else { dissolve.a = 1 - ease(p); busy = true; }
+      }
+      render({ mis, s: fxs.s, dir: fxs.dir, v: fxs.v, imp: FX.impact ? imp : 0, dotMul: 1 + (FX.bloom ? 0.32 * fxs.s : 0) + (FX.impact ? 0.22 * imp : 0) });
+      lastRender = now;
       if (busy) raf = requestAnimationFrame(frame);
     }
 
@@ -629,14 +733,13 @@
       if (isReduced()) {
         // без движения камеры: снимок старого кадра растворяется поверх нового
         snap.getContext('2d').drawImage(cv, 0, 0);
-        tr = null; settleT0 = -1; Object.assign(cam, to);
+        tr = null; impactT0 = -1; fxs.v = 0; Object.assign(cam, to);
         dissolve = { t0: performance.now(), a: 1 };
         kick(); return;
       }
-      const dx = to.cx - cam.cx;
-      misDir = Math.abs(dx) > 40 ? [Math.sign(dx), 0.35] : [0.72, 0.72];
+      lines = makeLines(ZONES[ZONE_BY_ID[st]].accent);
       tr = { from: { cx: cam.cx, cy: cam.cy, z: cam.z }, to, t0: performance.now(), q: -1, stat: { from: state, to: st, frames: 0, t0: performance.now() } };
-      settleT0 = -1;
+      impactT0 = -1;
       kick();
     }
 
@@ -652,16 +755,29 @@
     }
     function onLeave() { pointer.in = false; pointer.mx = 0; pointer.my = 0; kick(); }
 
-    let rzT = 0;
+    /* Высота полосы меняется вместе с карточкой (у живого матча больше строк). Перерисовываем сразу,
+       до показа кадра: иначе браузер растягивает старую картинку на новую высоту — персонажи «тянутся». */
+    let rzLevelsT = 0;
     function onResize() {
-      clearTimeout(rzT);
-      rzT = setTimeout(() => {
-        const oldW = Vw, oldH = Vh;
-        measure();
-        if (Vw === oldW && Vh === oldH && cv.width) { kick(); return; }
-        if (ready) { ensureLevels(); tr = null; settleT0 = -1; Object.assign(cam, target(state)); }
-        kick();
-      }, 120);
+      const oldW = Vw, oldH = Vh;
+      const oldT = ready ? target(state) : null;
+      measure();
+      if (Vw === oldW && Vh === oldH && cv.width) return;
+      if (!ready) return;
+      const nt = target(state);
+      if (Vw !== oldW || narrow !== (oldW <= 700)) {
+        tr = null; impactT0 = -1; fxs.v = 0; Object.assign(cam, nt);
+      } else {
+        // только высота: камера и текущий переход сдвигаются на ту же величину, движение не дёргается
+        const dcy = nt.cy - oldT.cy;
+        cam.cy += dcy;
+        if (tr) { tr.from.cy += dcy; tr.to = target(tr.stat.to); }
+      }
+      // уровни точек: постер зависит от высоты; дорогую часть — после того, как высота успокоится
+      clearTimeout(rzLevelsT);
+      rzLevelsT = setTimeout(() => { ensureLevels(); kick(); }, 150);
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0; frame(performance.now());
     }
 
     /* --- сборка --- */
@@ -678,10 +794,11 @@
       });
       const imgs = await Promise.all(jobs.map((j) => loadImg(ART + j.spec.src + '.png')));
       jobs.forEach((j, i) => {
-        figs.push({ zone: j.zone, layer: j.layer, spec: j.spec, pl: makePlates(imgs[i], j.zone.accent, j.zone.gold, j.spec.fade || {}, j.zone.keepColor), levels: new Map(), lv: null, g: null });
+        figs.push({ zone: j.zone, layer: j.layer, spec: j.spec, spec0: Object.assign({}, j.spec), pl: makePlates(imgs[i], j.zone.accent, j.zone.gold, j.spec.fade || {}, j.zone.keepColor), levels: new Map(), lv: null, g: null });
       });
       // порядок рисования: дальний план всех зон (лицо), затем персонажи
       figs.sort((a, b) => (a.layer === b.layer ? 0 : a.layer === 'mask' ? -1 : 1));
+      layoutPoster();
       ensureLevels();
       await fontOk;
       const fam = document.fonts && document.fonts.check('900 200px "Unbounded"') ? '"Unbounded"' : '"Arial Black", Impact, sans-serif';
@@ -704,8 +821,9 @@
     }));
     ptrEl.addEventListener('pointermove', onMove);
     ptrEl.addEventListener('pointerleave', onLeave);
-    window.addEventListener('resize', onResize);
-    reducedMQ.addEventListener('change', () => { tr = null; settleT0 = -1; Object.assign(cam, target(state)); kick(); });
+    if ('ResizeObserver' in window) new ResizeObserver(onResize).observe(root);
+    else window.addEventListener('resize', onResize);
+    reducedMQ.addEventListener('change', () => { tr = null; impactT0 = -1; fxs.v = 0; Object.assign(cam, target(state)); kick(); });
     document.addEventListener('visibilitychange', () => { visible = !document.hidden && inView; if (visible) kick(); });
     let inView = true;
     if ('IntersectionObserver' in window) {
@@ -715,7 +833,8 @@
 
     return {
       setGame, stats, get state() { return state; }, get cam() { return Object.assign({}, cam); },
-      get busy() { return !!tr || settleT0 >= 0 || !!dissolve; },
+      get busy() { return !!tr || impactT0 >= 0 || !!fxs.v || !!dissolve; },
+      fx: FX,
       counts() { return figs.map((f) => ({ src: f.spec.src, levels: f.lvs.map((l) => l.n) })).concat(words.map((w) => ({ word: w.n }))); },
     };
   }

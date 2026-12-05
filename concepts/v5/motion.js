@@ -17,7 +17,7 @@
       return { l: 0, r: W, t, b: Math.max(t + 220, m.top - st.top + 90) };
     }
     const l = Math.min(m.right - st.left + 16, W * 0.5);
-    return { l, r: W, t: 0, b: H };
+    return { l, r: W, t: 0, b: H, card: m.right - st.left };
   }
   const cv = document.createElement('canvas');
   cv.className = 'scene-canvas'; cv.setAttribute('aria-hidden', 'true');
