@@ -1,0 +1,39 @@
+/* TILT v5 — hero-постер (лаборатория). Значения движения — из design/system/tokens.css: --ease, --dur. */
+:root{
+  --night:#0E0D0C;
+  --paper:#F1EEE8;
+  --rule-night:rgba(241,238,232,.28);
+  --ease:cubic-bezier(.2,.7,.2,1);
+  --dur:160ms;
+  --dur-reveal:320ms;
+}
+*{ box-sizing:border-box; margin:0; }
+html,body{ background:var(--night); color:var(--paper); }
+body{ font:500 13px/1.4 'IBM Plex Mono',ui-monospace,monospace; overflow-x:hidden; }
+
+.hero{ position:relative; width:100%; height:760px; overflow:hidden; background:var(--night); }
+.hero__canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; opacity:0; transition:opacity var(--dur-reveal) var(--ease); }
+.hero.is-ready .hero__canvas{ opacity:1; }
+
+.hero__tabs{ position:absolute; z-index:2; top:20px; left:24px; display:flex; gap:4px; }
+.hero__tabs button{
+  font:inherit; color:var(--paper); background:var(--night); border:1px solid var(--rule-night); border-radius:0;
+  padding:7px 12px; cursor:pointer; white-space:nowrap;
+  transition:background-color var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.hero__tabs button[aria-pressed="true"]{ background:var(--paper); color:var(--night); border-color:var(--paper); }
+.hero__tabs button:focus-visible{ outline:2px solid var(--paper); outline-offset:2px; }
+@media (hover:hover) and (pointer:fine){
+  .hero__tabs button:hover{ border-color:var(--paper); }
+}
+
+.after{ padding:40px 24px 80px; max-width:640px; color:rgba(241,238,232,.55); }
+
+@media (max-width:700px){
+  .hero{ height:640px; }
+  .hero__tabs{ top:12px; left:12px; right:12px; gap:4px; }
+  .hero__tabs button{ padding:7px 9px; font-size:12px; }
+}
+@media (prefers-reduced-motion:reduce){
+  :root{ --dur:0ms; }
+}

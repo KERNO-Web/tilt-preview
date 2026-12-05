@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TILT v5 — hero-постер (лаборатория)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@900&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="hero.css">
+</head>
+<body>
+  <section class="hero" id="hero" aria-label="TILT: CS2, Dota 2, League of Legends">
+    <canvas class="hero__canvas" aria-hidden="true"></canvas>
+    <div class="hero__tabs" role="group" aria-label="Игра">
+      <button type="button" data-game="all" aria-pressed="false">Все игры</button>
+      <button type="button" data-game="cs2" aria-pressed="false">CS2</button>
+      <button type="button" data-game="dota" aria-pressed="false">Dota 2</button>
+      <button type="button" data-game="lol" aria-pressed="false">LoL</button>
+    </div>
+  </section>
+  <p class="after">Проба hero v5. Выбор игры — кнопками или параметром <code>?game=all|cs2|dota|lol</code>.</p>
+<script src="hero.js"></script>
+</body>
+</html>

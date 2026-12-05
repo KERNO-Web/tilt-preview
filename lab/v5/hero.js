@@ -1,0 +1,697 @@
+/* TILT v5 — hero-постер: широкая панорама из слоёв, Canvas 2D, без библиотек.
+
+   Мир: три зоны слева направо (CS2, Dota 2, LoL). Слои каждой зоны от дальнего к ближнему:
+   поле точек (0.3) → огромное слово в точку (0.5) → косые полосы (0.7) → лицо в противогазе (0.85) → персонаж (1.0).
+   Числа в скобках — скорость слоя при панораме. Камера — точечная (pinhole): слой стоит на глубине d=(1-k)/k,
+   поэтому в наезде на зону скорости ровно k, а в общем плане слои почти совпадают.
+
+   Раскладка задаётся «как видно в наезде на зону» в px при высоте hero 760 (центр зоны = 0 по x).
+   Персонажи: серые пиксели тени → чёрный, поверх точки цвета зоны на ровной сетке 45°, шаг 6.5 px.
+   Эти точки — частицы с отталкиванием от курсора и пружиной возврата. Плоская часть слоя готовится один раз.
+
+   Переход камеры 900 мс easeMove. Только во время перехода: кадр «на двойках» (12 к/с) и сдвиг печатных слоёв
+   (цвет и чёрный разъезжаются на 6 px и сходятся за 300 мс после остановки).
+   prefers-reduced-motion: мгновенная смена с растворением 200 мс, без параллакса и отталкивания. */
+(function () {
+  'use strict';
+
+  /* ---------- движение: кривые и шкала проекта (tokens.css --ease, v4 easeMove) ---------- */
+  const MOTION = {
+    ease: [0.2, 0.7, 0.2, 1],        // --ease: появления, схождение слоёв
+    easeMove: [0.77, 0, 0.175, 1],   // перемещение камеры
+    dur: { dissolve: 200, scene: 900, misregIn: 160, misregOut: 300 },
+    twosMs: 1000 / 12,
+    misregPx: 7,
+  };
+  function bezier(x1, y1, x2, y2) {
+    const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
+    const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+    const N = 256, tab = new Float32Array(N + 1);
+    for (let i = 0; i <= N; i++) {
+      const x = i / N; let t = x;
+      for (let k = 0; k < 8; k++) {
+        const e = ((ax * t + bx) * t + cx) * t - x, d = (3 * ax * t + 2 * bx) * t + cx;
+        if (Math.abs(e) < 1e-6 || Math.abs(d) < 1e-6) break;
+        t -= e / d;
+      }
+      tab[i] = ((ay * t + by) * t + cy) * t;
+    }
+    return (x) => { if (x <= 0) return 0; if (x >= 1) return 1; const f = x * N, i = f | 0; return tab[i] + (tab[i + 1] - tab[i]) * (f - i); };
+  }
+  const ease = bezier(...MOTION.ease), easeMove = bezier(...MOTION.easeMove);
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const smooth = (a, b, x) => { const t = clamp((x - a) / ((b - a) || 1e-6), 0, 1); return t * t * (3 - 2 * t); };
+  const reducedMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const isReduced = () => reducedMQ.matches;
+
+  function hex(h) { const v = parseInt(h.slice(1), 16); return [v >> 16, (v >> 8) & 255, v & 255]; }
+  const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+
+  /* ---------- мир ---------- */
+  const REF_H = 760;           // высота hero, в которой задана раскладка
+  const ZS = 1300;             // шаг между центрами зон (мир = px наезда); сосед не заходит в кадр 1440
+  const PANW = 2 * ZS + 1050;  // ширина панорамы для общего плана
+  const K = { field: 0.3, word: 0.5, stripe: 0.7, mask: 0.85, fig: 1 };
+  const D = {}; for (const n in K) D[n] = (1 - K[n]) / K[n];
+  const BG = '#0E0D0C', INK = [12, 11, 10];
+  const ART = '../../art/v5-layers/';
+  const DOT_STEP = 6.5, REPEL_R = 90, PAR_PX = 12;
+  const FADE_G = 13;          // шаг полутонового затухания срезанных краёв (px картинки, по диагонали)
+  const GOLD = '#D9B15A';
+
+  // полоса: [x1, y1, x2, y2, толщина, стиль] — от острия к острию, в px наезда
+  const ZONES = [
+    {
+      id: 'cs2', x: -ZS, accent: '#FF7A2A',
+      word: { text: 'CS2', cx: -330, cy: 600, w: 860, rot: -11, allDx: 260 },
+      stripes: [
+        [-980, 600, 420, -120, 30, 'solid'], [-700, 820, 860, 60, 74, 'dots'],
+        [-260, 860, 1000, 250, 16, 'solid'], [-1100, 300, -120, -180, 52, 'dots'],
+      ],
+      mask: { src: 'gasmask', cx: -480, top: -175, h: 740, fade: { b: 0.38, l: 0.16 } },
+      fig: { src: 'phoenix', cx: 220, top: 34, h: 1170, fade: { b: 0.18 } },
+      narrow: { focus: 150, word: { cx: 130, cy: 190 } },
+    },
+    {
+      id: 'dota', x: 0, accent: '#F0444B',
+      word: { text: 'DOTA 2', cx: -210, cy: 400, w: 1120, rot: -11 },
+      stripes: [
+        [-1000, 640, 300, -100, 24, 'solid'], [-820, 860, 820, 0, 80, 'dots'],
+        [-80, 900, 1050, 300, 14, 'solid'], [-1050, 360, -40, -170, 46, 'dots'],
+      ],
+      fig: { src: 'juggernaut', cx: 150, top: 4, h: 1240, fade: { b: 0.16 } },
+      narrow: { focus: 170, word: { cx: 120, cy: 150 } },
+    },
+    {
+      id: 'lol', x: ZS, accent: '#9C7FF0', gold: GOLD,
+      word: { text: 'LOL', cx: -330, cy: 430, w: 860, rot: -11, allDx: -120 },
+      stripes: [
+        [-1000, 620, 360, -110, 26, 'solid'], [-760, 840, 840, 40, 76, 'dots'],
+        [-300, 880, 980, 230, 6, 'gold'], [-1080, 330, -100, -170, 50, 'dots'],
+      ],
+      fig: { src: 'jinx', cx: 170, top: 30, h: 1020, fade: { b: 0.24, l: 0.08, t: 0.06 } },
+      narrow: { focus: 170, word: { cx: 60, cy: 120 } },
+    },
+  ];
+  const ZONE_BY_ID = { cs2: 0, dota: 1, lol: 2 };
+  const STATES = ['all', 'cs2', 'dota', 'lol'];
+
+  /* ---------- картинки → печатные формы ---------- */
+  function loadImg(src) {
+    return new Promise((res, rej) => {
+      const im = new Image(); im.decoding = 'async';
+      im.onload = () => res(im); im.onerror = () => rej(new Error('hero v5: не загрузилась ' + src)); im.src = src;
+    });
+  }
+  function canvas(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; }
+
+  /* Делит слой на две формы: «чёрная» (белое + чёрное, тени и цвет под ней залиты чёрным) и «цветная» (цвет зоны).
+     Серые пиксели тени запоминаются в карте тона для полутона. */
+  function makePlates(img, accentHex, goldHex, fade) {
+    const w = img.naturalWidth, h = img.naturalHeight;
+    const src = canvas(w, h), sx = src.getContext('2d', { willReadFrequently: true });
+    sx.drawImage(img, 0, 0);
+    const d = sx.getImageData(0, 0, w, h).data;
+    const keyC = canvas(w, h), colC = canvas(w, h);
+    const kx = keyC.getContext('2d'), cx = colC.getContext('2d');
+    const kd = kx.createImageData(w, h), cd = cx.createImageData(w, h);
+    const K8 = kd.data, C8 = cd.data;
+    const gray = new Uint8Array(w * h);      // 0 — не тень; иначе 1 + тон*254
+    const alpha = new Uint8Array(w * h);     // альфа с учётом затуханий срезанных краёв
+    const acc = hex(accentHex), gold = goldHex ? hex(goldHex) : null;
+    const fb = fade.b || 0, fl = fade.l || 0, ft = fade.t || 0;
+    for (let y = 0; y < h; y++) {
+      const fy = (fb ? smooth(1, 1 - fb, y / h) : 1) * (ft ? smooth(0, ft, y / h) : 1);
+      for (let x = 0; x < w; x++) {
+        const p = y * w + x, i = p * 4;
+        let a = d[i + 3]; if (a < 6) continue;
+        const f = fy * (fl ? smooth(0, fl, x / w) : 1);
+        if (f < 0.999) {
+          // срезанный край уходит не в прозрачность, а полутоном: точки сетки 45° мельчают к краю
+          const gx = (x + y) / FADE_G, gy = (x - y) / FADE_G;
+          const dx = gx - Math.round(gx), dy = gy - Math.round(gy), dd = (dx * dx + dy * dy) * 2;
+          a = Math.round(a * clamp((f - dd) * 6 + 0.5, 0, 1));
+        }
+        if (a < 4) continue;
+        alpha[p] = a;
+        const r = d[i], g = d[i + 1], b = d[i + 2];
+        const mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = (mx - mn) / 255;
+        const L = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+        if (sat < 0.11) {
+          if (L > 0.25 && L < 0.72) {                 // тень → чёрный + тон для точек
+            K8[i] = INK[0]; K8[i + 1] = INK[1]; K8[i + 2] = INK[2]; K8[i + 3] = a;
+            gray[p] = 1 + Math.round(L * 254);
+          } else {                                    // чёрное и белое — плоско, как есть
+            K8[i] = r; K8[i + 1] = g; K8[i + 2] = b; K8[i + 3] = a;
+          }
+        } else {                                      // цвет зоны: под ним чёрный, сверху ровный цвет зоны с тоном
+          K8[i] = INK[0]; K8[i + 1] = INK[1]; K8[i + 2] = INK[2]; K8[i + 3] = a;
+          let base = acc;
+          if (gold) {                                  // у LoL жёлтые мелочи (глаза) — в золото
+            const hue = rgbHue(r, g, b);
+            if (hue > 30 && hue < 70) base = gold;
+          }
+          const t = clamp(L / 0.5, 0.55, 1.35);
+          const c = t < 1 ? [base[0] * t, base[1] * t, base[2] * t] : mix(base, [255, 255, 255], (t - 1) * 0.5);
+          C8[i] = c[0]; C8[i + 1] = c[1]; C8[i + 2] = c[2]; C8[i + 3] = a;
+        }
+      }
+    }
+    kx.putImageData(kd, 0, 0); cx.putImageData(cd, 0, 0);
+    return { w, h, key: mips(keyC), col: mips(colC), gray, alpha };
+  }
+  // уменьшенные копии форм: общий план не пережимает картинку 1500 px в каждом кадре
+  function mips(c0) {
+    const out = [c0];
+    let c = c0;
+    while (c.width > 260) {
+      const n = canvas(c.width / 2, c.height / 2), x = n.getContext('2d');
+      x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, n.width, n.height);
+      out.push(n); c = n;
+    }
+    return out;
+  }
+  function rgbHue(r, g, b) {
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), c = mx - mn; if (!c) return 0;
+    let hh = mx === r ? ((g - b) / c) % 6 : mx === g ? (b - r) / c + 2 : (r - g) / c + 4;
+    hh *= 60; return hh < 0 ? hh + 360 : hh;
+  }
+
+  /* Полутон тени: ровная сетка под 45°, ближайший сосед на расстоянии step (px картинки).
+     Радиус — от доли тени в окрестности (точки мельчают к краю тени) и от тона. */
+  function buildDots(pl, step) {
+    const { w, h, gray, alpha } = pl;
+    const s = step / Math.SQRT2;
+    const xs = [], ys = [], rs = [];
+    const inner = step * 0.22, outer = step * 0.85;
+    for (let j = 0, y = s * 0.5; y < h; j++, y += s) {
+      for (let x = (j & 1) ? s : 0; x < w; x += 2 * s) {
+        // ворота: центр клетки должен быть тенью
+        let gIn = 0;
+        for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
+          const px = (x + ox * inner) | 0, py = (y + oy * inner) | 0;
+          if (px >= 0 && py >= 0 && px < w && py < h && gray[py * w + px]) gIn++;
+        }
+        if (gIn < 5) continue;
+        let cov = 0, tone = 0, nt = 0;
+        for (let oy = -2; oy <= 2; oy++) for (let ox = -2; ox <= 2; ox++) {
+          const px = (x + ox * outer * 0.5) | 0, py = (y + oy * outer * 0.5) | 0;
+          if (px < 0 || py < 0 || px >= w || py >= h) continue;
+          const q = py * w + px, g = gray[q];
+          if (g) { cov += alpha[q] / 255; tone += (g - 1) / 254; nt++; }
+        }
+        cov /= 25; if (!nt) continue;
+        const L = tone / nt;
+        const r = 0.5 * step * 0.96 * Math.sqrt(cov) * (0.78 + 0.22 * clamp((L - 0.3) / 0.3, 0, 1));
+        if (r < step * 0.1) continue;
+        xs.push(x); ys.push(y); rs.push(r);
+      }
+    }
+    const n = xs.length;
+    return {
+      step, n, x: Float32Array.from(xs), y: Float32Array.from(ys), r: Float32Array.from(rs),
+      ox: new Float32Array(n), oy: new Float32Array(n), vx: new Float32Array(n), vy: new Float32Array(n), settled: true,
+    };
+  }
+
+  /* Огромное слово: жирный шрифт во внеэкранный холст наискось → сэмплирование в точки на ровной сетке. */
+  function buildWord(zone, family) {
+    const W = zone.word.w, rot = zone.word.rot * Math.PI / 180;
+    const m = canvas(10, 10).getContext('2d');
+    m.font = '900 400px ' + family;
+    const met = m.measureText(zone.word.text);
+    const fs = 400 * W / met.width;
+    const asc = met.actualBoundingBoxAscent * fs / 400, desc = met.actualBoundingBoxDescent * fs / 400;
+    const H = asc + desc;
+    const cs = Math.abs(Math.cos(rot)), sn = Math.abs(Math.sin(rot));
+    const bw = Math.ceil(W * cs + H * sn + 40), bh = Math.ceil(W * sn + H * cs + 40);
+    const mc = canvas(bw, bh), mx = mc.getContext('2d', { willReadFrequently: true });
+    mx.translate(bw / 2, bh / 2); mx.rotate(rot);
+    mx.font = '900 ' + fs.toFixed(1) + 'px ' + family; mx.textAlign = 'center'; mx.textBaseline = 'alphabetic';
+    mx.fillStyle = '#fff'; mx.fillText(zone.word.text, 0, (asc - desc) / 2);
+    const md = mx.getImageData(0, 0, bw, bh).data;
+    const SPR = 2, step = 7, s = step / Math.SQRT2;
+    const spr = canvas(bw * SPR, bh * SPR), sx = spr.getContext('2d');
+    sx.scale(SPR, SPR); sx.fillStyle = zone.accent; sx.beginPath();
+    const dirx = Math.cos(rot), diry = Math.sin(rot);
+    let n = 0;
+    for (let j = 0, y = s * 0.5; y < bh; j++, y += s) {
+      for (let x = (j & 1) ? s : 0; x < bw; x += 2 * s) {
+        let cov = 0;
+        for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
+          const px = (x + ox * 2) | 0, py = (y + oy * 2) | 0;
+          if (px >= 0 && py >= 0 && px < bw && py < bh) cov += md[(py * bw + px) * 4 + 3];
+        }
+        cov /= 9 * 255; if (cov < 0.05) continue;
+        // тон вдоль слова: к концу точки мельче, как растяжка в печати
+        const along = ((x - bw / 2) * dirx + (y - bh / 2) * diry) / W + 0.5;
+        const r = 0.5 * step * 0.92 * Math.sqrt(cov) * (1 - 0.42 * smooth(0.15, 1, along));
+        if (r < 0.5) continue;
+        sx.moveTo(x + r, y); sx.arc(x, y, r, 0, 6.2832); n++;
+      }
+    }
+    sx.fill();
+    return { spr: mips(spr), bw, bh, n };
+  }
+
+  /* ---------- сцена ---------- */
+  function mount(root) {
+    const cv = root.querySelector('canvas');
+    const ctx = cv.getContext('2d', { alpha: false });
+    const btns = Array.from(root.querySelectorAll('[data-game]'));
+    let Vw = 0, Vh = 0, dpr = 1, u = 1, narrow = false;
+    let state = 'all';
+    const cam = { cx: 0, cy: 380, z: 1 };
+    let tr = null;                    // переход камеры
+    let settleT0 = -1, misDir = [1, 0.35];
+    let dissolve = null;              // reduced motion: снимок прошлого кадра
+    const snap = canvas(1, 1);
+    const pointer = { x: -1e4, y: -1e4, sx: -1e4, sy: -1e4, in: false, str: 0, mx: 0, my: 0, cmx: 0, cmy: 0 };
+    let raf = 0, last = 0, lastRender = 0, ready = false, visible = true;
+    const stats = { renders: 0, dots: 0, ms: [], trans: [] };
+    const figs = [];                  // { zone, layer:'mask'|'fig', spec, pl, levels:Map, lv }
+    let fieldCols = null;             // цвета поля по зонам
+    const words = [];
+
+    /* --- раскладка --- */
+    function measure() {
+      const r = root.getBoundingClientRect();
+      Vw = Math.max(1, Math.round(r.width)); Vh = Math.max(1, Math.round(r.height));
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      narrow = Vw <= 700;
+      u = narrow ? Math.min(Vw / 700, Vh / 1150) : Vh / REF_H;
+      cv.width = Math.round(Vw * dpr); cv.height = Math.round(Vh * dpr);
+      snap.width = cv.width; snap.height = cv.height;
+    }
+    function zAll() { return narrow ? 0.62 : clamp(Vw / (u * PANW), 0.25, 0.85); }
+    // общий план: сверху полоса под слова, низ персонажей уходит в затухание
+    function allTop() {
+      const hv = Vh / (u * zAll());
+      return -clamp((hv - 1000) * 0.85, 200, 560);
+    }
+    function target(st) {
+      if (st === 'all') {
+        const z = zAll();
+        return { cx: narrow ? 110 : 0, cy: allTop() + Vh / (2 * u * z), z };
+      }
+      const zn = ZONES[ZONE_BY_ID[st]];
+      if (narrow) return { cx: zn.x + zn.narrow.focus, cy: Vh / (2 * u) - 70, z: 1 };
+      return { cx: zn.x, cy: Vh / (2 * u), z: 1 };
+    }
+    // масштаб слоя глубины d при текущей камере (экранные px на единицу мира)
+    const scaleOf = (d) => u * cam.z / (1 + cam.z * d);
+    // элемент зоны из «px наезда» в мир слоя k
+    const wx = (zn, k, sx) => zn.x + sx / k;
+    const wy = (k, sy) => REF_H / 2 + (sy - REF_H / 2) / k;
+    function projX(X, S, r) { return Vw / 2 + (X - cam.cx) * S - pointer.cmx * PAR_PX * r; }
+    function projY(Y, S, r) { return Vh / 2 + (Y - cam.cy) * S - pointer.cmy * PAR_PX * 0.5 * r; }
+
+    /* --- уровни детализации точек персонажа: под наезд и под общий план --- */
+    function figA(f, z) {   // px экрана на px картинки при зуме камеры z
+      const k = K[f.layer], d = D[f.layer], S = u * z / (1 + z * d);
+      return S * (f.spec.h / k) / f.pl.h;
+    }
+    function ensureLevels() {
+      const zs = [1, zAll()];
+      for (const f of figs) {
+        f.lvA = zs.map((z) => figA(f, z));
+        f.lvs = f.lvA.map((a) => {
+          const step = Math.round((DOT_STEP / a) * 4) / 4;
+          if (!f.levels.has(step)) f.levels.set(step, buildDots(f.pl, step));
+          return f.levels.get(step);
+        });
+      }
+    }
+
+    /* --- поле точек --- */
+    function buildFieldColors() {
+      const BINS = 48, out = [];
+      const cols = ZONES.map((z) => hex(z.accent));
+      for (let b = 0; b <= BINS; b++) {
+        const t = (b / BINS) * 2, i = Math.min(1, Math.floor(t)), f = smooth(0.25, 0.75, t - i);
+        const c = mix(cols[i], cols[i + 1], f);
+        out.push('rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',0.34)');
+      }
+      fieldCols = { BINS, out };
+    }
+    function drawField() {
+      const d = D.field, S = scaleOf(d), r = S / (u * cam.z);
+      const gw = 16 / (u * K.field);                  // шаг сетки в мире поля: 16 px в наезде
+      const sxS = S, X0 = cam.cx + (0 - Vw / 2 + pointer.cmx * PAR_PX * r) / sxS, X1 = cam.cx + (Vw - Vw / 2 + pointer.cmx * PAR_PX * r) / sxS;
+      const Y0 = cam.cy + (0 - Vh / 2 + pointer.cmy * PAR_PX * 0.5 * r) / sxS, Y1 = cam.cy + (Vh - Vh / 2 + pointer.cmy * PAR_PX * 0.5 * r) / sxS;
+      const i0 = Math.floor(X0 / gw) - 2, i1 = Math.ceil(X1 / gw) + 2, j0 = Math.floor(Y0 / gw) - 2, j1 = Math.ceil(Y1 / gw) + 2;
+      const amp = gw * 0.62, rBase = 1.25 * S / (u * K.field) * u;
+      const dent = pointer.str > 0.002, R = 150, R2 = R * R, px = pointer.sx, py = pointer.sy, str = pointer.str;
+      const { BINS, out } = fieldCols, fgK = 1 / (u * cam.z);
+      let bin = -1, n = 0;
+      for (let i = i0; i <= i1; i++) {
+        const baseX = i * gw;
+        // цвет по положению в мире переднего плана — зоны перетекают
+        const sxc = projX(baseX, S, r), fgX = cam.cx + (sxc - Vw / 2) * fgK;
+        const b = clamp(Math.round(((fgX - ZONES[0].x) / ZS) * BINS / 2), 0, BINS);
+        if (b !== bin) { if (bin >= 0) ctx.fill(); ctx.fillStyle = out[b]; ctx.beginPath(); bin = b; }
+        for (let j = j0; j <= j1; j++) {
+          const ux = i, vy = j;
+          const w1 = Math.sin(vy * 0.16 + 2.4 * Math.sin(ux * 0.045 + vy * 0.02));
+          const w2 = Math.sin(ux * 0.11 + 1.9 * Math.sin(vy * 0.07 + ux * 0.01));
+          const X = baseX + amp * w1, Y = j * gw + amp * 0.7 * w2;
+          let x = projX(X, S, r), y = projY(Y, S, r);
+          if (x < -4 || y < -4 || x > Vw + 4 || y > Vh + 4) continue;
+          const crest = 0.5 + 0.5 * Math.sin(ux * 0.07 + vy * 0.13 + 2.2 * w1);
+          let rr = rBase * (0.35 + 0.95 * crest * crest);
+          if (dent) {
+            const dx = x - px, dy = y - py, d2 = dx * dx + dy * dy;
+            if (d2 < R2) { const dd = Math.sqrt(d2) || 1, f = 1 - dd / R; x += (dx / dd) * f * f * 22 * str; y += (dy / dd) * f * f * 22 * str; rr *= 1 - 0.65 * f * str; }
+          }
+          if (rr < 0.35) continue;
+          if (rr < 1.15) { const q = rr * 1.77; ctx.rect(x - q * 0.5, y - q * 0.5, q, q); }   // точка меньше пикселя: квадрат той же площади, растр в разы дешевле
+          else { ctx.moveTo(x + rr, y); ctx.arc(x, y, rr, 0, 6.2832); }
+          n++;
+        }
+      }
+      if (bin >= 0) ctx.fill();
+      return n;
+    }
+
+    /* --- полосы --- */
+    const patCache = new Map();
+    function dotPattern(col) {
+      if (patCache.has(col)) return patCache.get(col);
+      const T = 16, c = canvas(T, T), x = c.getContext('2d');      // плитка 8×8 css px при 2x
+      x.fillStyle = col;
+      x.beginPath(); x.arc(4, 4, 3.1, 0, 6.2832); x.arc(12, 12, 3.1, 0, 6.2832); x.fill();
+      const p = ctx.createPattern(c, 'repeat'); patCache.set(col, p); return p;
+    }
+    function drawStripes(zn, off) {
+      const k = K.stripe, S = scaleOf(D.stripe), r = S / (u * cam.z);
+      for (const st of zn.stripes) {
+        const [x1, y1, x2, y2, t, style] = st;
+        const ax = projX(wx(zn, k, x1), S, r) + off[0], ay = projY(wy(k, y1), S, r) + off[1];
+        const bx = projX(wx(zn, k, x2), S, r) + off[0], by = projY(wy(k, y2), S, r) + off[1];
+        const L = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / L, ny = (bx - ax) / L, hw = (t / k) * S * 0.5;
+        if (Math.max(ax, bx) + hw < 0 || Math.min(ax, bx) - hw > Vw) continue;
+        // осколок: острия на концах, широкая часть смещена — как рваные полосы у VCT
+        const p1x = ax + (bx - ax) * 0.72 + nx * hw, p1y = ay + (by - ay) * 0.72 + ny * hw;
+        const p2x = ax + (bx - ax) * 0.28 - nx * hw, p2y = ay + (by - ay) * 0.28 - ny * hw;
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(p2x, p2y); ctx.lineTo(bx, by); ctx.lineTo(p1x, p1y); ctx.closePath();
+        if (style === 'dots') {
+          const p = dotPattern(zn.accent); const sc = Math.max(0.35, S / (u * K.stripe)) * u * 0.5;
+          p.setTransform(new DOMMatrix([sc, 0, 0, sc, ax, ay]));
+          ctx.fillStyle = p;
+        } else ctx.fillStyle = style === 'gold' ? zn.gold : zn.accent;
+        ctx.fill();
+      }
+    }
+
+    /* --- слово --- */
+    function wordAlpha(i) {
+      const prox = Math.abs(cam.cx - (ZONES[i].x + (narrow ? ZONES[i].narrow.focus : 0))) / ZS;
+      return 1 + (smooth(0.95, 0.42, prox) - 1) * zoneness();
+    }
+    /* В наезде слово стоит на своей глубине (скорость 0.5). В общем плане при такой глубине три слова
+       наползли бы друг на друга, поэтому к общему плану слово уходит в полосу над головами своей зоны. */
+    function zoneness() { const zA = zAll(); return clamp(Math.log(cam.z / zA) / Math.log(1 / zA), 0, 1); }
+    function drawWord(i, off) {
+      const wd = words[i]; if (!wd) return;
+      const a = wordAlpha(i); if (a < 0.01) return;
+      const zn = ZONES[i], k = K.word, S = scaleOf(D.word), r = S / (u * cam.z);
+      const wp = narrow && zn.narrow.word ? zn.narrow.word : zn.word;
+      let cx0 = projX(wx(zn, k, wp.cx), S, r), cy0 = projY(wy(k, wp.cy), S, r);
+      let w = wd.bw / k * S, h = wd.bh / k * S;
+      const t = 1 - smooth(0, 1, zoneness());
+      if (t > 0.001) {
+        const top = allTop(), band = -top, Sf = u * cam.z, rf = 1;
+        const s = Math.min((0.9 * ZS) / wd.bw, (0.95 * band) / wd.bh);
+        const ax = projX(zn.x + (narrow ? zn.narrow.focus : zn.word.allDx || 0), Sf, rf), ay = projY(top + band * 0.5 + 50, Sf, rf);
+        const aw = wd.bw * s * Sf, ah = wd.bh * s * Sf;
+        cx0 += (ax - cx0) * t; cy0 += (ay - cy0) * t;
+        w = Math.exp(Math.log(w) + (Math.log(aw) - Math.log(w)) * t); h = w * wd.bh / wd.bw;
+      }
+      cx0 += off[0]; cy0 += off[1];
+      if (cx0 + w / 2 < 0 || cx0 - w / 2 > Vw) return;
+      let m = 0; const need = w * dpr;
+      while (m + 1 < wd.spr.length && wd.spr[m + 1].width >= need) m++;
+      ctx.globalAlpha = a; ctx.drawImage(wd.spr[m], cx0 - w / 2, cy0 - h / 2, w, h); ctx.globalAlpha = 1;
+    }
+
+    /* --- фигура: чёрная форма, цветная форма, точки-частицы --- */
+    function figGeom(f) {
+      const k = K[f.layer], S = scaleOf(D[f.layer]), r = S / (u * cam.z), sp = f.spec;
+      const wWorld = sp.h / k * f.pl.w / f.pl.h;
+      const X0 = wx(f.zone, k, sp.cx) - wWorld / 2, Y0 = wy(k, sp.top);
+      const a = S * (sp.h / k) / f.pl.h;
+      return { a, bx: projX(X0, S, r), by: projY(Y0, S, r) };
+    }
+    function pickLevel(f, a) {
+      let best = 0, bd = 1e9;
+      for (let i = 0; i < f.lvA.length; i++) { const dd = Math.abs(Math.log(a / f.lvA[i])); if (dd < bd) { bd = dd; best = i; } }
+      const lv = f.lvs[best];
+      if (f.lv !== lv) { if (f.lv) resetSim(f.lv); f.lv = lv; }
+      return lv;
+    }
+    function resetSim(lv) { lv.ox.fill(0); lv.oy.fill(0); lv.vx.fill(0); lv.vy.fill(0); lv.settled = true; }
+    function simFig(f, g, steps, pushOn) {
+      const lv = f.lv; if (!lv || (lv.settled && !pushOn)) return false;
+      const n = lv.n, X = lv.x, Y = lv.y, ox = lv.ox, oy = lv.oy, vx = lv.vx, vy = lv.vy, a = g.a, bx = g.bx, by = g.by;
+      const R = REPEL_R, R2 = R * R, px = pointer.x, py = pointer.y;
+      const stiff = 0.07, damp = 0.8, force = 2.4;
+      let energy = 0;
+      for (let s = 0; s < steps; s++) {
+        energy = 0;
+        for (let i = 0; i < n; i++) {
+          let ax = -ox[i] * stiff, ay = -oy[i] * stiff;
+          if (pushOn) {
+            const dx = X[i] * a + bx + ox[i] - px, dy = Y[i] * a + by + oy[i] - py, d2 = dx * dx + dy * dy;
+            if (d2 < R2 && d2 > 0.01) { const d = Math.sqrt(d2), q = 1 - d / R, ff = q * q * force; ax += (dx / d) * ff; ay += (dy / d) * ff; }
+          }
+          vx[i] = (vx[i] + ax) * damp; vy[i] = (vy[i] + ay) * damp;
+          ox[i] += vx[i]; oy[i] += vy[i];
+          energy += Math.abs(vx[i]) + Math.abs(vy[i]) + (Math.abs(ox[i]) + Math.abs(oy[i])) * 0.02;
+        }
+      }
+      lv.settled = !pushOn && energy < n * 0.002;
+      if (lv.settled) resetSim(lv);
+      return !lv.settled;
+    }
+    function drawFig(f, g, offKey, offCol) {
+      const w = f.pl.w * g.a, h = f.pl.h * g.a;
+      if (g.bx + w < 0 || g.bx > Vw || g.by + h < 0 || g.by > Vh) return 0;
+      let m = 0; const need = w * dpr;
+      while (m + 1 < f.pl.key.length && f.pl.key[m + 1].width >= need) m++;
+      ctx.drawImage(f.pl.key[m], g.bx + offKey[0], g.by + offKey[1], w, h);
+      ctx.drawImage(f.pl.col[m], g.bx + offCol[0], g.by + offCol[1], w, h);
+      const lv = f.lv; if (!lv) return 0;
+      const n = lv.n, X = lv.x, Y = lv.y, Rr = lv.r, ox = lv.ox, oy = lv.oy, a = g.a;
+      const bx = g.bx + offCol[0], by = g.by + offCol[1];
+      ctx.fillStyle = f.zone.accent; ctx.beginPath();
+      let c = 0;
+      for (let i = 0; i < n; i++) {
+        const rr = Rr[i] * a; if (rr < 0.3) continue;
+        const x = X[i] * a + bx + ox[i], y = Y[i] * a + by + oy[i];
+        if (x < -rr || y < -rr || x > Vw + rr || y > Vh + rr) continue;
+        ctx.moveTo(x + rr, y); ctx.arc(x, y, rr, 0, 6.2832); c++;
+      }
+      ctx.fill();
+      return c;
+    }
+
+    /* --- кадр --- */
+    function render(mis) {
+      const t0 = performance.now();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = BG; ctx.fillRect(0, 0, Vw, Vh);
+      const offCol = [mis[0] * 0.5, mis[1] * 0.5], offKey = [-mis[0] * 0.5, -mis[1] * 0.5];
+      let n = drawField();
+      for (let i = 0; i < ZONES.length; i++) drawWord(i, offCol);
+      for (let i = 0; i < ZONES.length; i++) drawStripes(ZONES[i], offCol);
+      for (const f of figs) {
+        const g = f.g || figGeom(f);
+        n += drawFig(f, g, offKey, offCol);
+      }
+      if (dissolve) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = dissolve.a; ctx.drawImage(snap, 0, 0); ctx.globalAlpha = 1;
+      }
+      stats.renders++; stats.dots = n;
+      const ms = performance.now() - t0; stats.ms.push(ms); if (stats.ms.length > 240) stats.ms.shift();
+    }
+
+    function camAt(p) {
+      const f = tr.from, t = tr.to, e = easeMove(p);
+      cam.cx = f.cx + (t.cx - f.cx) * e; cam.cy = f.cy + (t.cy - f.cy) * e;
+      cam.z = Math.exp(Math.log(f.z) + (Math.log(t.z) - Math.log(f.z)) * e);
+    }
+
+    function kick() { if (!raf && ready && visible) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+
+    function frame(now) {
+      raf = 0;
+      if (!visible) return;
+      const red = isReduced();
+      let busy = false, draw = false, steps = 1;
+      let mis = [0, 0];
+
+      if (tr) {
+        busy = true;
+        // window.__heroFreezeAt — крючок для скриншотов: остановить переход на заданной миллисекунде
+        const t = window.__heroFreezeAt != null ? window.__heroFreezeAt : now - tr.t0;
+        if (t >= MOTION.dur.scene) {
+          camAt(1); tr.stat.end = now; stats.trans.push(tr.stat); tr = null; settleT0 = now; draw = true;
+          steps = Math.max(1, Math.min(6, Math.round((now - lastRender) / 16.667)));
+        } else {
+          // «на двойках»: камера и кадр обновляются 12 раз в секунду
+          const q = Math.floor(t / MOTION.twosMs);
+          if (q !== tr.q) {
+            tr.q = q; tr.stat.frames++;
+            camAt((q * MOTION.twosMs) / MOTION.dur.scene);
+            draw = true; steps = Math.max(1, Math.min(6, Math.round((now - lastRender) / 16.667)));
+            const m = MOTION.misregPx * ease(clamp((q * MOTION.twosMs) / MOTION.dur.misregIn, 0, 1));
+            mis = [misDir[0] * m, misDir[1] * m];
+          }
+        }
+      } else {
+        draw = true;
+        steps = Math.max(1, Math.min(4, Math.round((now - last) / 16.667)));
+      }
+      last = now;
+      if (!tr && settleT0 >= 0) {
+        const p = (now - settleT0) / MOTION.dur.misregOut;
+        if (p >= 1) settleT0 = -1; else { const m = MOTION.misregPx * (1 - ease(p)); mis = [misDir[0] * m, misDir[1] * m]; busy = true; }
+      }
+
+      if (draw) {
+        // параллакс от мыши и вмятина поля — сглаженно
+        const kk = 1 - Math.pow(1 - 0.12, steps);
+        if (!red) {
+          pointer.cmx += (pointer.mx - pointer.cmx) * kk; pointer.cmy += (pointer.my - pointer.cmy) * kk;
+          const sTarget = pointer.in ? 1 : 0;
+          pointer.str += (sTarget - pointer.str) * kk;
+          pointer.sx += (pointer.x - pointer.sx) * Math.min(1, kk * 2.5); pointer.sy += (pointer.y - pointer.sy) * Math.min(1, kk * 2.5);
+          if (Math.abs(pointer.mx - pointer.cmx) > 0.002 || Math.abs(pointer.my - pointer.cmy) > 0.002 || Math.abs(sTarget - pointer.str) > 0.003) busy = true;
+          if (pointer.in && (Math.abs(pointer.x - pointer.sx) > 0.5 || Math.abs(pointer.y - pointer.sy) > 0.5)) busy = true;
+        } else { pointer.cmx = pointer.cmy = 0; pointer.str = 0; }
+
+        const pushOn = pointer.in && !red;
+        for (const f of figs) {
+          f.g = figGeom(f);
+          pickLevel(f, f.g.a);
+          const w = f.pl.w * f.g.a, h = f.pl.h * f.g.a;
+          const near = pushOn && pointer.x > f.g.bx - REPEL_R && pointer.x < f.g.bx + w + REPEL_R && pointer.y > f.g.by - REPEL_R && pointer.y < f.g.by + h + REPEL_R;
+          if (simFig(f, f.g, steps, near)) busy = true;
+        }
+        if (dissolve) {
+          const p = (now - dissolve.t0) / MOTION.dur.dissolve;
+          if (p >= 1) dissolve = null; else { dissolve.a = 1 - ease(p); busy = true; }
+        }
+        render(mis);
+        lastRender = now;
+      }
+      if (busy) raf = requestAnimationFrame(frame);
+    }
+
+    /* --- смена игры --- */
+    function mark(st) { btns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.game === st))); }
+    function setGame(st, opts) {
+      if (!STATES.includes(st)) return;
+      const instant = opts && opts.instant;
+      mark(st);
+      if (st === state && !tr && !instant) return;
+      state = st;
+      const to = target(st);
+      if (!ready || instant) { tr = null; Object.assign(cam, to); kick(); return; }
+      if (isReduced()) {
+        // без движения камеры: снимок старого кадра растворяется поверх нового
+        snap.getContext('2d').drawImage(cv, 0, 0);
+        tr = null; settleT0 = -1; Object.assign(cam, to);
+        dissolve = { t0: performance.now(), a: 1 };
+        kick(); return;
+      }
+      const dx = to.cx - cam.cx;
+      misDir = Math.abs(dx) > 40 ? [Math.sign(dx), 0.35] : [0.72, 0.72];
+      tr = { from: { cx: cam.cx, cy: cam.cy, z: cam.z }, to, t0: performance.now(), q: -1, stat: { from: state, to: st, frames: 0, t0: performance.now() } };
+      settleT0 = -1;
+      kick();
+    }
+
+    /* --- ввод --- */
+    function onMove(e) {
+      if (e.pointerType === 'touch' || isReduced()) return;
+      const r = root.getBoundingClientRect();
+      pointer.x = e.clientX - r.left; pointer.y = e.clientY - r.top;
+      if (!pointer.in) { pointer.sx = pointer.x; pointer.sy = pointer.y; }
+      pointer.in = true;
+      pointer.mx = clamp((pointer.x / Vw) * 2 - 1, -1, 1); pointer.my = clamp((pointer.y / Vh) * 2 - 1, -1, 1);
+      kick();
+    }
+    function onLeave() { pointer.in = false; pointer.mx = 0; pointer.my = 0; kick(); }
+
+    let rzT = 0;
+    function onResize() {
+      clearTimeout(rzT);
+      rzT = setTimeout(() => {
+        const oldW = Vw, oldH = Vh;
+        measure();
+        if (Vw === oldW && Vh === oldH && cv.width) { kick(); return; }
+        if (ready) { ensureLevels(); tr = null; settleT0 = -1; Object.assign(cam, target(state)); }
+        kick();
+      }, 120);
+    }
+
+    /* --- сборка --- */
+    async function build() {
+      measure();
+      buildFieldColors();
+      const fontOk = document.fonts && document.fonts.load
+        ? Promise.race([document.fonts.load('900 200px "Inter Tight"', 'CS2DOTALOL'), new Promise((r) => setTimeout(r, 2500))]).catch(() => {})
+        : Promise.resolve();
+      const jobs = [];
+      ZONES.forEach((zn) => {
+        if (zn.mask) jobs.push({ zone: zn, layer: 'mask', spec: zn.mask });
+        jobs.push({ zone: zn, layer: 'fig', spec: zn.fig });
+      });
+      const imgs = await Promise.all(jobs.map((j) => loadImg(ART + j.spec.src + '.png')));
+      jobs.forEach((j, i) => {
+        figs.push({ zone: j.zone, layer: j.layer, spec: j.spec, pl: makePlates(imgs[i], j.zone.accent, j.zone.gold, j.spec.fade || {}), levels: new Map(), lv: null, g: null });
+      });
+      // порядок рисования: дальний план всех зон (лицо), затем персонажи
+      figs.sort((a, b) => (a.layer === b.layer ? 0 : a.layer === 'mask' ? -1 : 1));
+      ensureLevels();
+      await fontOk;
+      const fam = document.fonts && document.fonts.check('900 200px "Inter Tight"') ? '"Inter Tight"' : '"Arial Black", Impact, sans-serif';
+      ZONES.forEach((zn, i) => { words[i] = buildWord(zn, fam); });
+      ready = true;
+      Object.assign(cam, target(state));
+      raf = 0; frame(performance.now());
+      requestAnimationFrame(() => root.classList.add('is-ready'));
+    }
+
+    // старт
+    const q = new URLSearchParams(location.search).get('game');
+    state = STATES.includes(q) ? q : 'all';
+    mark(state);
+    btns.forEach((b) => b.addEventListener('click', () => {
+      const st = b.dataset.game;
+      setGame(st);
+      const url = new URL(location.href); url.searchParams.set('game', st); history.replaceState(null, '', url);
+    }));
+    root.addEventListener('pointermove', onMove);
+    root.addEventListener('pointerleave', onLeave);
+    window.addEventListener('resize', onResize);
+    reducedMQ.addEventListener('change', () => { tr = null; settleT0 = -1; Object.assign(cam, target(state)); kick(); });
+    document.addEventListener('visibilitychange', () => { visible = !document.hidden && inView; if (visible) kick(); });
+    let inView = true;
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver((es) => { inView = es[0].isIntersecting; visible = inView && !document.hidden; if (visible) kick(); }).observe(root);
+    }
+    build().catch((e) => { console.error(e); });
+
+    return {
+      setGame, stats, get state() { return state; }, get cam() { return Object.assign({}, cam); },
+      get busy() { return !!tr || settleT0 >= 0 || !!dissolve; },
+      counts() { return figs.map((f) => ({ src: f.spec.src, levels: f.lvs.map((l) => l.n) })).concat(words.map((w) => ({ word: w.n }))); },
+    };
+  }
+
+  const root = document.getElementById('hero');
+  if (root) window.__hero = mount(root);
+})();
