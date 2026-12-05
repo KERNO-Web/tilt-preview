@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ru" data-game="all">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TILT: ставки на CS2, Dota 2 и LoL, концепт v4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Unbounded — заголовки и имена команд; Onest — текст интерфейса; Doto — крупные цифры (кэфы, таймеры, счёт). Все три SIL OFL 1.1 -->
+<link href="https://fonts.googleapis.com/css2?family=Doto:ROND,wght@100,800&family=Onest:wght@400;500;600&family=Unbounded:wght@500;600;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="v4.css">
+</head>
+<!-- data-motion="off" выключает движение, data-celebrate="off" — праздник выигрыша, data-sound="off" — звук -->
+<body data-motion="on" data-celebrate="on" data-sound="on">
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="#" aria-label="TILT, главная">TILT</a>
+    <nav class="nav" aria-label="Разделы">
+      <a href="#" aria-current="page">Ставки</a>
+      <a href="#">Мини-игры</a>
+      <a href="#">Маркет</a>
+      <a href="#">Раздача</a>
+      <a href="#">Мои ставки <span class="n" data-mybets>3</span></a>
+    </nav>
+    <div class="top-r">
+      <div class="session" title="Время на сайте и итог за сессию">
+        <span>Сессия</span><b class="num" data-up="1450">24:10</b>
+        <span>Итог</span><b class="num pos">+1&#8239;240</b>
+      </div>
+      <button class="snd" data-sound-toggle aria-pressed="true" aria-label="Звук ставок"></button>
+      <div class="balance"><b class="num" data-balance data-value="10000">10&#8239;000</b><span>DEMO</span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- Сцена игры. Моушн встраивает canvas в #scene-stage и ставит #scene[data-stage="on"]: тогда статичная заглушка .scene-ph прячется. -->
+  <section class="scene" id="scene" data-game="all" aria-labelledby="motd-h">
+    <div class="scene-media" aria-hidden="true">
+      <div class="scene-bg"><img id="scene-art" src="../../art/official/cs2-dust2.jpg" alt=""></div>
+      <div class="scene-word" id="scene-word">TILT</div>
+      <img class="scene-ph" id="scene-ph" src="../../art/official/cs2-ctt.png" alt="">
+      <div class="scene-stage" id="scene-stage"></div>
+      <div class="scene-fx"></div>
+    </div>
+    <div class="wrap scene-ui">
+      <div class="gtabs" id="gtabs" role="group" aria-label="Игра"></div>
+      <article class="motd" id="motd"></article>
+    </div>
+  </section>
+
+  <div class="wrap body">
+    <section class="feed-col" aria-labelledby="line-h">
+      <div class="sect-h">
+        <h2 class="h2" id="line-h">Матчи</h2>
+        <div class="fbar">
+          <div class="seg" id="f-game" role="group" aria-label="Игра"></div>
+          <div class="stabs" id="f-st" role="group" aria-label="Статус"></div>
+        </div>
+      </div>
+      <div id="line"></div>
+
+      <div class="sect-h sect-h--res">
+        <h2 class="h2" id="res-h">Завершённые</h2>
+        <a class="more" href="#">Все результаты за неделю</a>
+      </div>
+      <div class="results" id="results"></div>
+    </section>
+
+    <aside class="rail" aria-label="Купон и чат">
+      <section class="slip" id="slip" aria-label="Купон">
+        <div class="slip-h">
+          <b>Купон</b>
+          <div class="tabs" role="tablist">
+            <button role="tab" aria-selected="false" data-mode="single">Одиночные</button>
+            <button role="tab" aria-selected="true" data-mode="express">Экспресс</button>
+          </div>
+          <button class="slip-x" data-sheet-close aria-label="Закрыть купон"></button>
+        </div>
+        <ul class="legs" id="legs"></ul>
+        <div class="slip-sum">
+          <div class="total"><span data-total-l>Общий коэффициент</span><b class="num" data-total>1.00</b></div>
+          <label class="field-l" for="stake">Сумма <span data-stake-l>ставки</span></label>
+          <div class="stake"><input id="stake" class="num" inputmode="numeric" value="500" autocomplete="off"><span>DEMO</span></div>
+          <div class="quick"><button data-q="100">100</button><button data-q="250">250</button><button data-q="500">500</button><button data-q="1000">1&#8239;000</button></div>
+          <div class="win"><span>Возможный выигрыш</span><b class="num" data-win-big>0</b></div>
+          <div data-ticket-dock></div>
+          <button class="cta" data-cta>Поставить 500 DEMO</button>
+          <p class="after" data-after-line>Баланс после ставки: <span class="num" data-after>9&#8239;500</span> DEMO</p>
+        </div>
+      </section>
+      <section class="chat" aria-label="Чат">
+        <div class="chat-h"><b>Чат</b><span><i class="on"></i><span class="num" data-online>941</span> онлайн</span></div>
+        <ul class="feed" aria-label="Ставки других игроков" id="bets"></ul>
+        <ul class="msgs" id="msgs"></ul>
+        <form class="chat-f" onsubmit="return false"><label class="sr" for="chat-in">Сообщение в чат</label><input id="chat-in" placeholder="Сообщение" autocomplete="off"><button>Отправить</button></form>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div><b class="brand">TILT</b><p>Ставки на CS2, Dota&nbsp;2 и League of Legends на демо-баланс. Реальные деньги не принимаются и не выплачиваются.</p></div>
+    <ul><li><a href="#">Ставки</a></li><li><a href="#">Мини-игры</a></li><li><a href="#">Маркет</a></li><li><a href="#">Раздача</a></li></ul>
+    <ul><li><a href="#">Поддержка в Telegram</a></li><li><a href="#">Правила</a></li><li><a href="#">Пользовательское соглашение</a></li><li><a href="#">Политика обработки персональных данных</a></li><li><a href="#">Ответственная игра</a></li><li><span class="age">18+</span></li></ul>
+  </div>
+</footer>
+
+<div class="sheet-bg" data-sheet-close hidden></div>
+<button class="fslip" data-fslip hidden aria-label="Перейти к купону"><span><b>Купон</b> <span class="num" data-n>0</span></span><span>кф <b class="num" data-total>1.00</b></span><span>выигрыш <b class="num" data-win>0</b></span><span class="fslip-go">К купону</span></button>
+<button class="mbar" data-mbar aria-label="Открыть купон"><span><b>Купон</b> <span class="num" data-n>0</span></span><span>кф <b class="num" data-total>1.00</b></span><span class="mbar-w">выигрыш <b class="num" data-win>0</b></span></button>
+<nav class="mnav" aria-label="Разделы" id="mnav"></nav>
+
+<script src="icons.js"></script>
+<script src="app.js"></script>
+<!-- сцена hero и отклик на ставку: движки из лаборатории (один источник) + подключение к странице -->
+<script src="../../lab/v5/hero.js"></script>
+<script src="../../lab/v4/fx.js"></script>
+<script src="motion.js"></script>
+</body>
+</html>

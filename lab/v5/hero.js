@@ -255,11 +255,14 @@
   }
 
   /* ---------- сцена ---------- */
-  function mount(root) {
-    const cv = root.querySelector('canvas');
+  function mount(root, opts) {
+    opts = opts || {};
+    const cv = opts.canvas || root.querySelector('canvas');
     const ctx = cv.getContext('2d', { alpha: false });
-    const btns = Array.from(root.querySelectorAll('[data-game]'));
+    const btns = opts.buttons || Array.from(root.querySelectorAll('[data-game]'));
+    const ptrEl = opts.pointerTarget || root;
     let Vw = 0, Vh = 0, dpr = 1, u = 1, narrow = false;
+    let OX = 0, OY = 0, RW = 1;          // центр и ширина рамки, куда ставится зона (справа от карточки на сайте)
     let state = 'all';
     const cam = { cx: 0, cy: 380, z: 1 };
     let tr = null;                    // переход камеры
@@ -279,11 +282,17 @@
       Vw = Math.max(1, Math.round(r.width)); Vh = Math.max(1, Math.round(r.height));
       dpr = Math.min(2, window.devicePixelRatio || 1);
       narrow = Vw <= 700;
-      u = narrow ? Math.min(Vw / 700, Vh / 1150) : Vh / REF_H;
+      u = narrow ? (opts.zone ? Vw / 760 : Math.min(Vw / 700, Vh / 1150)) : (opts.zone ? Math.min(Vh, REF_H) : Vh) / REF_H;
+      frameFor(state);
       cv.width = Math.round(Vw * dpr); cv.height = Math.round(Vh * dpr);
       snap.width = cv.width; snap.height = cv.height;
     }
-    function zAll() { return narrow ? 0.62 : clamp(Vw / (u * PANW), 0.25, 0.85); }
+    function frameFor(st) {
+      const z = opts.zone ? opts.zone(Vw, Vh, narrow, st) : null;
+      const l = z ? z.l : 0, r = z ? z.r : Vw, t = z ? z.t : 0, b = z ? z.b : Vh;
+      OX = (l + r) / 2; OY = (t + b) / 2; RW = Math.max(1, r - l);
+    }
+    function zAll() { return narrow ? 0.62 : clamp(RW / (u * PANW), 0.25, 0.85); }
     // общий план: сверху полоса под слова, низ персонажей уходит в затухание
     function allTop() {
       const hv = Vh / (u * zAll());
@@ -295,16 +304,18 @@
         return { cx: narrow ? 110 : 0, cy: allTop() + Vh / (2 * u * z), z };
       }
       const zn = ZONES[ZONE_BY_ID[st]];
+      if (narrow && opts.zone) return { cx: zn.x + zn.fig.cx, cy: zn.fig.top + ((opts.narrowCy && opts.narrowCy[zn.id]) || 300), z: opts.narrowZ || 0.55 };
       if (narrow) return { cx: zn.x + zn.narrow.focus, cy: Vh / (2 * u) - 70, z: 1 };
-      return { cx: zn.x, cy: Vh / (2 * u), z: 1 };
+      const gz = opts.gameZ || 1;
+      return { cx: zn.x, cy: Vh / (2 * u * gz), z: gz };
     }
     // масштаб слоя глубины d при текущей камере (экранные px на единицу мира)
     const scaleOf = (d) => u * cam.z / (1 + cam.z * d);
     // элемент зоны из «px наезда» в мир слоя k
     const wx = (zn, k, sx) => zn.x + sx / k;
     const wy = (k, sy) => REF_H / 2 + (sy - REF_H / 2) / k;
-    function projX(X, S, r) { return Vw / 2 + (X - cam.cx) * S - pointer.cmx * PAR_PX * r; }
-    function projY(Y, S, r) { return Vh / 2 + (Y - cam.cy) * S - pointer.cmy * PAR_PX * 0.5 * r; }
+    function projX(X, S, r) { return OX + (X - cam.cx) * S - pointer.cmx * PAR_PX * r; }
+    function projY(Y, S, r) { return OY + (Y - cam.cy) * S - pointer.cmy * PAR_PX * 0.5 * r; }
 
     /* --- уровни детализации точек персонажа: под наезд и под общий план --- */
     function figA(f, z) {   // px экрана на px картинки при зуме камеры z
@@ -337,8 +348,8 @@
     function drawField() {
       const d = D.field, S = scaleOf(d), r = S / (u * cam.z);
       const gw = 16 / (u * K.field);                  // шаг сетки в мире поля: 16 px в наезде
-      const sxS = S, X0 = cam.cx + (0 - Vw / 2 + pointer.cmx * PAR_PX * r) / sxS, X1 = cam.cx + (Vw - Vw / 2 + pointer.cmx * PAR_PX * r) / sxS;
-      const Y0 = cam.cy + (0 - Vh / 2 + pointer.cmy * PAR_PX * 0.5 * r) / sxS, Y1 = cam.cy + (Vh - Vh / 2 + pointer.cmy * PAR_PX * 0.5 * r) / sxS;
+      const sxS = S, X0 = cam.cx + (0 - OX + pointer.cmx * PAR_PX * r) / sxS, X1 = cam.cx + (Vw - OX + pointer.cmx * PAR_PX * r) / sxS;
+      const Y0 = cam.cy + (0 - OY + pointer.cmy * PAR_PX * 0.5 * r) / sxS, Y1 = cam.cy + (Vh - OY + pointer.cmy * PAR_PX * 0.5 * r) / sxS;
       const i0 = Math.floor(X0 / gw) - 2, i1 = Math.ceil(X1 / gw) + 2, j0 = Math.floor(Y0 / gw) - 2, j1 = Math.ceil(Y1 / gw) + 2;
       const amp = gw * 0.62, rBase = 1.25 * S / (u * K.field) * u;
       const dent = pointer.str > 0.002, R = 150, R2 = R * R, px = pointer.sx, py = pointer.sy, str = pointer.str;
@@ -347,7 +358,7 @@
       for (let i = i0; i <= i1; i++) {
         const baseX = i * gw;
         // цвет по положению в мире переднего плана — зоны перетекают
-        const sxc = projX(baseX, S, r), fgX = cam.cx + (sxc - Vw / 2) * fgK;
+        const sxc = projX(baseX, S, r), fgX = cam.cx + (sxc - OX) * fgK;
         const b = clamp(Math.round(((fgX - ZONES[0].x) / ZS) * BINS / 2), 0, BINS);
         if (b !== bin) { if (bin >= 0) ctx.fill(); ctx.fillStyle = out[b]; ctx.beginPath(); bin = b; }
         for (let j = j0; j <= j1; j++) {
@@ -642,7 +653,7 @@
       measure();
       buildFieldColors();
       const fontOk = document.fonts && document.fonts.load
-        ? Promise.race([document.fonts.load('900 200px "Inter Tight"', 'CS2DOTALOL'), new Promise((r) => setTimeout(r, 2500))]).catch(() => {})
+        ? Promise.race([document.fonts.load('900 200px "Unbounded"', 'CS2DOTALOL'), new Promise((r) => setTimeout(r, 2500))]).catch(() => {})
         : Promise.resolve();
       const jobs = [];
       ZONES.forEach((zn) => {
@@ -657,7 +668,7 @@
       figs.sort((a, b) => (a.layer === b.layer ? 0 : a.layer === 'mask' ? -1 : 1));
       ensureLevels();
       await fontOk;
-      const fam = document.fonts && document.fonts.check('900 200px "Inter Tight"') ? '"Inter Tight"' : '"Arial Black", Impact, sans-serif';
+      const fam = document.fonts && document.fonts.check('900 200px "Unbounded"') ? '"Unbounded"' : '"Arial Black", Impact, sans-serif';
       ZONES.forEach((zn, i) => { words[i] = buildWord(zn, fam); });
       ready = true;
       Object.assign(cam, target(state));
@@ -666,16 +677,17 @@
     }
 
     // старт
-    const q = new URLSearchParams(location.search).get('game');
+    const q = opts.game || new URLSearchParams(location.search).get('game');
     state = STATES.includes(q) ? q : 'all';
+    frameFor(state);
     mark(state);
     btns.forEach((b) => b.addEventListener('click', () => {
       const st = b.dataset.game;
       setGame(st);
       const url = new URL(location.href); url.searchParams.set('game', st); history.replaceState(null, '', url);
     }));
-    root.addEventListener('pointermove', onMove);
-    root.addEventListener('pointerleave', onLeave);
+    ptrEl.addEventListener('pointermove', onMove);
+    ptrEl.addEventListener('pointerleave', onLeave);
     window.addEventListener('resize', onResize);
     reducedMQ.addEventListener('change', () => { tr = null; settleT0 = -1; Object.assign(cam, target(state)); kick(); });
     document.addEventListener('visibilitychange', () => { visible = !document.hidden && inView; if (visible) kick(); });
@@ -692,6 +704,7 @@
     };
   }
 
+  window.TiltHero = { mount };
   const root = document.getElementById('hero');
   if (root) window.__hero = mount(root);
 })();
