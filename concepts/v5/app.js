@@ -347,7 +347,7 @@
     const cta = $('[data-cta]');
     const lack = spend > state.balance;
     cta.disabled = !legs.length || !state.stake || lack;
-    if (!cta.classList.contains('tfx-btn')) cta.innerHTML = !legs.length ? 'Выбери коэффициент' : lack ? `Не хватает DEMO на <span class="num">${money(spend)}</span>` : `Сделать прогноз · <span class="num">${money(spend)}</span> DEMO`;
+    if (!cta.classList.contains('tfx-btn')) cta.innerHTML = !legs.length ? 'Выбери коэффициент' : lack ? `Не хватает DEMO на <span class="num">${money(spend)}</span>` : `<span>Сделать прогноз</span><span class="cta-sum"><span class="num">${money(spend)}</span> DEMO</span>`;
     $('.total').hidden = !legs.length;
     const after = $('[data-after-line]');
     if (state.placed && !legs.length) { after.classList.add('ok'); after.textContent = state.placed; }
