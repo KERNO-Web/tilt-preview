@@ -31,7 +31,7 @@
     parPx: 24, mouseMisPx: 10,   // курсор у края полосы: цвет и чёрный разъезжаются на 10 px, как на пике перехода
   };
   // ?fx=-lines,-smear — выключить отдельные эффекты для сравнения
-  const FX = { split: 1, smear: 1, lines: 1, bloom: 1, impact: 0, lag: 1, mouse: 1 };
+  const FX = { split: 1, smear: 1, lines: 1, bloom: 1, impact: 0, lag: 1, mouse: 0 };   // mouse — разъезд цветов от курсора, выключен по просьбе Сергея (параллакс остаётся)
   (new URLSearchParams(location.search).get('fx') || '').split(',').forEach((t) => {
     t = t.trim(); if (!t) return;
     const off = t[0] === '-', k = off ? t.slice(1) : t;
