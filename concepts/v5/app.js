@@ -77,19 +77,18 @@
   const SHARE = { m5: [51, 49], m1: [64, 36], m2: [58, 42], m3: [47, 53] };
   const ART = '../../art/official/'; /* официальные арты: design/art/official, условия в README */
   const SCENE = {
-    all: { art: 'cs2-dust2.jpg', ph: 'cs2-ctt.png', word: 'TILT' },
     cs2: { art: 'cs2-dust2.jpg', ph: 'cs2-ctt.png', word: 'CS2' },
     dota: { art: 'dota-bg.jpg', ph: 'dota-axe.png', word: 'DOTA 2' },
     lol: { art: 'lol-bg.jpg', ph: 'lol-lux-clean.png', word: 'LOL' },
   };
 
-  let game = 'all', filter = 'all';
+  let game = 'cs2', filter = 'all';   /* «Все игры» сняты 05.12: всегда одна игра (архив: design/_archive/v5-all-poster) */
   const state = { picks: ['m2:0', 'm3:1'], mode: 'express', stake: 500, balance: 10000, mybets: 3, placed: null };
 
   /* ---------- вкладки игр ---------- */
   const liveN = (g) => M.filter((m) => m.st === 'live' && (g === 'all' || m.g === g)).length;
   function renderTabs() {
-    $('#gtabs').innerHTML = [['all', 'Все игры'], ['cs2', 'CS2'], ['dota', 'Dota 2'], ['lol', 'LoL']].map(([g, t]) => {
+    $('#gtabs').innerHTML = [['cs2', 'CS2'], ['dota', 'Dota 2'], ['lol', 'LoL']].map(([g, t]) => {
       const n = liveN(g);
       return `<button class="gtab" data-game="${g}" aria-pressed="${g === game}">${gmark(g)}<span class="gtab-t"><b>${t}</b><small>${n ? '<i class="ldot"></i>' : ''}${n} ${plural(n, 'идёт', 'идут', 'идут')} сейчас</small></span></button>`;
     }).join('');
@@ -202,7 +201,7 @@
   const inGame = (m) => game === 'all' || m.g === game;
   function renderFilters() {
     const open = M.filter((m) => m.st !== 'done');
-    $('#f-game').innerHTML = [['all', 'Все'], ['cs2', 'CS2'], ['dota', 'Dota 2'], ['lol', 'LoL']].map(([g, t]) =>
+    $('#f-game').innerHTML = [['cs2', 'CS2'], ['dota', 'Dota 2'], ['lol', 'LoL']].map(([g, t]) =>
       `<button data-game="${g}" aria-pressed="${g === game}">${t}<span class="n">${open.filter((m) => g === 'all' || m.g === g).length}</span></button>`).join('');
     const list = open.filter(inGame);
     const live = list.filter((m) => m.st === 'live').length, soon = list.length - live;
@@ -405,7 +404,7 @@
   /* ---------- старт ---------- */
   const q = new URLSearchParams(location.search);
   if (q.get('motion') === 'off') document.body.dataset.motion = 'off';
-  game = SCENE[q.get('game')] ? q.get('game') : 'all';
+  game = SCENE[q.get('game')] ? q.get('game') : 'cs2';
   document.documentElement.dataset.game = game;
   applyScene(); renderTabs(); renderMotd(); renderLine(); renderResults(); mnav(); sound();
   $('#msgs').innerHTML = CHAT.slice(0, 4).map(msg).join(''); $('#bets').innerHTML = BETS.slice(0, 3).map(bet).join('');
