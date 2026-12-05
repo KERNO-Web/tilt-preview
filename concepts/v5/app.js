@@ -34,14 +34,17 @@
   const HLTV = { vitality: 1, spirit: 2, mouz: 3, navi: 4, g2: 5, faze: 6, falcons: 7, furia: 8, mongolz: 9, astralis: 12 };
   const M = [
     { id: 'm1', g: 'cs2', ev: 'IEM Chengdu 2026', stage: 'полуфинал', bo: 3, st: 'live', a: 'spirit', b: 'mouz', o: [1.54, 2.38], sc: [1, 0], part: 'Карта 2', mk: 46,
-      live: { k: 'cs', map: 'Mirage', r: [11, 9], side: ['ct', 't'], hist: 'aabbaaabaabaabbabbab', round: 75, bomb: { site: 'A', cd: 34 } } },
+      live: { k: 'cs', map: 'Mirage', r: [11, 9], side: ['ct', 't'], hist: 'aabbaaabaabaabbabbab', round: 75, bomb: { site: 'A', cd: 34 },
+        maps: [{ n: 'Nuke', r: [13, 8] }, { n: 'Mirage', now: 1 }, { n: 'Карта 3' }] } },
     { id: 'm4', g: 'cs2', ev: 'ESL Challenger Doha', stage: 'группа A', bo: 3, st: 'live', a: 'furia', b: 'falcons', o: [2.65, 1.47], sc: [0, 0], part: 'Карта 1', mk: 38,
-      live: { k: 'cs', map: 'Inferno', r: [5, 7], side: ['t', 'ct'], hist: 'babbaabbabab', round: 40 } },
+      live: { k: 'cs', map: 'Inferno', r: [5, 7], side: ['t', 'ct'], hist: 'babbaabbabab', round: 40, maps: [{ n: 'Inferno', now: 1 }, { n: 'Карта 2' }, { n: 'Карта 3' }] } },
     { id: 'm2', g: 'dota', ev: 'DreamLeague S27', stage: 'группа B', bo: 3, st: 'live', a: 'liquid', b: 'aurora', o: [1.83, 1.97], sc: [1, 0], part: 'Игра 2', mk: 31,
-      live: { k: 'moba', t: 1872, kills: [18, 14], gold: 4200, ta: [1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1], tb: [0, 0, 1, 0, 1, 1, 0, 1, 1, 1, 1], ra: [1, 1, 1, 1, 1, 1], rb: [1, 1, 1, 1, 1, 1] } },
+      live: { k: 'moba', t: 1872, kills: [18, 14], gold: 4200, ta: [1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1], tb: [0, 0, 1, 0, 1, 1, 0, 1, 1, 1, 1], ra: [1, 1, 1, 1, 1, 1], rb: [1, 1, 1, 1, 1, 1],
+        games: [{ w: 0, k: [31, 19] }, { now: 1 }, {}] } },
     { id: 'm3', g: 'lol', ev: 'KeSPA Cup 2026', stage: 'финал', bo: 5, st: 'live', a: 't1', b: 'geng', o: [2.10, 1.72], sc: [1, 1], part: 'Игра 3', mk: 27,
       live: { k: 'moba', lol: 1, t: 1445, kills: [9, 11], gold: -1800, ta: [1, 1, 1, 0, 0, 1, 0, 1, 1, 1, 1], tb: [0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], ra: [1, 1, 1], rb: [1, 1, 1],
-        drakes: [['infernal'], ['ocean', 'cloud', 'ocean']], baron: [0, 1], buff: 'у Gen.G ещё 1:40' } },
+        drakes: [['infernal'], ['ocean', 'cloud', 'ocean']], baron: [0, 1], buff: 'у Gen.G ещё 1:40',
+        games: [{ w: 0, k: [18, 9] }, { w: 1, k: [22, 14] }, { now: 1 }, {}, {}] } },
     { id: 'm6', g: 'dota', ev: 'DreamLeague S27', stage: 'группа B', bo: 3, st: 'soon', day: 0, a: 'spirit', b: 'tundra', o: [1.65, 2.20], time: '20:15', cd: 3435, mk: 24 },
     { id: 'm5', g: 'cs2', ev: 'PGL Masters Bucharest 2026', stage: 'полуфинал', bo: 3, st: 'soon', day: 0, a: 'navi', b: 'vitality', o: [1.86, 1.94], time: '21:00', cd: 6135, mk: 64 },
     { id: 'm7', g: 'dota', ev: 'DreamLeague S27', stage: 'группа A', bo: 3, st: 'soon', day: 0, a: 'betboom', b: 'falcons', o: [2.05, 1.75], time: '22:45', cd: 12435, mk: 22 },
@@ -90,28 +93,14 @@
   function renderTabs() {
     $('#gtabs').innerHTML = [['cs2', 'CS2'], ['dota', 'Dota 2'], ['lol', 'LoL']].map(([g, t]) => {
       const n = liveN(g);
-      return `<button class="gtab" data-game="${g}" aria-pressed="${g === game}">${gmark(g)}<span class="gtab-t"><b>${t}</b><small>${n ? '<i class="ldot"></i>' : ''}${n} ${plural(n, 'идёт', 'идут', 'идут')} сейчас</small></span></button>`;
+      return `<button class="gtab" data-game="${g}" aria-pressed="${g === game}">${gmark(g)}<span class="gtab-t"><b>${t}</b><small>${n} ${plural(n, 'идёт', 'идут', 'идут')} сейчас</small></span></button>`;
     }).join('');
   }
 
-  /* ---------- миникарта Dota 2 / LoL: дорожки точками, по 11 вышек на сторону (3×3 линии + 2 у трона/нексуса),
-     бараки Dota (6) или ингибиторы LoL (3). Первая команда снизу слева (Свет / синие), вторая сверху справа ---------- */
-  const TW = [[10, 36], [10, 53], [10, 69], [46, 54], [38, 62], [30, 70], [64, 90], [47, 90], [31, 90], [18, 79], [21, 82]];
-  const RX6 = [[8, 76], [12.4, 76], [23, 74.5], [25.5, 77], [24, 87.8], [24, 92.2]];
-  const RX3 = [[10, 76], [24.5, 75.5], [24, 90]];
-  function minimap(lv, a, b) {
-    const flip = (x, y, side) => (side === 'b' ? [100 - x, 100 - y] : [x, y]);
-    const tw = (arr, side) => arr.map((alive, i) => { const [x, y] = flip(...TW[i], side); return `<circle class="${alive ? 't' : 'd'}${side}" cx="${x}" cy="${y}" r="${alive ? 3 : 2.5}"/>`; }).join('');
-    const rx = (arr, side) => { const P = arr.length === 6 ? RX6 : RX3; return arr.map((alive, i) => { const [x, y] = flip(...P[i], side); return `<rect class="${alive ? 'r' : 'd'}${side}" x="${x - 1.8}" y="${y - 1.8}" width="3.6" height="3.6"/>`; }).join(''); };
-    const ta = lv.ta.filter(Boolean).length, tb = lv.tb.filter(Boolean).length;
-    const base = (k, x, y) => (T[k][1] ? `<image href="logos/${k}.png" x="${x}" y="${y}" width="8" height="8"/>` : '');
-    return `<svg class="mm mm--${lv.lol ? 'lol' : 'dota'}" viewBox="0 0 100 100" role="img" aria-label="Миникарта: у ${short(a)} стоит ${ta} из 11 вышек, у ${short(b)} — ${tb} из 11">
-      <path class="rv" d="M2 30 C 26 36, 40 52, 52 62 S 66 88, 70 98"/>
-      <path class="ln" d="M10 84 V10 H84"/><path class="ln" d="M16 90 H90 V16"/><path class="ln" d="M18 82 L82 18"/>
-      <rect class="base ba" x="2.5" y="87.5" width="11" height="11"/><rect class="base bb" x="86.5" y="1.5" width="11" height="11"/>
-      ${base(a, 4, 89)}${base(b, 88, 3)}
-      ${rx(lv.ra, 'a')}${rx(lv.rb, 'b')}${tw(lv.ta, 'a')}${tw(lv.tb, 'b')}</svg>`;
-  }
+  /* ---------- Dota 2 / LoL: как у букмекеров — не карта вышек, а счёт строений по командам.
+     ta/tb — какие из 11 вышек команды ещё стоят, ra/rb — бараки (6) или ингибиторы (3).
+     «Снесено у команды A» = сколько строений потеряла команда B. Первая команда — Свет / синие ---------- */
+  const lost = (arr) => arr.length - arr.filter(Boolean).length;
   /* полоса перевеса по золоту: точки от центра к лидеру. В Матче дня 10 на сторону, в строке ленты 5 */
   function goldbar(lv, side = 10, per = 1000) {
     const n = Math.min(side, Math.max(1, Math.round(Math.abs(lv.gold) / per)));
@@ -126,74 +115,94 @@
   }
   const DRAKE = { infernal: 'Адский', ocean: 'Океанский', cloud: 'Облачный', mountain: 'Горный', hextech: 'Хекстековый', chemtech: 'Химтековый' };
 
-  /* ---------- матч дня ---------- */
+  /* ---------- матч дня ----------
+     Порядок как у букмекеров: команды со сторонами и счёт серии → вкладки карт со счётом → живое состояние
+     (CS2 — история раундов, Dota/LoL — счёт строений по командам) → кэфы → личные встречи и ставки игроков */
   let heroClock = null;
+  const SIDE = { ct: 'CT', t: 'T', radiant: 'Свет', dire: 'Тьма', blue: 'Синие', red: 'Красные' };
   function renderMotd() {
-    const m = byId[HERO[game]], lv = m.live;
+    const m = byId[HERO[game]], lv = m.live, live = m.st === 'live';
+    const sides = !live ? [] : lv.k === 'cs' ? lv.side : lv.lol ? ['blue', 'red'] : ['radiant', 'dire'];
     const pick = (sd) => {
       const k = sd ? m.b : m.a;
-      return `<button class="pk" data-pick="${m.id}:${sd}" aria-pressed="false" aria-label="В купон: победа ${name(k)}, коэффициент ${odd(m.o[sd])}">${logo(k, 32)}<span class="pk-l"><small>П${sd + 1}</small>Победа ${short(k)}</span><span class="pk-o">${big(odd(m.o[sd]))}</span><span class="dir" aria-hidden="true"></span></button>`;
+      return `<button class="pk pk--${sd ? 'b' : 'a'}" data-pick="${m.id}:${sd}" aria-pressed="false" aria-label="В купон: победа ${name(k)}, коэффициент ${odd(m.o[sd])}">${logo(k, 32)}<span class="pk-l"><small>П${sd + 1}</small>Победа ${short(k)}</span><span class="pk-o">${big(odd(m.o[sd]))}</span><span class="dir" aria-hidden="true"></span></button>`;
     };
-    const team = (k, side) => `<div class="mt mt--${side}">${logo(k, 52)}<h3${short(k).length > 7 ? ' class="long"' : ''}>${short(k)}</h3></div>`;
-    const center = m.st === 'live'
+    const team = (k, sd) => `<div class="mt mt--${sd ? 'b' : 'a'}">${logo(k, 56)}<div class="mt-n"><h3${short(k).length > 7 ? ' class="long"' : ''}>${short(k)}</h3>${sides[sd] ? `<span class="side side--${sides[sd]}">${SIDE[sides[sd]]}</span>` : ''}</div></div>`;
+    const center = live
       ? `<div class="mt-sc"><b class="num" aria-label="Счёт серии ${m.sc[0]}:${m.sc[1]}">${m.sc[0]}:${m.sc[1]}</b><small>${m.g === 'cs2' ? 'по картам' : 'по играм'}</small></div>`
       : '<span class="mt-vs">против</span>';
     let clk;
-    if (m.st === 'soon') clk = { label: 'До начала', v: m.cd, dir: -1, long: true };
-    else if (lv.k === 'cs') clk = { label: `Раунд ${lv.hist.length + 1}`, v: lv.round, dir: -1, loop: 115 };
-    else clk = { label: `${m.part} идёт`, v: lv.t, dir: 1 };
+    if (!live) clk = { label: 'До начала', v: m.cd, dir: -1, long: true };
+    else if (lv.k === 'cs') clk = { label: `Раунд ${lv.hist.length + 1}, осталось`, v: lv.round, dir: -1, loop: 115 };
+    else clk = { label: `${m.part}, время`, v: lv.t, dir: 1 };
     heroClock = clk;
 
-    const share = SHARE[m.id];
-    const shareBlock = `<div class="ib ib--share"><span>Ставки игроков</span><div class="sbar" aria-hidden="true"><i style="flex:${share[0]}"></i><i style="flex:${share[1]}"></i></div><div class="share"><span><b>${share[0]}%</b> на ${short(m.a)}</span><span>${share[1]}% на ${short(m.b)}</span></div></div>`;
-    const h = H2H[m.id], ha = [...h].filter((x) => x === 'a').length, hb = 5 - ha;
+    /* вкладки карт: сыгранные — счёт и логотип победителя, текущая — живой счёт, будущие — прочерк */
+    let maps = '';
+    if (live) {
+      const list = lv.k === 'cs' ? lv.maps : lv.games.map((x, i) => ({ ...x, n: `Игра ${i + 1}`, r: x.k }));
+      const now = lv.k === 'cs' ? lv.r : lv.kills, sep = lv.k === 'cs' ? ':' : '–';
+      maps = `<ol class="maps" aria-label="${m.g === 'cs2' ? 'Карты' : 'Игры'} серии">${list.map((x) => {
+        if (x.now) return `<li class="map map--now" aria-current="true"><span>${x.n}<em>идёт</em></span><b class="num">${now[0]}${sep}${now[1]}</b></li>`;
+        if (x.r) { const w = x.w ?? (x.r[0] > x.r[1] ? 0 : 1); return `<li class="map"><span>${x.n}</span><b class="num">${logo(w ? m.b : m.a, 18)}${x.r[0]}${sep}${x.r[1]}</b></li>`; }
+        return `<li class="map map--next"><span>${x.n}</span><b class="num">–:–</b></li>`;
+      }).join('')}</ol>${lv.k === 'cs' ? '' : '<p class="maps-cap">на вкладках — убийства в игре</p>'}`;
+    }
 
-    let info;
-    if (m.st === 'soon') {
-      const frow = (k) => { const f = FORM[k], w = f.filter(Boolean).length; return `<div class="frow"><span class="fn">${short(k)}</span><span class="fd" role="img" aria-label="${short(k)}: ${w} ${plural(w, 'победа', 'победы', 'побед')} в 5 матчах">${f.map((x) => `<i class="${x ? '' : 'o'}"></i>`).join('')}</span><em>${w} ${plural(w, 'победа', 'победы', 'побед')}</em></div>`; };
-      const lead = ha === hb ? 'поровну' : `ведёт ${short(ha > hb ? m.a : m.b)}`;
-      info = `<div class="motd-info">
-        <div class="ib"><span>Форма, последние 5 матчей</span>${frow(m.a)}${frow(m.b)}</div>
-        <div class="ib"><span>Личные встречи, последние 5</span><div class="h2h"><b class="num">${ha}:${hb}</b><small>${lead}</small></div></div>
-        ${shareBlock}</div>`;
+    let info = '';
+    if (!live) {
+      const frow = (k) => { const f = FORM[k] || [], w = f.filter(Boolean).length; return `<div class="frow"><span class="fn">${short(k)}</span><span class="fd" role="img" aria-label="${short(k)}: ${w} ${plural(w, 'победа', 'победы', 'побед')} в 5 матчах">${f.map((x) => `<i class="${x ? '' : 'o'}"></i>`).join('')}</span><em>${w} из 5</em></div>`; };
+      info = `<div class="lv lv--soon"><span class="lv-h">Форма, последние 5 матчей</span>${frow(m.a)}${frow(m.b)}</div>`;
     } else if (lv.k === 'cs') {
-      const sd = (k, side) => `<div class="sd sd--${side}"><i></i><span>${short(k)}</span><em>${side.toUpperCase()}</em></div>`;
-      const last = lv.hist.slice(-8), wa = [...last].filter((x) => x === 'a').length;
+      /* история раундов текущей карты: 24 клетки основного времени, после 12-й смена сторон */
+      const n = Math.max(24, lv.hist.length + 1);
+      const cells = Array.from({ length: n }, (_, i) => {
+        const c = i < lv.hist.length ? lv.hist[i] : i === lv.hist.length ? 'now' : 'f';
+        return `<i class="${c}${i === 12 ? ' half' : ''}"></i>`;
+      }).join('');
       info = `<div class="lv lv--cs">
-        <div class="cur"><span>${lv.map}, ${m.part.toLowerCase()}</span><b class="num" aria-label="Раунды ${lv.r[0]}:${lv.r[1]}">${lv.r[0]}:${lv.r[1]}</b></div>
-        <div class="sides">${sd(m.a, lv.side[0])}${sd(m.b, lv.side[1])}</div>
-        <div class="l8"><span>Последние 8 раундов</span><span class="r8" role="img" aria-label="Последние 8 раундов: ${short(m.a)} ${wa}, ${short(m.b)} ${8 - wa}">${[...last].map((w) => `<i class="${w}"></i>`).join('')}</span><small><b>${short(m.a)} ${wa}</b>, ${short(m.b)} ${8 - wa}</small></div>
-        ${lv.bomb ? `<div class="bomb"><i class="blink"></i><b>Бомба заложена на ${lv.bomb.site}</b><span>взрыв через <span class="num" data-cd="${lv.bomb.cd}" data-loop="40">${clock(lv.bomb.cd)}</span></span></div>` : ''}
+        <div class="lv-h"><span>Раунды на ${lv.map}</span><span class="key"><i class="a"></i>${short(m.a)} <b class="num">${lv.r[0]}</b><i class="b"></i>${short(m.b)} <b class="num">${lv.r[1]}</b></span></div>
+        <div class="rc" role="img" aria-label="${lv.map}, раунды: ${short(m.a)} ${lv.r[0]}, ${short(m.b)} ${lv.r[1]}">${cells}</div>
+        <div class="rc-cap"><span>1-я половина</span><span>2-я половина</span></div>
+        ${lv.bomb ? `<div class="bomb"><b>Бомба на ${lv.bomb.site}</b><span>взрыв через <span class="num" data-cd="${lv.bomb.cd}" data-loop="40">${clock(lv.bomb.cd)}</span></span></div>` : ''}
       </div>`;
     } else {
+      /* сравнение по командам: значения по краям, полутоновые полосы к центру, подпись посередине */
+      const row = (label, a, b, aria, hideZero) => {
+        const s = a + b, pa = s ? Math.round((a / s) * 100) : 50;
+        if (!s && hideZero) return '';  /* пока никто ничего не снёс (бараки, ингибиторы) — строку не показываем */
+        return `<div class="tp${s ? '' : ' tp--zero'}"${aria ? ` title="${aria}"` : ''}><span class="tp-l">${label}</span><b class="num${a > b ? ' lead' : ''}">${s ? a : '–'}</b><span class="tow" aria-hidden="true"><i style="flex:${pa}"></i><i style="flex:${100 - pa}"></i></span><b class="num${b > a ? ' lead' : ''}">${s ? b : '–'}</b></div>`;
+      };
+      const dk = (arr) => arr.map((d) => DRAKE[d]).join(', ') || 'нет';
       const lead = lv.gold > 0 ? m.a : m.b;
-      const dk = (arr) => arr.map((d) => `<i class="dk dk--${d}" title="${DRAKE[d]}"></i>`).join('');
-      const lol = lv.lol
-        ? `<span>Драконы</span><span class="drk"><span>${short(m.a)}${dk(lv.drakes[0])}</span><span>${short(m.b)}${dk(lv.drakes[1])}</span></span>
-           <span>Барон</span><span class="baron"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 14 6v5l-6 3.5L2 11V6z"/></svg>${lv.baron[0]}:${lv.baron[1]}, бафф ${lv.buff}</span>`
-        : '';
-      info = `<div class="lv lv--moba">${minimap(lv, m.a, m.b)}
-        <div class="stats">
-          <span>Убийства</span><b class="num kills">${lv.kills[0]}:${lv.kills[1]}</b>
-          <span>Золото</span><span class="gold">${goldbar(lv)}<span><b>+${tys(lv.gold)}</b> у ${short(lead)}</span></span>
-          ${lol}
-          <span>Личные встречи</span><span><b>${ha}:${hb}</b> из 5 последних</span>
-          <span>Ставки игроков</span><span class="share-in"><span class="sbar" aria-hidden="true"><i style="flex:${share[0]}"></i><i style="flex:${share[1]}"></i></span><span><b>${share[0]}%</b> на ${short(m.a)}, ${share[1]}% на ${short(m.b)}</span></span>
-          <div class="legend"><span><i class="ld"></i>вышка снесена</span></div>
-        </div></div>`;
+      info = `<div class="lv lv--moba">
+        <div class="tape">
+          ${row('Убийства', lv.kills[0], lv.kills[1])}
+          ${row('Вышки', lost(lv.tb), lost(lv.ta))}
+          ${row(lv.lol ? 'Ингибиторы' : 'Бараки', lost(lv.rb), lost(lv.ra), '', true)}
+          ${lv.lol ? row('Драконы', lv.drakes[0].length, lv.drakes[1].length, `Драконы: ${short(m.a)} — ${dk(lv.drakes[0])}; ${short(m.b)} — ${dk(lv.drakes[1])}`) + row('Барон', lv.baron[0], lv.baron[1]) : ''}
+        </div>
+        <div class="gold"><span class="gold-l">Золото</span>${goldbar(lv)}<span class="gold-v"><b>+${tys(lv.gold)}</b> у ${short(lead)}</span>${lv.lol && lv.buff ? `<span class="note">бафф Барона ${lv.buff}</span>` : ''}</div>
+      </div>`;
     }
-    if (m.st === 'live' && lv.k === 'cs') info += `<div class="motd-info motd-info--live"><div class="ib"><span>Личные встречи</span><div class="h2h"><b class="num">${ha}:${hb}</b><small>из 5 последних</small></div></div>${shareBlock}</div>`;
+
+    const share = SHARE[m.id], h = H2H[m.id], ha = [...h].filter((x) => x === 'a').length, hb = 5 - ha;
+    const foot = `<div class="motd-foot">
+      <div class="ft"><span>Личные встречи</span><b class="num">${ha}:${hb}</b><small>из 5 последних</small></div>
+      <div class="ft ft--share"><span>Ставки игроков</span><div class="sbar" aria-hidden="true"><i style="flex:${share[0]}"></i><i style="flex:${share[1]}"></i></div><small><b>${share[0]}%</b> на ${short(m.a)}, ${share[1]}% на ${short(m.b)}</small></div>
+    </div>`;
 
     $('#motd').innerHTML = `
       <div class="motd-top">
-        <span class="badge-day">${m.st === 'live' ? '<i class="pulse" style="background:currentColor"></i>' : ''}Матч дня</span>
-        <div class="motd-ev"><b>${m.st === 'live' ? `Идёт, ${m.part.toLowerCase()}` : `Сегодня в ${m.time}`}</b>${m.ev}, ${m.stage}, BO${m.bo}</div>
+        <span class="badge-day">Матч дня</span>
+        <div class="motd-ev"><b>${m.ev}</b>${live ? '' : `сегодня в ${m.time}, `}${m.stage}, BO${m.bo}</div>
         <div class="motd-clock"><span>${clk.label}</span><b class="num" id="hero-clock">${clock(clk.v, clk.long)}</b></div>
       </div>
       <h2 class="sr" id="motd-h">Матч дня: ${name(m.a)} против ${name(m.b)}</h2>
-      <div class="motd-teams">${team(m.a, 'a')}${center}${team(m.b, 'b')}</div>
+      <div class="motd-teams">${team(m.a, 0)}${center}${team(m.b, 1)}</div>
+      ${maps}${info}
       <div class="picks">${pick(0)}${pick(1)}</div>
-      ${info}`;
+      ${foot}`;
     syncPicks();
   }
 
@@ -206,14 +215,13 @@
     const list = open.filter(inGame);
     const live = list.filter((m) => m.st === 'live').length, soon = list.length - live;
     $('#f-st').innerHTML = [['all', 'Все', list.length], ['live', 'Лайв', live], ['soon', 'Скоро', soon]].map(([k, t, n]) =>
-      `<button data-f="${k}" aria-pressed="${filter === k}">${k === 'live' && n ? '<i class="ldot"></i>' : ''}${t}<span class="n">${n}</span></button>`).join('');
+      `<button data-f="${k}" aria-pressed="${filter === k}">${t}<span class="n">${n}</span></button>`).join('');
   }
   /* центр строки лайва: счёт по картам; CS2 — «Mirage 11:9», Dota/LoL — стоящие вышки и полоса золота */
   function liveSub(m) {
     const lv = m.live;
     if (lv.k === 'cs') return `<small class="sub">${lv.map} ${lv.r[0]}:${lv.r[1]}</small>`;
-    const ta = lv.ta.filter(Boolean).length, tb = lv.tb.filter(Boolean).length;
-    return `<small class="sub">вышки ${ta}:${tb}</small>${goldbar(lv, 5, 1000)}`;
+    return `<small class="sub" title="Снесено вышек">вышки ${lost(lv.tb)}:${lost(lv.ta)}</small>${goldbar(lv, 5, 1000)}`;
   }
   const tn = (m, k) => `<span class="tn"><b>${short(k)}</b>${m.g === 'cs2' && HLTV[k] ? `<small>HLTV ${HLTV[k]}</small>` : ''}</span>`;
   /* команда целиком — кнопка ставки: [лого · имя · кэф] и зеркально [кэф · имя · лого] */
@@ -221,7 +229,7 @@
   function row(m) {
     const live = m.st === 'live';
     const st = live
-      ? `<div class="st"><span class="st-live"><i class="pulse"></i>Лайв</span><span>${m.part}</span></div>`
+      ? `<div class="st"><span class="st-live">Лайв</span><span>${m.part}</span></div>`
       : `<div class="st"><span class="st-time num">${m.time}</span><span${m.day ? '' : ` data-cdm="${m.cd}"`}>${m.day ? 'завтра' : inMin(m.cd)}</span></div>`;
     const c = live
       ? `<div class="c"><b class="num" aria-label="Счёт по картам ${m.sc[0]}:${m.sc[1]}">${m.sc[0]}:${m.sc[1]}</b>${liveSub(m)}</div>`
@@ -244,7 +252,7 @@
     const soonG = all.filter(([, ms]) => !ms.some((m) => m.st === 'live'));
     let html = '';
     if (filter !== 'soon') {
-      html += `<div class="blk-h"><i class="ldot"></i><h3>Идут сейчас</h3></div><div class="dotrule" aria-hidden="true"></div>`;
+      html += `<div class="blk-h"><h3>Идут сейчас</h3></div><div class="dotrule" aria-hidden="true"></div>`;
       html += liveG.length ? liveG.map(grpHtml).join('') : '<div class="empty"><b>Сейчас матчей этой игры нет</b>Ближайшие матчи в блоке «Скоро»</div>';
     }
     if (filter !== 'live' && (soonG.length || filter === 'soon')) {
