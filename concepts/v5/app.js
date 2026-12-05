@@ -99,7 +99,8 @@
   };
 
   let game = 'cs2', filter = 'all';   /* «Все игры» сняты 05.12: всегда одна игра (архив: design/_archive/v5-all-poster) */
-  const state = { picks: ['m2:0', 'm3:1'], mode: 'express', stake: 500, balance: 10000, mybets: 3, placed: null };
+  const CORE = window.TILT_CORE;   // core.js: баланс, ставки и игрок общие для всех страниц
+  const state = { picks: ['m2:0', 'm3:1'], mode: 'express', stake: 500, balance: CORE ? CORE.balance() : 10000, mybets: CORE ? CORE.active() : 3, placed: null };
 
   /* ---------- вкладки игр ---------- */
   const liveN = (g) => M.filter((m) => m.st === 'live' && (g === 'all' || m.g === g)).length;
@@ -365,7 +366,7 @@
   new IntersectionObserver((es) => { slipSeen = es[0].isIntersecting; floatSlip(); }, { threshold: 0 }).observe($('#slip'));
 
   function setBalance(v) {
-    state.balance = v;
+    state.balance = v; if (CORE) CORE.setBalance(v, true);
     $$('[data-balance]').forEach((e) => { e.dataset.value = v; e.textContent = money(v); });
   }
   /* прогноз: из купона целиком или (only) один исход из Матча дня; билет печатает терминал купона (motion.js + fx.js) */
@@ -383,7 +384,14 @@
       source: source || 'slip',
     };
     setBalance(state.balance - amount);
-    state.mybets += ex ? 1 : legs.length; $$('[data-mybets]').forEach((e) => (e.textContent = state.mybets));
+    if (CORE) {
+      const now = new Date(), p2 = (n) => String(n).padStart(2, '0');
+      const one = (ls, amt, k) => CORE.addBet({ no: String(Math.floor(100000 + Math.random() * 899999)), at: now.toISOString(), time: `${p2(now.getHours())}:${p2(now.getMinutes())}`,
+        mode: ls.length > 1 ? 'express' : 'single', amount: amt, odds: +k.toFixed(2), st: 'wait',
+        legs: ls.map((l) => ({ m: l.m.id, g: l.m.g, ev: l.m.ev, stage: l.m.stage, a: l.m.a, b: l.m.b, side: l.s, odds: l.k })) });
+      if (ex) one(legs, amount, total); else legs.forEach((l) => one([l], state.stake, l.k));
+    }
+    state.mybets = CORE ? CORE.active() : state.mybets + (ex ? 1 : legs.length); $$('[data-mybets]').forEach((e) => (e.textContent = state.mybets));
     state.placed = `Прогноз принят: ${money(amount)} DEMO${ex || legs.length === 1 ? `, кф ${odd(total)}` : ''}`;
     state.picks = only ? state.picks.filter((p) => p !== only) : [];
     renderSlip();
@@ -444,10 +452,6 @@
     document.dispatchEvent(new CustomEvent('tilt:game', { detail: { game: g } }));
   }
 
-  function mnav() {
-    $('#mnav').innerHTML = [['Ставки', 'ticket'], ['Мои ставки', 'receipt-text']]
-      .map(([t, ic], i) => `<a href="#"${i === 0 ? ' aria-current="page"' : ''}>${I(ic)}<span>${t}</span>${i === 1 ? `<span class="n" data-mybets>${state.mybets}</span>` : ''}</a>`).join('');
-  }
   function sound() {
     const b = $('[data-sound-toggle]'), on = document.body.dataset.sound !== 'off';
     b.setAttribute('aria-pressed', on); b.innerHTML = I(on ? 'volume-2' : 'volume-x');
@@ -459,7 +463,7 @@
   if (q.get('motion') === 'off') document.body.dataset.motion = 'off';
   game = SCENE[q.get('game')] ? q.get('game') : 'cs2';
   document.documentElement.dataset.game = game;
-  applyScene(); renderTabs(); renderMotd(); renderLine(); renderResults(); mnav(); sound();
+  applyScene(); renderTabs(); renderMotd(); renderLine(); renderResults(); sound();
   $('#msgs').innerHTML = CHAT.slice(0, 4).map(msg).join(''); $('#bets').innerHTML = BETS.slice(0, 3).map(bet).join('');
   renderSlip(); railTop();
   addEventListener('resize', () => { railTop(); floatSlip(); });
@@ -487,7 +491,6 @@
   setInterval(() => {
     $$('[data-cd]').forEach((e) => { let v = +e.dataset.cd - 1; if (v < 0 && e.dataset.loop) v = +e.dataset.loop; e.dataset.cd = v; e.textContent = clock(v, !e.dataset.loop); });
     $$('[data-cdm]').forEach((e) => { const v = +e.dataset.cdm - 1; e.dataset.cdm = v; e.textContent = inMin(v); });
-    $$('[data-up]').forEach((e) => { const v = +e.dataset.up + 1; e.dataset.up = v; e.textContent = clock(v); });
     if (heroClock) {
       heroClock.v += heroClock.dir;
       if (heroClock.loop && heroClock.v < 0) heroClock.v = heroClock.loop;

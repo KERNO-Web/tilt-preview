@@ -9,17 +9,18 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- Unbounded — заголовки и имена команд; Onest — текст интерфейса; Doto — крупные цифры (кэфы, таймеры, счёт). Все три SIL OFL 1.1 -->
 <link href="https://fonts.googleapis.com/css2?family=Doto:ROND,wght@100,800&family=Onest:wght@400;500;600&family=Unbounded:wght@500;600;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="v4.css?v=20261205x">
+<link rel="stylesheet" href="v4.css?v=20261205y">
+<link rel="stylesheet" href="pages.css?v=20261205y">
 </head>
 <!-- data-motion="off" выключает движение, data-celebrate="off" — праздник выигрыша, data-sound="off" — звук -->
-<body data-motion="on" data-celebrate="on" data-sound="on">
+<body data-page="bets" data-motion="on" data-celebrate="on" data-sound="on">
 
 <header class="top">
   <div class="wrap top-in">
-    <a class="brand" href="#" aria-label="TILT, главная">TILT</a>
+    <a class="brand" href="index.html" aria-label="TILT, главная">TILT</a>
     <nav class="nav" aria-label="Разделы">
-      <a href="#" aria-current="page">Ставки</a>
-      <a href="#">Мои ставки <span class="n" data-mybets>3</span></a>
+      <a href="index.html" aria-current="page">Ставки</a>
+      <a href="bets.html">Мои ставки <span class="n" data-mybets>3</span></a>
     </nav>
     <div class="top-r">
       <div class="session" title="Время на сайте и итог за сессию">
@@ -28,6 +29,7 @@
       </div>
       <button class="snd" data-sound-toggle aria-pressed="true" aria-label="Звук ставок"></button>
       <div class="balance"><b class="num" data-balance data-value="10000">10&#8239;000</b><span>DEMO</span></div>
+      <a class="acct" href="login.html" data-acct>Войти</a>
     </div>
   </div>
 </header>
@@ -99,7 +101,7 @@
 <footer class="foot">
   <div class="wrap foot-in">
     <div><b class="brand">TILT</b><p>Ставки на CS2, Dota&nbsp;2 и League of Legends на демо-баланс. Реальные деньги не принимаются и не выплачиваются.</p></div>
-    <ul><li><a href="#">Ставки</a></li></ul>
+    <ul><li><a href="index.html">Ставки</a></li><li><a href="bets.html">Мои ставки</a></li><li><a href="login.html">Вход и регистрация</a></li></ul>
     <ul><li><a href="#">Поддержка в Telegram</a></li><li><a href="#">Правила</a></li><li><a href="#">Пользовательское соглашение</a></li><li><a href="#">Политика обработки персональных данных</a></li><li><a href="#">Ответственная игра</a></li><li><span class="age">18+</span></li></ul>
   </div>
 </footer>
@@ -109,12 +111,13 @@
 <button class="mbar" data-mbar aria-label="Открыть купон"><span><b>Купон</b> <span class="num" data-n>0</span></span><span>кф <b class="num" data-total>1.00</b></span><span class="mbar-w">выигрыш <b class="num" data-win>0</b></span></button>
 <nav class="mnav" aria-label="Разделы" id="mnav"></nav>
 
-<script src="icons.js?v=20261205x"></script>
-<script src="app.js?v=20261205x"></script>
+<script src="icons.js?v=20261205y"></script>
+<script src="core.js?v=20261205y"></script>
+<script src="app.js?v=20261205y"></script>
 <!-- сцена hero и отклик на ставку: движки из лаборатории (один источник) + подключение к странице -->
-<script src="../../lab/v5/hero.js?v=20261205x"></script>
-<script src="../../lab/v5/fx.js?v=20261205x"></script>
-<script src="motion.js?v=20261205x"></script>
-<script src="cursor.js?v=20261205x"></script>
+<script src="../../lab/v5/hero.js?v=20261205y"></script>
+<script src="../../lab/v5/fx.js?v=20261205y"></script>
+<script src="motion.js?v=20261205y"></script>
+<script src="cursor.js?v=20261205y"></script>
 </body>
 </html>
