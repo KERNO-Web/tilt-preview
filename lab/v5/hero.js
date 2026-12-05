@@ -28,7 +28,7 @@
     misregPx: 12,        // разъезд цветной и чёрной формы при s = 1
     lagPx: 26,           // инерция слоёв при s = 1: ближние отстают, дальние забегают
     // курсор: слои расходятся по глубине, цветная форма чуть съезжает с чёрной
-    parPx: 24, mouseMisPx: 3.5,
+    parPx: 24, mouseMisPx: 10,   // курсор у края полосы: цвет и чёрный разъезжаются на 10 px, как на пике перехода
   };
   // ?fx=-lines,-smear — выключить отдельные эффекты для сравнения
   const FX = { split: 1, smear: 1, lines: 1, bloom: 1, impact: 0, lag: 1, mouse: 1 };
@@ -800,7 +800,7 @@
         if (zn.mask) jobs.push({ zone: zn, layer: 'mask', spec: zn.mask });
         jobs.push({ zone: zn, layer: 'fig', spec: zn.fig });
       });
-      const imgs = await Promise.all(jobs.map((j) => loadImg(ART + j.spec.src + '.png')));
+      const imgs = await Promise.all(jobs.map((j) => loadImg(ART + j.spec.src + '.webp')));
       jobs.forEach((j, i) => {
         figs.push({ zone: j.zone, layer: j.layer, spec: j.spec, spec0: Object.assign({}, j.spec), pl: makePlates(imgs[i], j.zone.accent, j.zone.gold, j.spec.fade || {}, j.zone.keepColor), levels: new Map(), lv: null, g: null });
       });

@@ -549,3 +549,5 @@ body[data-motion="off"] *, body[data-motion="off"] *::before, body[data-motion="
   :root{ --scene-h:840px; }
   .scene-ui.wrap{ margin-left:max(0px, calc((100% - 1440px) / 2 - 160px)); margin-right:auto; }
 }
+/* v5d: старых слоёв сцены нет — до готовности холста сцена просто тёмная, того же тона, что hero */
+.scene{ background:#0E0D0C; }

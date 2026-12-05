@@ -36,14 +36,10 @@
 </header>
 
 <main>
-  <!-- Сцена игры. Моушн встраивает canvas в #scene-stage и ставит #scene[data-stage="on"]: тогда статичная заглушка .scene-ph прячется. -->
+  <!-- Сцена игры: hero.js (через motion.js) рисует всё в canvas внутри #scene-stage. Старые слои v4 (фото фона, персонаж, слово) убраны: только тормозили загрузку. -->
   <section class="scene" id="scene" data-game="cs2" aria-labelledby="motd-h">
     <div class="scene-media" aria-hidden="true">
-      <div class="scene-bg"><img id="scene-art" src="../../art/official/cs2-dust2.jpg" alt=""></div>
-      <div class="scene-word" id="scene-word">TILT</div>
-      <img class="scene-ph" id="scene-ph" src="../../art/official/cs2-ctt.png" alt="">
       <div class="scene-stage" id="scene-stage"></div>
-      <div class="scene-fx"></div>
     </div>
     <div class="wrap scene-ui">
       <div class="gtabs" id="gtabs" role="group" aria-label="Игра"></div>

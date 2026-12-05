@@ -377,11 +377,8 @@
 
   /* ---------- смена игры ---------- */
   function applyScene() {
-    const sc = SCENE[game], el = $('#scene');
+    const el = $('#scene');
     el.dataset.game = game;
-    $('#scene-art').src = ART + sc.art;
-    $('#scene-ph').src = ART + sc.ph;
-    const w = $('#scene-word'); w.textContent = sc.word; w.style.fontSize = `min(var(--t-word), ${Math.round(96 / sc.word.length)}vw)`;
   }
   function setGame(g) {
     if (g === game || !SCENE[g]) return;
