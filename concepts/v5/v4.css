@@ -168,9 +168,9 @@ img,canvas,svg{ display:block; }
 .badge-day{ display:inline-flex; align-items:center; height:40px; padding:0 24px; background:var(--accent); color:var(--on-accent); clip-path:var(--slash); font:var(--w-x) var(--t-s)/1 var(--f-display); text-transform:uppercase; white-space:nowrap; flex:none; }
 .motd-ev{ min-width:0; font-size:var(--t-xs); font-weight:var(--w-m); color:var(--on-night-2); line-height:1.35; }
 .motd-ev b{ display:block; color:var(--on-night); font-weight:var(--w-b); font-size:var(--t-s); }
-.motd-clock{ margin-left:auto; display:grid; justify-items:end; gap:2px; flex:none; }
+.motd-clock{ margin-left:auto; display:grid; justify-items:end; gap:4px; flex:none; padding:8px 16px 8px 22px; background:var(--night-2); box-shadow:inset 4px 0 0 var(--accent); }
 .motd-clock span{ font-size:var(--t-xs); font-weight:var(--w-m); color:var(--on-night-2); white-space:nowrap; }
-.motd-clock b{ font:var(--w-b) var(--t-m)/1.1 var(--f-display); color:var(--on-night); }
+.motd-clock b{ font:var(--w-x) 1.75rem/1 var(--f-display); color:var(--accent); }
 
 .motd-teams{ display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:var(--s4); margin-top:18px; }
 .mt{ display:flex; align-items:center; gap:14px; min-width:0; }
@@ -178,6 +178,12 @@ img,canvas,svg{ display:block; }
 .mt .logo,.mt .mono{ width:56px; height:56px; }
 .mt-n{ display:grid; justify-items:start; gap:8px; min-width:0; }
 .mt--b .mt-n{ justify-items:end; }
+.mt-tags{ display:flex; align-items:center; gap:6px; }
+.mt--b .mt-tags{ flex-direction:row-reverse; }
+/* аегис Рошана и бафф Барона: значок и сколько ещё держится, у той команды, у которой он есть */
+.obj{ display:inline-flex; align-items:center; gap:6px; height:26px; padding:0 9px 0 2px; background:var(--night-2); box-shadow:inset 0 0 0 1.5px var(--accent); color:var(--on-night); font:var(--w-b) var(--t-xs)/1 var(--f-text); }
+.obj img{ width:22px; height:22px; object-fit:cover; }
+.obj--baron img{ border-radius:50%; }
 .mt h3{ max-width:100%; font:var(--w-x) var(--t-l)/1 var(--f-display); text-transform:uppercase; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .mt h3.long{ font-size:1.625rem; }
 /* сторона: первая команда — бумага, вторая — акцент */
@@ -189,8 +195,13 @@ img,canvas,svg{ display:block; }
 .mt-sc small{ font-size:var(--t-xs); font-weight:var(--w-m); color:var(--on-night-2); }
 
 /* карты серии, как вкладки карт у букмекеров */
-.maps{ display:flex; justify-content:center; gap:6px; margin-top:18px; }
-.map{ display:grid; justify-items:center; gap:1px; min-width:108px; padding:6px 22px; background:var(--night-2); clip-path:var(--slash); font-size:var(--t-xs); font-weight:var(--w-m); color:var(--on-night-2); white-space:nowrap; }
+.maps{ display:flex; justify-content:center; gap:6px; margin-top:18px; list-style:none; }
+.map{ display:grid; justify-items:center; gap:1px; min-width:108px; padding:6px 22px; background:var(--night-2); clip-path:var(--slash); font-size:var(--t-xs); font-weight:var(--w-m); color:var(--on-night-2); white-space:nowrap; text-align:center; transition:background-color var(--dur) var(--ease); }
+button.map--done[aria-pressed="false"]:hover{ background:#2E2B27; }
+.map--done[aria-pressed="true"]{ background:var(--accent); color:var(--ink-2); }
+.map--done[aria-pressed="true"] b{ color:var(--ink); }
+.map--now[aria-pressed="false"]{ background:var(--night-2); color:var(--on-night-2); }
+.map--now[aria-pressed="false"] b{ color:var(--on-night); }
 .map b{ display:flex; align-items:center; gap:6px; font:var(--w-b) 1.125rem/1.1 var(--f-display); color:var(--on-night); }
 .map .logo,.map .mono{ width:18px; height:18px; }
 .map--now{ background:var(--on-night); color:var(--ink-2); }
@@ -227,13 +238,38 @@ img,canvas,svg{ display:block; }
 .tow i + i{ background:var(--accent); }
 .tp--zero .tow i,.tp--zero .tow i + i{ background:var(--night-2); }
 .tp--zero b{ color:var(--on-night-3); }
-.gold{ display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px var(--s4); margin-top:12px; font-size:var(--t-xs); font-weight:var(--w-m); color:var(--on-night-2); }
-.gold-v b{ color:var(--on-night); font-weight:var(--w-b); }
+/* золото: первая строка живого состояния, цифра крупно цветом лидера, полоса от центра к лидеру */
+.gold{ display:grid; grid-template-columns:auto auto auto minmax(0,1fr); align-items:baseline; gap:var(--s3); margin-bottom:14px; }
+.gold-l{ font-size:var(--t-xs); font-weight:var(--w-m); color:var(--on-night-2); }
+.gold > b{ font:var(--w-x) 1.75rem/1 var(--f-display); color:var(--on-night); }
+.gold--b > b{ color:var(--accent); }
+.gold-k{ font-size:var(--t-s); font-weight:var(--w-b); color:var(--on-night); }
+.gl{ align-self:center; display:grid; grid-template-columns:1fr 1fr; gap:4px; height:14px; margin-left:var(--s3); background:linear-gradient(var(--on-night-3), var(--on-night-3)) 50% 0 / 2px 100% no-repeat; }
+.gl-h{ display:flex; background:var(--night-2); }
+.gl-h:first-child{ justify-content:flex-end; }
+.gl i{ display:block; height:100%; }
+.gl .fa{ background:var(--on-night); } .gl .fb{ background:var(--accent); }
 .gb{ display:grid; grid-template-columns:repeat(10,8px) 2px repeat(10,8px); gap:3px; align-items:center; }
 .gb i{ width:8px; height:8px; border-radius:50%; background:rgba(243,240,234,.14); transform:scale(.5); }
 .gb i.mid{ width:2px; height:14px; border-radius:0; background:var(--on-night-3); transform:none; }
 .gb i.fa{ background:var(--on-night); transform:none; }
 .gb i.fb{ background:var(--accent); transform:none; }
+/* итоги сыгранной карты: две таблицы игроков */
+.lv-h b{ color:var(--on-night); font-weight:var(--w-b); }
+.back{ font-size:var(--t-xs); font-weight:var(--w-b); color:var(--on-night); text-decoration:underline; text-underline-offset:3px; }
+.sbd{ display:grid; grid-template-columns:1fr 1fr; gap:var(--s5); }
+.sbd-h{ display:flex; align-items:center; gap:8px; padding-bottom:6px; border-bottom:2px solid var(--on-night); }
+.sbd-c--b .sbd-h{ border-color:var(--accent); }
+.sbd-h b{ font:var(--w-x) var(--t-s)/1 var(--f-display); text-transform:uppercase; }
+.sbd-h em{ padding:1px 6px; font-style:normal; font-size:var(--t-xs); font-weight:var(--w-b); background:var(--on-night); color:var(--ink); }
+.sbd-c--b .sbd-h em{ background:var(--accent); color:var(--on-accent); }
+.sbd-h span{ margin-left:auto; font-size:var(--t-xs); font-weight:var(--w-m); color:var(--on-night-3); }
+.sbd-t{ width:100%; border-collapse:collapse; font-size:var(--t-xs); line-height:1.25; }
+.sbd-t th,.sbd-t td{ padding:2px 0; font-weight:var(--w-b); border-bottom:1px solid var(--night-rule); }
+.sbd-t th{ text-align:left; color:var(--on-night); }
+.sbd-t td{ padding-left:var(--s3); text-align:right; color:var(--on-night-2); font-weight:var(--w-m); }
+.sbd-t td:nth-child(2){ color:var(--on-night); font-weight:var(--w-b); }
+.sbd-t tr.mvp th em{ margin-left:6px; padding:0 5px; font-style:normal; font-size:11px; background:var(--accent); color:var(--on-accent); }
 .maps-cap{ margin-top:6px; text-align:center; font-size:var(--t-xs); font-weight:var(--w-m); color:var(--on-night-3); }
 .note{ font-size:var(--t-xs); font-weight:var(--w-m); color:var(--on-night-2); }
 .note::before{ content:"·"; margin-right:var(--s4); }
@@ -262,13 +298,14 @@ img,canvas,svg{ display:block; }
 .up .dir{ color:var(--win); } .down .dir{ color:var(--ink-3); }
 .pk[aria-pressed="true"] .dir,.sb[aria-pressed="true"] .dir{ color:inherit; }
 
-/* низ панели: личные встречи и доли ставок */
-.motd-foot{ display:grid; grid-template-columns:auto minmax(0,1fr); gap:var(--s6); align-items:end; margin-top:18px; }
-.ft > span{ display:block; margin-bottom:6px; font-size:var(--t-xs); font-weight:var(--w-m); color:var(--on-night-2); }
-.ft b{ font:var(--w-x) var(--t-m)/1 var(--f-display); color:var(--on-night); }
-.ft small{ margin-left:var(--s2); font-size:var(--t-xs); font-weight:var(--w-m); color:var(--on-night-2); }
-.ft--share small{ display:block; margin:6px 0 0; }
-.ft--share small b{ font:var(--w-b) var(--t-xs)/1 var(--f-text); }
+/* «Сделать прогноз» в Матче дня: на всю ширину под кэфами, срез как у кэфов */
+.motd-go{ display:flex; align-items:center; justify-content:space-between; gap:var(--s4); width:100%; min-height:60px; margin-top:12px; padding:0 30px; background:var(--accent); color:var(--on-accent); clip-path:polygon(16px 0, 100% 0, calc(100% - 16px) 100%, 0 100%); transition:background-color var(--dur) var(--ease); }
+.motd-go > span{ font:var(--w-x) 1.125rem/1 var(--f-display); text-transform:uppercase; }
+.motd-go small{ font-size:var(--t-xs); font-weight:var(--w-b); text-align:right; }
+.motd-go:hover:not([disabled]){ background:var(--accent-hover); }
+.motd-go[disabled]{ background:transparent; color:var(--on-night-3); box-shadow:inset 0 0 0 2px var(--night-rule); clip-path:none; cursor:default; }
+.motd-go[disabled] > span{ font:var(--w-b) var(--t-s)/1 var(--f-text); text-transform:none; }
+.motd-go .tfx-busy{ font:var(--w-x) 1.125rem/1 var(--f-display); text-transform:uppercase; }
 .sbar{ display:flex; gap:4px; height:10px; }
 .sbar i{ display:block; background:radial-gradient(circle, var(--on-night) 3px, transparent 3.5px) 0 50% / 10px 10px repeat-x; }
 .sbar i + i{ background-image:radial-gradient(circle, var(--accent) 3px, transparent 3.5px); }
@@ -281,7 +318,7 @@ img,canvas,svg{ display:block; }
 /* три уровня заголовков: раздел 32 Unbounded 600, подраздел 20 Unbounded 500, турнир 13 Onest 500 */
 .h2{ position:relative; z-index:0; font:var(--w-x) 2.5rem/1 var(--f-display); text-transform:uppercase; letter-spacing:-.02em; }
 /* под заголовком раздела — сдвинутая полутоновая плашка акцента, как в hero */
-.h2::after{ content:""; position:absolute; left:.35em; right:-.35em; bottom:-.16em; height:.56em; z-index:-1; background:var(--ht-acc); }
+.h2::after{ content:attr(data-t); position:absolute; left:.09em; top:.09em; z-index:-1; color:transparent; background:radial-gradient(circle, var(--accent) 1.25px, transparent 1.6px) 0 0 / 4px 4px; -webkit-background-clip:text; background-clip:text; pointer-events:none; }
 .more{ font-size:var(--t-xs); font-weight:var(--w-m); color:var(--ink-2); text-decoration:underline; text-underline-offset:3px; text-decoration-thickness:1px; }
 .fbar{ display:flex; flex-wrap:wrap; align-items:center; gap:var(--s5); }
 .seg{ display:flex; border:2px solid var(--ink); border-radius:var(--r); }
@@ -398,6 +435,11 @@ img,canvas,svg{ display:block; }
 .cta[disabled]{ background:var(--paper-2); color:var(--ink-3); cursor:default; }
 .after{ font-size:var(--t-xs); font-weight:var(--w-m); color:var(--ink-3); }
 .after.ok{ color:var(--win); }
+/* терминал: полоса принтера внизу купона с прорезью, из неё выходит чек */
+.slip{ position:relative; }
+.mouth{ position:relative; display:flex; align-items:flex-end; justify-content:center; height:40px; padding-bottom:7px; background:var(--ink); color:var(--on-night-3); font-size:11px; font-weight:var(--w-b); }
+.mouth i{ position:absolute; left:10px; right:10px; top:6px; height:5px; background:#000; box-shadow:inset 0 2px 2px rgba(255,255,255,.08), 0 1px 0 rgba(243,240,234,.12); }
+.slip.is-printing .mouth i{ box-shadow:inset 0 2px 2px rgba(255,255,255,.08), 0 1px 0 var(--accent); }
 
 /* плавающий мини-купон на десктопе */
 .fslip{ position:fixed; right:var(--edge); bottom:var(--s5); z-index:50; display:grid; grid-template-columns:auto auto 1fr auto; align-items:center; gap:var(--s4); width:384px; height:64px; padding:0 var(--s5); background:var(--ink); color:var(--paper); border-radius:var(--r); font-size:var(--t-xs); font-weight:var(--w-m); text-align:left; box-shadow:8px 8px 0 var(--accent); animation:rise .2s var(--ease); }
@@ -514,7 +556,13 @@ img,canvas,svg{ display:block; }
   .gold{ flex-wrap:wrap; gap:var(--s2) var(--s3); }
   .gb{ grid-template-columns:repeat(10,6px) 2px repeat(10,6px); gap:2px; }
   .gb i{ width:6px; height:6px; }
-  .motd-foot{ grid-template-columns:minmax(0,1fr); gap:var(--s4); }
+  .motd-clock{ padding:6px 10px 6px 14px; } .motd-clock b{ font-size:1.375rem; }
+  .gold{ grid-template-columns:auto auto minmax(0,1fr); }
+  .gold-l{ grid-column:1 / -1; }
+  .gl{ margin-left:0; grid-column:1 / -1; }
+  .sbd{ grid-template-columns:minmax(0,1fr); gap:var(--s4); }
+  .motd-go{ padding:0 20px; flex-wrap:wrap; justify-content:center; text-align:center; min-height:64px; }
+  .motd-go small{ text-align:center; }
   .note{ flex-basis:100%; text-align:center; }
   .note::before{ display:none; }
   .motd::before{ transform:translate(8px, 8px); }
@@ -573,7 +621,7 @@ body[data-motion="off"] *, body[data-motion="off"] *::before, body[data-motion="
 /* v5c: полоса hero одной высоты во всех играх (по самой высокой карточке — LoL), чтобы при смене игры
    ничего не прыгало; на широких экранах вкладки и карточка сдвинуты левее, герою больше места */
 @media (min-width: 701px){
-  :root{ --scene-h:840px; }
+  :root{ --scene-h:880px; }
   /* низ hero срезан косо, как всё на плакате */
   .scene{ clip-path:polygon(0 0, 100% 0, 100% calc(100% - 56px), 0 100%); }
   .scene-ui.wrap{ margin-left:max(0px, calc((100% - 1440px) / 2 - 160px)); margin-right:auto; }

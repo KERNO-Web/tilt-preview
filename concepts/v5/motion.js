@@ -1,5 +1,5 @@
 /* TILT v5 — подключение hero-постера и отклика на ставку к странице.
-   Движки — один источник: ../../lab/v4/scene.js и fx.js. Здесь только конфиг игр и перевод событий страницы.
+   Движки — один источник: ../../lab/v5/hero.js и ../../lab/v5/fx.js. Здесь только конфиг игр и перевод событий страницы.
    Стык с app.js: 'tilt:game' {game}, 'tilt:bet-placed' {amount, odds, legs, mode}, [data-balance][data-value],
    кнопка [data-cta], [data-sound-toggle] + body[data-sound]. После монтирования #scene[data-stage="on"]. */
 (function () {
@@ -30,21 +30,35 @@
   document.addEventListener('tilt:game', (e) => { const g = e.detail && e.detail.game; if (g) hero.setGame(g); });
   window.tiltScene = hero;
 
-  /* ставка: событие страницы → билет в купоне + одометр баланса */
-  const money = (n) => Math.round(n).toLocaleString('ru-RU').replace(/\s/g, ' ');
-  document.addEventListener('tilt:bet-placed', (e) => {
+  /* прогноз: событие страницы → чек из терминала купона + одометр баланса.
+     Если купон не на экране (прогноз из Матча дня), сначала подводим к нему: на десктопе прокрутка, на телефоне — шторка. */
+  const money = (n) => Math.round(n).toLocaleString('ru-RU').replace(/\s/g, ' ');
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.dataset.motion === 'off';
+  async function showSlip(slip) {
+    if (innerWidth <= 1100) {
+      if (!document.body.classList.contains('sheet-open')) { document.body.classList.add('sheet-open'); const bg = $('.sheet-bg'); if (bg) bg.hidden = false; await new Promise((r) => setTimeout(r, 320)); }
+      return;
+    }
+    const r = slip.getBoundingClientRect();
+    if (r.top >= 70 && r.bottom <= innerHeight) return;
+    slip.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'center' });
+    await new Promise((res) => setTimeout(res, still() ? 0 : 520));
+  }
+  document.addEventListener('tilt:bet-placed', async (e) => {
     const d = e.detail || {};
     if (d.buttonEl || d.slipEl) return;           // полные опции fx.js обработает сам
-    const bal = $('[data-balance]'), to = +bal.dataset.value, amount = +d.amount || 0;
-    const legs = (d.legs || []).map((l) => ({ match: l.vs || l.match, pick: 'Победа · ' + l.pick, odds: +l.odds }));
+    const slip = $('#slip'), bal = $('[data-balance]'), to = +bal.dataset.value, amount = +d.amount || 0;
+    const legs = (d.legs || []).map((l) => ({ match: l.vs || l.match, pick: 'Победа ' + l.pick, odds: +l.odds, gameName: l.gameName, mark: l.mark, ev: l.ev, stage: l.stage, when: l.when }));
     const single = Array.isArray(d.odds);
     const each = single ? amount / Math.max(1, legs.length) : amount;
     const payout = single ? legs.reduce((a, l) => a + each * l.odds, 0) : amount * (+d.odds || 1);
+    await showSlip(slip);
     TiltFX.betPlaced({
-      slipEl: $('#slip'), buttonEl: $('[data-cta]'), balanceEl: bal, from: to + amount, to, format: money,
+      slipEl: slip, buttonEl: $('[data-cta]'), triggerEl: d.source === 'motd' ? $('[data-motd-bet]') : null,
+      balanceEl: bal, from: to + amount, to, format: money,
       ticket: { legs, odds: single ? d.odds : +d.odds, amount, payout: Math.round(payout) },
     }).then(() => {
-      // вернуть кнопке актуальное состояние купона (app.js перерисует его по input)
+      // вернуть кнопкам актуальное состояние (app.js перерисует купон по input)
       const st = $('#stake'); if (st) st.dispatchEvent(new Event('input', { bubbles: true }));
     });
   });
