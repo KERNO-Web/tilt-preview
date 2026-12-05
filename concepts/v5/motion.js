@@ -23,7 +23,7 @@
   cv.className = 'scene-canvas'; cv.setAttribute('aria-hidden', 'true');
   stage.appendChild(cv);
   const hero = TiltHero.mount(stage, {
-    canvas: cv, buttons: [], zone, pointerTarget: section, gameZ: 0.78, narrowCy: { cs2: 300, dota: 450, lol: 540 },
+    canvas: cv, buttons: [], zone, pointerTarget: section, gameZ: 0.78, narrowCy: { all: 330, cs2: 330, dota: 450, lol: 540 },
     game: document.documentElement.dataset.game || section.dataset.game || 'all',
   });
   section.dataset.stage = 'on';

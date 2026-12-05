@@ -62,8 +62,15 @@
   // полоса: [x1, y1, x2, y2, толщина, стиль] — от острия к острию, в px наезда
   const ZONES = [
     {
+      // «Все игры»: групповой постер целиком, со своими цветами; тени — нейтральные точки
+      id: 'all', x: -2 * ZS, accent: '#A8A398', keepColor: true,
+      word: null, stripes: [],
+      fig: { src: 'poster', cx: 10, top: 10, h: 740, fade: { b: 0.16, l: 0.12, t: 0.05, r: 0.05 } },
+      narrow: { focus: 0, word: null },
+    },
+    {
       id: 'cs2', x: -ZS, accent: '#FF7A2A',
-      word: { text: 'CS2', cx: -330, cy: 600, w: 860, rot: -11, allDx: 260 },
+      word: { text: 'CS2', cx: 10, cy: 215, w: 760, rot: -11 },
       stripes: [
         [-980, 600, 420, -120, 30, 'solid'], [-700, 820, 860, 60, 74, 'dots'],
         [-260, 860, 1000, 250, 16, 'solid'], [-1100, 300, -120, -180, 52, 'dots'],
@@ -74,7 +81,7 @@
     },
     {
       id: 'dota', x: 0, accent: '#F0444B',
-      word: { text: 'DOTA 2', cx: -210, cy: 400, w: 1120, rot: -11 },
+      word: { text: 'DOTA 2', cx: 0, cy: 205, w: 900, rot: -11 },
       stripes: [
         [-1000, 640, 300, -100, 24, 'solid'], [-820, 860, 820, 0, 80, 'dots'],
         [-80, 900, 1050, 300, 14, 'solid'], [-1050, 360, -40, -170, 46, 'dots'],
@@ -84,7 +91,7 @@
     },
     {
       id: 'lol', x: ZS, accent: '#9C7FF0', gold: GOLD,
-      word: { text: 'LOL', cx: -330, cy: 430, w: 860, rot: -11, allDx: -120 },
+      word: { text: 'LOL', cx: 10, cy: 215, w: 720, rot: -11 },
       stripes: [
         [-1000, 620, 360, -110, 26, 'solid'], [-760, 840, 840, 40, 76, 'dots'],
         [-300, 880, 980, 230, 6, 'gold'], [-1080, 330, -100, -170, 50, 'dots'],
@@ -93,7 +100,7 @@
       narrow: { focus: 170, word: { cx: 60, cy: 120 } },
     },
   ];
-  const ZONE_BY_ID = { cs2: 0, dota: 1, lol: 2 };
+  const ZONE_BY_ID = { all: 0, cs2: 1, dota: 2, lol: 3 };
   const STATES = ['all', 'cs2', 'dota', 'lol'];
 
   /* ---------- картинки → печатные формы ---------- */
@@ -107,7 +114,7 @@
 
   /* Делит слой на две формы: «чёрная» (белое + чёрное, тени и цвет под ней залиты чёрным) и «цветная» (цвет зоны).
      Серые пиксели тени запоминаются в карте тона для полутона. */
-  function makePlates(img, accentHex, goldHex, fade) {
+  function makePlates(img, accentHex, goldHex, fade, keepColor) {
     const w = img.naturalWidth, h = img.naturalHeight;
     const src = canvas(w, h), sx = src.getContext('2d', { willReadFrequently: true });
     sx.drawImage(img, 0, 0);
@@ -119,13 +126,13 @@
     const gray = new Uint8Array(w * h);      // 0 — не тень; иначе 1 + тон*254
     const alpha = new Uint8Array(w * h);     // альфа с учётом затуханий срезанных краёв
     const acc = hex(accentHex), gold = goldHex ? hex(goldHex) : null;
-    const fb = fade.b || 0, fl = fade.l || 0, ft = fade.t || 0;
+    const fb = fade.b || 0, fl = fade.l || 0, ft = fade.t || 0, fr = fade.r || 0;
     for (let y = 0; y < h; y++) {
       const fy = (fb ? smooth(1, 1 - fb, y / h) : 1) * (ft ? smooth(0, ft, y / h) : 1);
       for (let x = 0; x < w; x++) {
         const p = y * w + x, i = p * 4;
         let a = d[i + 3]; if (a < 6) continue;
-        const f = fy * (fl ? smooth(0, fl, x / w) : 1);
+        const f = fy * (fl ? smooth(0, fl, x / w) : 1) * (fr ? smooth(1, 1 - fr, x / w) : 1);
         if (f < 0.999) {
           // срезанный край уходит не в прозрачность, а полутоном: точки сетки 45° мельчают к краю
           const gx = (x + y) / FADE_G, gy = (x - y) / FADE_G;
@@ -144,6 +151,8 @@
           } else {                                    // чёрное и белое — плоско, как есть
             K8[i] = r; K8[i + 1] = g; K8[i + 2] = b; K8[i + 3] = a;
           }
+        } else if (keepColor) {                       // постер «Все игры»: цвет как нарисован
+          K8[i] = r; K8[i + 1] = g; K8[i + 2] = b; K8[i + 3] = a;
         } else {                                      // цвет зоны: под ним чёрный, сверху ровный цвет зоны с тоном
           K8[i] = INK[0]; K8[i + 1] = INK[1]; K8[i + 2] = INK[2]; K8[i + 3] = a;
           let base = acc;
@@ -299,10 +308,6 @@
       return -clamp((hv - 1000) * 0.85, 200, 560);
     }
     function target(st) {
-      if (st === 'all') {
-        const z = zAll();
-        return { cx: narrow ? 110 : 0, cy: allTop() + Vh / (2 * u * z), z };
-      }
       const zn = ZONES[ZONE_BY_ID[st]];
       if (narrow && opts.zone) return { cx: zn.x + zn.fig.cx, cy: zn.fig.top + ((opts.narrowCy && opts.narrowCy[zn.id]) || 300), z: opts.narrowZ || 0.55 };
       if (narrow) return { cx: zn.x + zn.narrow.focus, cy: Vh / (2 * u) - 70, z: 1 };
@@ -323,7 +328,7 @@
       return S * (f.spec.h / k) / f.pl.h;
     }
     function ensureLevels() {
-      const zs = [1, zAll()];
+      const zs = Array.from(new Set([1, opts.gameZ || 1, opts.narrowZ || 0.55, 0.62]));
       for (const f of figs) {
         f.lvA = zs.map((z) => figA(f, z));
         f.lvs = f.lvA.map((a) => {
@@ -339,7 +344,7 @@
       const BINS = 48, out = [];
       const cols = ZONES.map((z) => hex(z.accent));
       for (let b = 0; b <= BINS; b++) {
-        const t = (b / BINS) * 2, i = Math.min(1, Math.floor(t)), f = smooth(0.25, 0.75, t - i);
+        const NZ = cols.length - 1, t = (b / BINS) * NZ, i = Math.min(NZ - 1, Math.floor(t)), f = smooth(0.25, 0.75, t - i);
         const c = mix(cols[i], cols[i + 1], f);
         out.push('rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',0.34)');
       }
@@ -359,7 +364,7 @@
         const baseX = i * gw;
         // цвет по положению в мире переднего плана — зоны перетекают
         const sxc = projX(baseX, S, r), fgX = cam.cx + (sxc - OX) * fgK;
-        const b = clamp(Math.round(((fgX - ZONES[0].x) / ZS) * BINS / 2), 0, BINS);
+        const b = clamp(Math.round(((fgX - ZONES[0].x) / (ZS * (ZONES.length - 1))) * BINS), 0, BINS);
         if (b !== bin) { if (bin >= 0) ctx.fill(); ctx.fillStyle = out[b]; ctx.beginPath(); bin = b; }
         for (let j = j0; j <= j1; j++) {
           const ux = i, vy = j;
@@ -375,7 +380,7 @@
             if (d2 < R2) { const dd = Math.sqrt(d2) || 1, f = 1 - dd / R; x += (dx / dd) * f * f * 22 * str; y += (dy / dd) * f * f * 22 * str; rr *= 1 - 0.65 * f * str; }
           }
           if (rr < 0.35) continue;
-          if (rr < 1.15) { const q = rr * 1.77; ctx.rect(x - q * 0.5, y - q * 0.5, q, q); }   // точка меньше пикселя: квадрат той же площади, растр в разы дешевле
+          if (rr < 1.15 || tr) { const q = rr * 1.77; ctx.rect(x - q * 0.5, y - q * 0.5, q, q); }   // точка меньше пикселя: квадрат той же площади, растр в разы дешевле
           else { ctx.moveTo(x + rr, y); ctx.arc(x, y, rr, 0, 6.2832); }
           n++;
         }
@@ -394,6 +399,8 @@
       const p = ctx.createPattern(c, 'repeat'); patCache.set(col, p); return p;
     }
     function drawStripes(zn, off) {
+      const vis = zoneVis(zn); if (vis < 0.01) return;
+      ctx.globalAlpha = vis;
       const k = K.stripe, S = scaleOf(D.stripe), r = S / (u * cam.z);
       for (const st of zn.stripes) {
         const [x1, y1, x2, y2, t, style] = st;
@@ -412,8 +419,14 @@
         } else ctx.fillStyle = style === 'gold' ? zn.gold : zn.accent;
         ctx.fill();
       }
+      ctx.globalAlpha = 1;
     }
 
+    // 1 — камера в этой зоне, 0 — ушла дальше чем на 45% шага: прошлая игра не просвечивает за карточкой
+    function zoneVis(zn) {
+      const fx = narrow && opts.zone ? zn.fig.cx : 0;
+      return smooth(0.45, 0.08, Math.abs(cam.cx - (zn.x + fx)) / ZS);
+    }
     /* --- слово --- */
     function wordAlpha(i) {
       const prox = Math.abs(cam.cx - (ZONES[i].x + (narrow ? ZONES[i].narrow.focus : 0))) / ZS;
@@ -421,10 +434,10 @@
     }
     /* В наезде слово стоит на своей глубине (скорость 0.5). В общем плане при такой глубине три слова
        наползли бы друг на друга, поэтому к общему плану слово уходит в полосу над головами своей зоны. */
-    function zoneness() { const zA = zAll(); return clamp(Math.log(cam.z / zA) / Math.log(1 / zA), 0, 1); }
+    function zoneness() { return 1; }
     function drawWord(i, off) {
       const wd = words[i]; if (!wd) return;
-      const a = wordAlpha(i); if (a < 0.01) return;
+      const a = wordAlpha(i) * zoneVis(ZONES[i]); if (a < 0.01) return;
       const zn = ZONES[i], k = K.word, S = scaleOf(D.word), r = S / (u * cam.z);
       const wp = narrow && zn.narrow.word ? zn.narrow.word : zn.word;
       let cx0 = projX(wx(zn, k, wp.cx), S, r), cy0 = projY(wy(k, wp.cy), S, r);
@@ -487,11 +500,13 @@
     function drawFig(f, g, offKey, offCol) {
       const w = f.pl.w * g.a, h = f.pl.h * g.a;
       if (g.bx + w < 0 || g.bx > Vw || g.by + h < 0 || g.by > Vh) return 0;
+      const vis = zoneVis(f.zone); if (vis < 0.01) return 0;
+      ctx.globalAlpha = vis;
       let m = 0; const need = w * dpr;
       while (m + 1 < f.pl.key.length && f.pl.key[m + 1].width >= need) m++;
       ctx.drawImage(f.pl.key[m], g.bx + offKey[0], g.by + offKey[1], w, h);
       ctx.drawImage(f.pl.col[m], g.bx + offCol[0], g.by + offCol[1], w, h);
-      const lv = f.lv; if (!lv) return 0;
+      const lv = f.lv; if (!lv) { ctx.globalAlpha = 1; return 0; }
       const n = lv.n, X = lv.x, Y = lv.y, Rr = lv.r, ox = lv.ox, oy = lv.oy, a = g.a;
       const bx = g.bx + offCol[0], by = g.by + offCol[1];
       ctx.fillStyle = f.zone.accent; ctx.beginPath();
@@ -500,9 +515,11 @@
         const rr = Rr[i] * a; if (rr < 0.3) continue;
         const x = X[i] * a + bx + ox[i], y = Y[i] * a + by + oy[i];
         if (x < -rr || y < -rr || x > Vw + rr || y > Vh + rr) continue;
-        ctx.moveTo(x + rr, y); ctx.arc(x, y, rr, 0, 6.2832); c++;
+        if (tr) { const q = rr * 1.77; ctx.rect(x - q * 0.5, y - q * 0.5, q, q); } else { ctx.moveTo(x + rr, y); ctx.arc(x, y, rr, 0, 6.2832); }
+        c++;
       }
       ctx.fill();
+      ctx.globalAlpha = 1;
       return c;
     }
 
@@ -550,13 +567,12 @@
           camAt(1); tr.stat.end = now; stats.trans.push(tr.stat); tr = null; settleT0 = now; draw = true;
           steps = Math.max(1, Math.min(6, Math.round((now - lastRender) / 16.667)));
         } else {
-          // «на двойках»: камера и кадр обновляются 12 раз в секунду
-          const q = Math.floor(t / MOTION.twosMs);
-          if (q !== tr.q) {
-            tr.q = q; tr.stat.frames++;
-            camAt((q * MOTION.twosMs) / MOTION.dur.scene);
+          // плавно, каждый кадр; от Spider-Verse остаётся только разъезд печатных слоёв
+          {
+            tr.stat.frames++;
+            camAt(t / MOTION.dur.scene);
             draw = true; steps = Math.max(1, Math.min(6, Math.round((now - lastRender) / 16.667)));
-            const m = MOTION.misregPx * ease(clamp((q * MOTION.twosMs) / MOTION.dur.misregIn, 0, 1));
+            const m = MOTION.misregPx * ease(clamp(t / MOTION.dur.misregIn, 0, 1));
             mis = [misDir[0] * m, misDir[1] * m];
           }
         }
@@ -662,14 +678,14 @@
       });
       const imgs = await Promise.all(jobs.map((j) => loadImg(ART + j.spec.src + '.png')));
       jobs.forEach((j, i) => {
-        figs.push({ zone: j.zone, layer: j.layer, spec: j.spec, pl: makePlates(imgs[i], j.zone.accent, j.zone.gold, j.spec.fade || {}), levels: new Map(), lv: null, g: null });
+        figs.push({ zone: j.zone, layer: j.layer, spec: j.spec, pl: makePlates(imgs[i], j.zone.accent, j.zone.gold, j.spec.fade || {}, j.zone.keepColor), levels: new Map(), lv: null, g: null });
       });
       // порядок рисования: дальний план всех зон (лицо), затем персонажи
       figs.sort((a, b) => (a.layer === b.layer ? 0 : a.layer === 'mask' ? -1 : 1));
       ensureLevels();
       await fontOk;
       const fam = document.fonts && document.fonts.check('900 200px "Unbounded"') ? '"Unbounded"' : '"Arial Black", Impact, sans-serif';
-      ZONES.forEach((zn, i) => { words[i] = buildWord(zn, fam); });
+      ZONES.forEach((zn, i) => { words[i] = zn.word ? buildWord(zn, fam) : null; });
       ready = true;
       Object.assign(cam, target(state));
       raf = 0; frame(performance.now());
