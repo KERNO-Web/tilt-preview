@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru" data-game="cs2">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Верификация — TILT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Doto:ROND,wght@100,800&family=Onest:wght@400;500;600&family=Unbounded:wght@500;600;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="v4.css?v=20261206b">
+<link rel="stylesheet" href="pages.css?v=20261206b">
+<link rel="stylesheet" href="wallet.css?v=20261206b">
+<link rel="stylesheet" href="kyc.css?v=20261206b">
+</head>
+<body data-page="kyc">
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="index.html" aria-label="TILT, главная">TILT</a>
+    <nav class="nav" aria-label="Разделы">
+      <a href="index.html">Ставки</a>
+      <a href="bets.html">Мои ставки <span class="n" data-mybets>3</span></a>
+      <a href="wallet.html">Кошелёк</a>
+    </nav>
+    <div class="top-r">
+      <div class="session" title="Время на сайте и итог за сессию">
+        <span>Сессия</span><b class="num" data-up="1450">24:10</b>
+        <span>Итог</span><b class="num pos">+1&#8239;240</b>
+      </div>
+      <div class="acc" data-acc><button class="balance" type="button" data-acc-btn aria-haspopup="menu" aria-expanded="false"><b class="num" data-balance data-value="10000">10&#8239;000</b><span data-cur>DEMO</span></button></div>
+      <a class="acct" href="login.html" data-acct>Войти</a>
+    </div>
+  </div>
+</header>
+
+<main class="kyc">
+  <!-- тёмная полоса: заголовок и шаги комикс-панелями -->
+  <section class="kyc-band" aria-labelledby="kyc-h">
+    <div class="wrap kyc-band-in">
+      <div class="kyc-title">
+        <span class="badge-day">Верификация</span>
+        <h1 class="kyc-h" id="kyc-h">Подтверди личность, чтобы выводить USDT</h1>
+        <p class="kyc-lead">Фото документа, селфи с ним и пара строк о тебе. Проверяет живой человек, файлы видит только он.</p>
+      </div>
+      <ol class="kyc-steps" data-steps aria-label="Шаги верификации"></ol>
+    </div>
+  </section>
+
+  <div class="wrap kyc-body" data-body>
+    <!-- текущий шаг или статус заявки (kyc.js) -->
+    <section class="kyc-main" data-main aria-live="polite"></section>
+    <!-- лист оттисков: что уже загружено -->
+    <aside class="proof" data-proof aria-label="Твоя заявка"></aside>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div><b class="brand">TILT</b><p>Ставки на CS2, Dota&nbsp;2 и League of Legends на демо-баланс. Реальные деньги не принимаются и не выплачиваются.</p></div>
+    <ul><li><a href="index.html">Ставки</a></li><li><a href="bets.html">Мои ставки</a></li><li><a href="login.html">Вход и регистрация</a></li></ul>
+    <ul><li><a href="#">Поддержка в Telegram</a></li><li><a href="#">Правила</a></li><li><a href="#">Пользовательское соглашение</a></li><li><a href="#">Политика обработки персональных данных</a></li><li><a href="#">Ответственная игра</a></li><li><span class="age">18+</span></li></ul>
+  </div>
+</footer>
+
+<nav class="mnav" aria-label="Разделы" id="mnav"></nav>
+
+<script src="icons.js?v=20261206b"></script>
+<script src="core.js?v=20261206b"></script>
+<script src="api.js?v=20261206b"></script>
+<script src="api-kyc.js?v=20261206b"></script>
+<script src="kyc.js?v=20261206b"></script>
+</body>
+</html>

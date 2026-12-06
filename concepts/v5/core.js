@@ -1,12 +1,14 @@
 /* TILT v5: общее для всех страниц концепта — хранилище демо (баланс, ставки, игрок) в localStorage,
    таймер сессии в шапке, кнопка входа или имя игрока в шапке, нижнее меню телефона.
-   Грузится до app.js / auth.js / bets.js. Страница называет себя в body[data-page] = bets | mybets | auth.
+   Грузится до app.js / auth.js / bets.js / wallet.js. Страница называет себя в body[data-page] = bets | mybets | auth | wallet.
+   Два счёта: DEMO (tilt:balance, целое) и USDT (tilt:balance:USDT, строка в минимальных единицах, 2 знака).
+   Выбранный счёт для ставок — tilt:account; переключатель в шапке (кнопка баланса), событие document 'tilt:account'.
    Это концепт: настоящая регистрация и ставки будут на сервере (docs/SPEC.md), здесь только браузер. */
 (function () {
   'use strict';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const K = { bal: 'tilt:balance', bets: 'tilt:bets', user: 'tilt:user', start: 'tilt:session-start' };
+  const K = { bal: 'tilt:balance', usdt: 'tilt:balance:USDT', acc: 'tilt:account', bets: 'tilt:bets', user: 'tilt:user', start: 'tilt:session-start' };
   const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* приватный режим: живём без памяти */ } };
   const fmt = new Intl.NumberFormat('ru-RU');
@@ -39,10 +41,28 @@
   const START_BALANCE = 10000;   // демо-бонус при регистрации (в проде — из настроек админки)
   const SEED_ACTIVE = 3;         // активные ставки из заглушки «Мои ставки» (bets.js)
 
+  /* USDT: копейки показываем, только если они есть */
+  const fmtUsdt = (n) => n.toLocaleString('ru-RU', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 }).replace(/\s/g, '\u202F');
+  const ACC = ['DEMO', 'USDT'];
+
   const core = {
-    money, I, esc, START_BALANCE, TEAMS, GAME, GCOL, gmark, tname, tshort, logo, plural,
+    money, I, esc, START_BALANCE, TEAMS, GAME, GCOL, gmark, tname, tshort, logo, plural, fmtUsdt,
     balance: () => read(K.bal, START_BALANCE),
     setBalance(v, quiet) { write(K.bal, Math.max(0, Math.round(v))); if (!quiet) paintBalance(); },   // quiet: цифру в шапке крутит fx.js
+    /* счёт USDT в минимальных единицах (1250050 = 12 500,50) */
+    usdt() { const v = Number(read(K.usdt, '0')); return Number.isFinite(v) ? Math.max(0, Math.round(v)) : 0; },
+    setUsdt(minor, quiet) { write(K.usdt, String(Math.max(0, Math.round(minor)))); if (!quiet) paintBalance(); },
+    /* выбранный счёт для ставок и его баланс в обычных единицах */
+    account: () => (read(K.acc, 'DEMO') === 'USDT' ? 'USDT' : 'DEMO'),
+    setAccount(a) {
+      if (!ACC.includes(a)) return;
+      write(K.acc, a); paintBalance();
+      document.dispatchEvent(new CustomEvent('tilt:account', { detail: { account: a } }));
+    },
+    accBalance: (a) => ((a || core.account()) === 'USDT' ? core.usdt() / 100 : core.balance()),
+    setAccBalance(v, quiet) { if (core.account() === 'USDT') core.setUsdt(v * 100, quiet); else core.setBalance(v, quiet); },
+    fmtAcc: (v, a) => ((a || core.account()) === 'USDT' ? fmtUsdt(v) : money(v)),
+    paintBalance: () => paintBalance(),
     bets: () => read(K.bets, []),
     addBet(b) { const all = read(K.bets, []); all.unshift(b); write(K.bets, all.slice(0, 50)); paintCount(); },
     active: () => SEED_ACTIVE + read(K.bets, []).length,
@@ -53,9 +73,70 @@
   window.TILT_CORE = core;
 
   function paintBalance() {
-    const v = core.balance();
-    $$('[data-balance]').forEach((e) => { e.dataset.value = v; e.textContent = money(v); });
+    const a = core.account(), v = core.accBalance(a);
+    $$('[data-balance]').forEach((e) => { e.dataset.value = v; e.textContent = core.fmtAcc(v, a); });
+    $$('[data-cur]').forEach((e) => (e.textContent = a));
+    $$('[data-acc-btn]').forEach((b) => b.setAttribute('aria-label', `Счёт для ставок: ${a}, ${core.fmtAcc(v, a)}. Сменить счёт`));
+    $$('[data-acc-opt]').forEach((o) => {
+      const k = o.dataset.accOpt; o.setAttribute('aria-checked', String(k === a));
+      const n = o.querySelector('[data-acc-v]'); if (n) n.textContent = core.fmtAcc(core.accBalance(k), k);
+    });
   }
+
+  /* переключатель счёта: кнопка баланса открывает меню с DEMO и USDT. Старая разметка (div.balance) достраивается сама */
+  const CHEV = '<path d="m6 9 6 6 6-6" />';
+  function accSwitch() {
+    if (!document.querySelector('link[href*="wallet.css"]')) {   // стили переключателя и меню телефона живут в wallet.css
+      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'wallet.css?v=20261206a'; document.head.appendChild(l);
+    }
+    $$('.top .balance').forEach((old) => {
+      if (old.closest('[data-acc]')) return;
+      const box = document.createElement('div'); box.className = 'acc'; box.dataset.acc = '';
+      box.innerHTML = '<button class="balance" type="button" data-acc-btn aria-haspopup="menu" aria-expanded="false"><b class="num" data-balance></b><span data-cur></span></button>';
+      old.replaceWith(box);
+    });
+    $$('[data-acc]').forEach((box, i) => {
+      const btn = box.querySelector('[data-acc-btn]'); if (!btn || box.querySelector('.acc-menu')) return;
+      if (!btn.querySelector('.ic--chev')) btn.insertAdjacentHTML('beforeend', `<svg class="ic ic--chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CHEV}</svg>`);
+      const id = 'acc-menu' + (i || '');
+      btn.setAttribute('aria-controls', id);
+      const opt = (k, t) => `<button type="button" class="acc-opt" role="menuitemradio" aria-checked="false" data-acc-opt="${k}" tabindex="-1">
+        <b>${k}</b><span class="acc-v num" data-acc-v></span><small>${t}</small>${I('check', 'ic acc-ok')}</button>`;
+      box.insertAdjacentHTML('beforeend', `<div class="acc-menu" id="${id}" role="menu" aria-label="Счёт для ставок" hidden>
+        <p class="acc-h" aria-hidden="true">Ставки идут со счёта</p>
+        ${opt('DEMO', 'демо-баланс, без вывода')}${opt('USDT', 'крипта, можно вывести')}
+        <a class="acc-go" role="menuitem" tabindex="-1" href="wallet.html">${I('wallet')}<span>Кошелёк: пополнить и вывести</span></a>
+      </div>`);
+    });
+  }
+  function menuOf(el) { const box = el && el.closest('[data-acc]'); return box ? { box, btn: box.querySelector('[data-acc-btn]'), menu: box.querySelector('.acc-menu') } : null; }
+  function openAcc(m, focusFirst) {
+    m.menu.hidden = false; m.btn.setAttribute('aria-expanded', 'true');
+    const items = $$('[role^="menuitem"]', m.menu), cur = items.find((x) => x.getAttribute('aria-checked') === 'true') || items[0];
+    if (focusFirst) cur.focus();
+  }
+  function closeAcc(m, refocus) { if (!m || m.menu.hidden) return; m.menu.hidden = true; m.btn.setAttribute('aria-expanded', 'false'); if (refocus) m.btn.focus(); }
+  function closeAll(except) { $$('[data-acc]').forEach((box) => { const m = menuOf(box); if (m && m.menu && box !== except) closeAcc(m); }); }
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-acc-btn]');
+    if (btn) { const m = menuOf(btn); closeAll(m.box); if (m.menu.hidden) openAcc(m, e.detail === 0); else closeAcc(m); return; }
+    const o = e.target.closest('[data-acc-opt]');
+    if (o) { const m = menuOf(o); core.setAccount(o.dataset.accOpt); closeAcc(m, true); return; }
+    if (!e.target.closest('.acc-menu')) closeAll();
+  });
+  document.addEventListener('keydown', (e) => {
+    const m = menuOf(document.activeElement); if (!m || !m.menu) return;
+    const inMenu = m.menu.contains(document.activeElement);
+    if (e.key === 'Escape' && !m.menu.hidden) { e.preventDefault(); closeAcc(m, true); return; }
+    if (!inMenu && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && document.activeElement === m.btn) { e.preventDefault(); openAcc(m, true); return; }
+    if (!inMenu) return;
+    const items = $$('[role^="menuitem"]', m.menu), i = items.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+    else if (e.key === 'Home') { e.preventDefault(); items[0].focus(); }
+    else if (e.key === 'End') { e.preventDefault(); items[items.length - 1].focus(); }
+    else if (e.key === 'Tab') closeAcc(m);
+  });
   function paintCount() { const n = core.active(); $$('[data-mybets]').forEach((e) => (e.textContent = n)); }
 
   /* шапка: гость — «Войти», игрок — его логин (ведёт в «Мои ставки», там же выход) */
@@ -74,6 +155,7 @@
     const items = [
       ['bets', 'index.html', 'Ставки', 'ticket'],
       ['mybets', 'bets.html', 'Мои ставки', 'receipt-text', `<span class="n" data-mybets>${core.active()}</span>`],
+      ['wallet', 'wallet.html', 'Кошелёк', 'wallet'],
       u ? ['auth', 'bets.html#acct', esc(u.login), 'user'] : ['auth', 'login.html', 'Войти', 'log-in'],
     ];
     nav.innerHTML = items.map(([id, href, t, ic, extra]) => `<a href="${href}"${id === page ? ' aria-current="page"' : ''}>${I(ic)}<span>${t}</span>${extra || ''}</a>`).join('');
@@ -90,7 +172,8 @@
     tick(); setInterval(tick, 1000);
   }
 
-  paintBalance(); paintCount(); paintAcct(); renderMnav(); session();
+  accSwitch(); paintBalance(); paintCount(); paintAcct(); renderMnav(); session();
   /* другая вкладка поставила или вошла — подтянуть */
-  addEventListener('storage', (e) => { if (e.key === K.bal) paintBalance(); if (e.key === K.bets) paintCount(); if (e.key === K.user) { paintAcct(); renderMnav(); } });
+  addEventListener('storage', (e) => { if (e.key === K.bal || e.key === K.usdt || e.key === K.acc) paintBalance();
+    if (e.key === K.acc) document.dispatchEvent(new CustomEvent('tilt:account', { detail: { account: core.account() } })); if (e.key === K.bets) paintCount(); if (e.key === K.user) { paintAcct(); renderMnav(); } });
 })();

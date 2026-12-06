@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru" data-game="cs2">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Админка — TILT</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Doto:ROND,wght@100,800&family=Onest:wght@400;500;600&family=Unbounded:wght@500;600;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="v4.css?v=20261206b">
+<link rel="stylesheet" href="admin.css?v=20261206b">
+</head>
+<body class="adm" data-page="admin">
+<a class="skip" href="#main">К содержимому</a>
+
+<header class="top adm-top">
+  <div class="adm-top-in">
+    <a class="brand" href="index.html" aria-label="TILT, на сайт">TILT</a>
+    <span class="adm-tag">Админка</span>
+    <div class="adm-top-r">
+      <span class="adm-mode" id="api-mode" title="Откуда берутся данные"></span>
+      <a class="adm-site" href="index.html">На сайт</a>
+      <span class="adm-who"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>admin</span></span>
+    </div>
+  </div>
+</header>
+
+<div class="adm-shell">
+  <nav class="adm-nav" id="adm-nav" aria-label="Разделы админки"></nav>
+  <main class="adm-main" id="main" tabindex="-1"></main>
+</div>
+
+<dialog class="dlg" id="dlg" aria-labelledby="dlg-h"></dialog>
+<div class="toasts" id="toasts" role="status" aria-live="polite" aria-atomic="false"></div>
+
+<script src="icons.js?v=20261206b"></script>
+<script src="api.js?v=20261206b"></script>
+<script src="admin-api.js?v=20261206b"></script>
+<script src="admin.js?v=20261206b"></script>
+<script src="admin-matches.js?v=20261206b"></script>
+<script src="admin-people.js?v=20261206b"></script>
+</body>
+</html>

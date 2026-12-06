@@ -70,9 +70,10 @@
     else if (legs.every((l) => l.st === 'void')) st = 'void';
     else if (legs.every((l) => l.st === 'won' || l.st === 'void')) st = 'won';
     const day = own ? today.getTime() : today.getTime() - raw.d * DAY;
-    return { no: raw.no, day, time: raw.time, amount: raw.amount, legs, odds, st, own: !!own,
+    const cur = raw.cur === 'USDT' ? 'USDT' : 'DEMO', R = cur === 'USDT' ? (x) => Math.round(x * 100) / 100 : Math.round;
+    return { no: raw.no, day, time: raw.time, amount: raw.amount, cur, legs, odds, st, own: !!own,
       games: [...new Set(legs.map((l) => MT[l.m].g))],
-      pay: st === 'won' ? Math.round(raw.amount * odds) : st === 'void' ? raw.amount : st === 'wait' ? Math.round(raw.amount * odds) : 0 };
+      pay: st === 'won' ? R(raw.amount * odds) : st === 'void' ? raw.amount : st === 'wait' ? R(raw.amount * odds) : 0 };
   }
   const ALL = [...C.bets().map((b) => build(b, true)), ...SEED.map((b) => build(b))].filter(Boolean);
 
@@ -92,18 +93,19 @@
 
   /* ---------- сводка ---------- */
   function stats() {
-    const wait = ALL.filter((b) => b.st === 'wait'), done = ALL.filter((b) => b.st === 'won' || b.st === 'lost');
+    const cur = C.account(), MINE = ALL.filter((b) => b.cur === cur), M = (v) => C.fmtAcc(v, cur);
+    const wait = MINE.filter((b) => b.st === 'wait'), done = MINE.filter((b) => b.st === 'won' || b.st === 'lost');
     const won = done.filter((b) => b.st === 'won');
     const net = done.reduce((a, b) => a + (b.st === 'won' ? b.pay - b.amount : -b.amount), 0);
     const best = won.reduce((a, b) => (b.pay - b.amount > (a ? a.pay - a.amount : -1) ? b : a), null);
     const sign = net > 0 ? '+' : net < 0 ? '−' : '';
-    const dotNum = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '<i class="th"></i>');
+    const dotNum = (n) => M(n).replace(/[\s  ]/g, '<i class="th"></i>');
     const squares = done.map((b) => `<i class="${b.st === 'won' ? 'w' : ''}"></i>`).join('');
     $('#mb-stats').innerHTML = `
-      <div class="ms ms--net"><dt>Итог за всё время</dt><dd><b class="ms-big" aria-label="${sign}${money(Math.abs(net))} DEMO">${sign}${dotNum(Math.abs(net))}</b><span>DEMO</span></dd></div>
-      <div class="ms"><dt>В игре</dt><dd><b>${money(wait.reduce((a, b) => a + b.amount, 0))}</b><span>${wait.length} ${C.plural(wait.length, 'ставка', 'ставки', 'ставок')}, возможный выигрыш ${money(wait.reduce((a, b) => a + b.pay, 0))}</span></dd></div>
+      <div class="ms ms--net"><dt>Итог за всё время</dt><dd><b class="ms-big" aria-label="${sign}${M(Math.abs(net))} ${cur}">${sign}${dotNum(Math.abs(net))}</b><span>${cur}</span></dd></div>
+      <div class="ms"><dt>В игре</dt><dd><b>${M(wait.reduce((a, b) => a + b.amount, 0))}</b><span>${wait.length} ${C.plural(wait.length, 'ставка', 'ставки', 'ставок')}, возможный выигрыш ${M(wait.reduce((a, b) => a + b.pay, 0))}</span></dd></div>
       <div class="ms"><dt>Угадано</dt><dd><b>${won.length} из ${done.length}</b><span class="ms-sq" aria-hidden="true">${squares}</span></dd></div>
-      <div class="ms"><dt>Лучший выигрыш</dt><dd>${best ? `<b>+${money(best.pay - best.amount)}</b><span>${best.legs.length > 1 ? `экспресс, кф ${best.odds.toFixed(2)}` : `${C.tshort(best.legs[0].side ? MT[best.legs[0].m].b : MT[best.legs[0].m].a)}, кф ${best.odds.toFixed(2)}`}</span>` : '<b>—</b><span>пока без выигрышей</span>'}</dd></div>`;
+      <div class="ms"><dt>Лучший выигрыш</dt><dd>${best ? `<b>+${M(best.pay - best.amount)}</b><span>${best.legs.length > 1 ? `экспресс, кф ${best.odds.toFixed(2)}` : `${C.tshort(best.legs[0].side ? MT[best.legs[0].m].b : MT[best.legs[0].m].a)}, кф ${best.odds.toFixed(2)}`}</span>` : '<b>—</b><span>пока без выигрышей</span>'}</dd></div>`;
   }
 
   /* ---------- фильтры ---------- */
@@ -136,15 +138,15 @@
       </li>`;
     }).join('');
     const kind = b.legs.length > 1 ? `Экспресс, ${b.legs.length} ${C.plural(b.legs.length, 'событие', 'события', 'событий')}` : 'Одиночная';
-    const res = b.st === 'won' ? `<span>Выигрыш</span><b class="tk-win">+${money(b.pay)} DEMO</b>`
-      : b.st === 'lost' ? `<span>Выигрыш</span><b class="tk-win tk-win--lost">0 DEMO</b>`
-      : b.st === 'void' ? `<span>Вернули на счёт</span><b class="tk-win tk-win--void">${money(b.pay)} DEMO</b>`
-      : `<span>Возможный выигрыш</span><b class="tk-win tk-win--wait">${money(b.pay)} DEMO</b>`;
+    const res = b.st === 'won' ? `<span>Выигрыш</span><b class="tk-win">+${C.fmtAcc(b.pay, b.cur)} ${b.cur}</b>`
+      : b.st === 'lost' ? `<span>Выигрыш</span><b class="tk-win tk-win--lost">0 ${b.cur}</b>`
+      : b.st === 'void' ? `<span>Вернули на счёт</span><b class="tk-win tk-win--void">${C.fmtAcc(b.pay, b.cur)} ${b.cur}</b>`
+      : `<span>Возможный выигрыш</span><b class="tk-win tk-win--wait">${C.fmtAcc(b.pay, b.cur)} ${b.cur}</b>`;
     return `<article class="tk tk--${b.st}" aria-label="Ставка № ${b.no}, ${STAMP[b.st].toLowerCase()}">
       <header class="tk-top"><b>№ ${b.no}</b><span>${kind}<br>${b.time}${b.own ? ' · только что' : ''}</span></header>
       <ol class="tk-legs">${legs}</ol>
       <div class="tk-sum">
-        <div class="tk-row"><span>Сумма</span><b class="num">${money(b.amount)} DEMO</b></div>
+        <div class="tk-row"><span>Сумма</span><b class="num">${C.fmtAcc(b.amount, b.cur)} ${b.cur}</b></div>
         <div class="tk-row"><span>Коэффициент</span><b class="num">${b.odds.toFixed(2)}</b></div>
         <div class="tk-res">${res}<span class="tk-stamp tk-stamp--${b.st}" aria-hidden="true">${STAMP[b.st]}</span></div>
       </div>
@@ -170,4 +172,5 @@
   }
 
   acct(); stats(); bar(); list();
+  document.addEventListener('tilt:account', () => { stats(); list(); });
 })();

@@ -8,8 +8,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Doto:ROND,wght@100,800&family=Onest:wght@400;500;600&family=Unbounded:wght@500;600;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="v4.css?v=20261205z">
-<link rel="stylesheet" href="pages.css?v=20261205z">
+<link rel="stylesheet" href="v4.css?v=20261206b">
+<link rel="stylesheet" href="pages.css?v=20261206b">
+<link rel="stylesheet" href="wallet.css?v=20261206b">
 </head>
 <body data-page="auth">
 
@@ -19,33 +20,72 @@
     <nav class="nav" aria-label="Разделы">
       <a href="index.html">Ставки</a>
       <a href="bets.html">Мои ставки <span class="n" data-mybets>3</span></a>
+      <a href="wallet.html">Кошелёк</a>
     </nav>
     <div class="top-r">
       <div class="session" title="Время на сайте и итог за сессию">
         <span>Сессия</span><b class="num" data-up="1450">24:10</b>
         <span>Итог</span><b class="num pos">+1&#8239;240</b>
       </div>
-      <div class="balance"><b class="num" data-balance data-value="10000">10&#8239;000</b><span>DEMO</span></div>
+      <div class="acc" data-acc><button class="balance" type="button" data-acc-btn aria-haspopup="menu" aria-expanded="false"><b class="num" data-balance data-value="10000">10&#8239;000</b><span data-cur>DEMO</span></button></div>
       <a class="acct" href="login.html" data-acct>Войти</a>
     </div>
   </div>
 </header>
 
-<main class="auth">
+<main class="auth" data-mode="reg">
   <div class="wrap auth-in">
-    <!-- слева плакат: что даёт регистрация -->
+    <!-- слева печатный лист: пропуск игрока в три краски. Каждое верное поле совмещает одну печатную форму (auth.js) -->
     <section class="auth-pitch" aria-labelledby="pitch-h">
-      <span class="badge-day">Демо-счёт</span>
-      <h1 class="auth-h" id="pitch-h"><span class="auth-sum" aria-hidden="true">10<i class="th"></i>000</span><span class="sr">10 000</span> DEMO на&nbsp;первые прогнозы</h1>
-      <ol class="auth-facts">
-        <li><b>1</b><span>CS2, Dota 2 и LoL: матч дня, лайв по картам, экспрессы</span></li>
-        <li><b>2</b><span>Каждый прогноз печатается чеком и падает в «Мои ставки»</span></li>
-        <li><b>3</b><span>Кончился баланс — раз в сутки пополним демо</span></li>
+      <h1 class="sr" id="pitch-h">Регистрация в TILT: 10 000 DEMO на первые прогнозы</h1>
+      <div class="press" data-press aria-hidden="true">
+        <div class="sheet" data-sheet>
+          <span class="crop crop--tl"></span><span class="crop crop--tr"></span><span class="crop crop--bl"></span><span class="crop crop--br"></span>
+
+          <!-- форма 1: сплошной акцент -->
+          <div class="plate p-acc" data-plate="acc">
+            <i class="rm rm--tl"></i><i class="rm rm--tr"></i><i class="rm rm--bl"></i><i class="rm rm--br"></i>
+            <span class="a-slab"></span>
+            <span class="a-bar"></span>
+            <b class="a-sum" data-sheet-sum>10<i class="th"></i>000</b>
+            <span class="a-age">18+</span>
+          </div>
+
+          <!-- форма 2: полутон акцента, плотность точек = надёжность пароля -->
+          <div class="plate p-ht" data-plate="ht">
+            <i class="rm rm--tl"></i><i class="rm rm--tr"></i><i class="rm rm--bl"></i><i class="rm rm--br"></i>
+            <span class="h-field"></span>
+            <span class="h-slab"></span>
+          </div>
+
+          <!-- форма 3: чернила -->
+          <div class="plate p-key" data-plate="key">
+            <i class="rm rm--tl"></i><i class="rm rm--tr"></i><i class="rm rm--bl"></i><i class="rm rm--br"></i>
+            <b class="k-logo">TILT</b>
+            <span class="k-kind"><span data-sheet-kind>Пропуск игрока</span><b data-sheet-no>№ 000128</b></span>
+            <span class="k-rule"></span>
+            <span class="k-lab" data-sheet-lab>Логин</span>
+            <b class="k-login is-empty" data-sheet-login>Твой ник</b>
+            <span class="k-lab k-lab--2" data-sheet-lab2>Стартовый счёт</span>
+            <b class="k-cur" data-sheet-cur>DEMO</b>
+            <span class="k-perf"></span>
+            <span class="k-stub">Демо-счёт. Реальные деньги не&nbsp;принимаются и&nbsp;не&nbsp;выплачиваются</span>
+            <span class="k-bars" data-sheet-bars></span>
+          </div>
+
+          <div class="stamp" data-stamp><b data-stamp-t>Зарегистрирован</b><span data-stamp-d></span></div>
+        </div>
+      </div>
+      <!-- легенда: какое поле какую краску совмещает -->
+      <ol class="inks" data-inks>
+        <li data-ink="key"><i class="sw sw--key" aria-hidden="true"></i><span data-ink-t>Логин</span></li>
+        <li data-ink="acc"><i class="sw sw--acc" aria-hidden="true"></i><span data-ink-t>Почта</span></li>
+        <li data-ink="ht"><i class="sw sw--ht" aria-hidden="true"></i><span data-ink-t>Пароль</span></li>
       </ol>
-      <p class="auth-note">Реальные деньги не принимаются и не выплачиваются. Только для тех, кому есть 18.</p>
+      <p class="inks-cap" data-inks-cap aria-live="polite">Каждое верное поле совмещает одну краску пропуска</p>
     </section>
 
-    <!-- справа панель формы: вкладки Вход / Регистрация -->
+    <!-- справа панель формы: вкладки Регистрация / Вход -->
     <section class="auth-card" aria-label="Вход и регистрация">
       <div class="auth-tabs" role="tablist">
         <button role="tab" id="t-reg" aria-controls="p-reg" aria-selected="true" data-tab="reg">Регистрация</button>
@@ -53,23 +93,27 @@
       </div>
 
       <form class="auth-f" id="p-reg" role="tabpanel" aria-labelledby="t-reg" novalidate data-form="reg">
-        <div class="fld">
-          <label for="r-login">Логин</label>
-          <input id="r-login" name="login" autocomplete="username" spellcheck="false" autocapitalize="off" maxlength="16" aria-describedby="r-login-h">
-          <p class="fld-h" id="r-login-h">3–16 знаков: латиница, цифры, подчёркивание. Его увидят в чате.</p>
+        <p class="auth-lead">10&nbsp;000 DEMO на счёт сразу после регистрации</p>
+        <div class="fld" data-ink-fld="key">
+          <label for="r-login"><i class="sw sw--key" aria-hidden="true"></i>Логин</label>
+          <div class="lwrap">
+            <input id="r-login" name="login" autocomplete="username" spellcheck="false" autocapitalize="off" maxlength="16" aria-describedby="r-login-h">
+            <span class="lchk" data-lchk hidden></span>
+          </div>
+          <p class="fld-h" id="r-login-h" aria-live="polite">3–16 знаков: латиница, цифры, подчёркивание. Его увидят в&nbsp;чате.</p>
         </div>
-        <div class="fld">
-          <label for="r-mail">Почта</label>
-          <input id="r-mail" name="mail" type="email" autocomplete="email" spellcheck="false" autocapitalize="off" aria-describedby="r-mail-h">
+        <div class="fld" data-ink-fld="acc">
+          <label for="r-mail"><i class="sw sw--acc" aria-hidden="true"></i>Почта</label>
+          <input id="r-mail" name="mail" type="email" autocomplete="email" spellcheck="false" autocapitalize="off" aria-describedby="r-mail-h" placeholder="name@mail.ru">
           <p class="fld-h" id="r-mail-h">Нужна, чтобы вернуть доступ, если забудешь пароль.</p>
         </div>
-        <div class="fld">
-          <label for="r-pass">Пароль</label>
+        <div class="fld" data-ink-fld="ht">
+          <label for="r-pass"><i class="sw sw--ht" aria-hidden="true"></i>Пароль</label>
           <div class="pass">
-            <input id="r-pass" name="pass" type="password" autocomplete="new-password" aria-describedby="r-pass-h">
+            <input id="r-pass" name="pass" type="password" autocomplete="new-password" aria-describedby="r-pass-h r-pass-s">
             <button type="button" class="pass-eye" data-eye aria-label="Показать пароль" aria-pressed="false"></button>
           </div>
-          <div class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <div class="meter" data-meter data-s="0"><span class="meter-dots" aria-hidden="true"></span><span class="meter-t" id="r-pass-s"></span></div>
           <p class="fld-h" id="r-pass-h">От 8 знаков. Лучше с цифрой и большой буквой.</p>
         </div>
         <label class="chk">
@@ -78,24 +122,26 @@
           <span>Мне есть 18 лет, я принимаю <a href="#">правила</a> и <a href="#">пользовательское соглашение</a></span>
         </label>
         <p class="fld-h fld-h--chk" id="r-age-h"></p>
+        <p class="form-err" data-form-err role="alert" hidden></p>
         <button class="auth-go" type="submit"><span>Создать аккаунт</span></button>
         <p class="auth-alt">Уже играешь? <button type="button" data-tab="in">Войти</button></p>
       </form>
 
       <form class="auth-f" id="p-in" role="tabpanel" aria-labelledby="t-in" novalidate data-form="in" hidden>
-        <div class="fld">
-          <label for="i-login">Логин или почта</label>
+        <div class="fld" data-ink-fld="key">
+          <label for="i-login"><i class="sw sw--key" aria-hidden="true"></i>Логин или почта</label>
           <input id="i-login" name="login" autocomplete="username" spellcheck="false" autocapitalize="off" aria-describedby="i-login-h">
           <p class="fld-h" id="i-login-h"></p>
         </div>
-        <div class="fld">
-          <div class="fld-row"><label for="i-pass">Пароль</label><button type="button" class="link" data-forgot>Забыли пароль?</button></div>
+        <div class="fld" data-ink-fld="acc">
+          <div class="fld-row"><label for="i-pass"><i class="sw sw--acc" aria-hidden="true"></i>Пароль</label><button type="button" class="link" data-forgot>Забыли пароль?</button></div>
           <div class="pass">
             <input id="i-pass" name="pass" type="password" autocomplete="current-password" aria-describedby="i-pass-h">
             <button type="button" class="pass-eye" data-eye aria-label="Показать пароль" aria-pressed="false"></button>
           </div>
           <p class="fld-h" id="i-pass-h"></p>
         </div>
+        <p class="form-err" data-form-err role="alert" hidden></p>
         <button class="auth-go" type="submit"><span>Войти</span></button>
         <p class="auth-alt">Нет аккаунта? <button type="button" data-tab="reg">Зарегистрироваться</button></p>
       </form>
@@ -103,16 +149,17 @@
       <form class="auth-f" id="p-reset" novalidate data-form="reset" hidden aria-labelledby="reset-h">
         <h2 class="auth-sub" id="reset-h">Восстановить пароль</h2>
         <p class="auth-txt">Пришлём на почту ссылку, по ней задашь новый пароль.</p>
-        <div class="fld">
-          <label for="f-mail">Почта</label>
-          <input id="f-mail" name="mail" type="email" autocomplete="email" spellcheck="false" autocapitalize="off" aria-describedby="f-mail-h">
+        <div class="fld" data-ink-fld="acc">
+          <label for="f-mail"><i class="sw sw--acc" aria-hidden="true"></i>Почта</label>
+          <input id="f-mail" name="mail" type="email" autocomplete="email" spellcheck="false" autocapitalize="off" aria-describedby="f-mail-h" placeholder="name@mail.ru">
           <p class="fld-h" id="f-mail-h"></p>
         </div>
+        <p class="form-err" data-form-err role="alert" hidden></p>
         <button class="auth-go" type="submit"><span>Прислать ссылку</span></button>
         <p class="auth-alt"><button type="button" data-tab="in">Назад ко входу</button></p>
       </form>
 
-      <!-- итог: аккаунт создан / вход выполнен / письмо отправлено -->
+      <!-- итог: аккаунт создан / вход выполнен / письмо отправлено / уже вошёл -->
       <div class="auth-done" data-done hidden tabindex="-1" role="status"></div>
     </section>
   </div>
@@ -128,8 +175,10 @@
 
 <nav class="mnav" aria-label="Разделы" id="mnav"></nav>
 
-<script src="icons.js?v=20261205z"></script>
-<script src="core.js?v=20261205z"></script>
-<script src="auth.js?v=20261205z"></script>
+<script src="icons.js?v=20261206b"></script>
+<script src="core.js?v=20261206b"></script>
+<script src="api.js?v=20261206b"></script>
+<script src="api-auth.js?v=20261206b"></script>
+<script src="auth.js?v=20261206b"></script>
 </body>
 </html>

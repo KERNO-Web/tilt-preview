@@ -482,15 +482,20 @@ button.map--done[aria-pressed="false"]:hover{ background:#2E2B27; }
   .body{ grid-template-columns:minmax(0,1fr); }
   .rail{ position:static; }
   .nav{ display:none; }
+  /* верхнее меню скрыто — нижнее появляется уже здесь, а не только на телефоне */
+  .mnav{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); position:fixed; left:0; right:0; bottom:0; height:64px; z-index:45; background:var(--paper); border-top:1px solid var(--ink); }
+  .mnav a{ position:relative; display:grid; justify-items:center; align-content:center; gap:3px; font-size:11px; color:var(--ink-3); }
+  .mnav a[aria-current]{ color:var(--ink); }
+  .mnav .n{ position:absolute; top:8px; left:calc(50% + 8px); font-size:11px; color:var(--ink); }
   /* купон — шторка снизу; закрытая не попадает в табуляцию */
-  body{ padding-bottom:80px; }
+  body{ padding-bottom:128px; }
   .slip{ position:fixed; left:0; right:0; bottom:0; z-index:60; max-height:88vh; overflow:auto; border-width:2px 0 0; border-radius:0; transform:translateY(105%); visibility:hidden; transition:transform var(--dur-sheet) var(--ease), visibility 0s linear var(--dur-sheet); }
   .sheet-open .slip{ transform:none; visibility:visible; transition:transform var(--dur-sheet) var(--ease), visibility 0s; }
   .slip-x{ display:grid; place-items:center; width:52px; height:52px; color:var(--paper); }
   .sheet-bg{ display:block; position:fixed; inset:0; z-index:55; background:rgba(18,18,17,.5); }
   .sheet-bg[hidden]{ display:none; }
   .fslip{ display:none !important; }
-  .mbar{ position:fixed; left:var(--s2); right:var(--s2); bottom:var(--s2); z-index:50; display:none; grid-template-columns:auto 1fr auto; align-items:center; gap:var(--s3); height:48px; padding:0 var(--s4); background:var(--ink); color:var(--paper); border-radius:var(--r); font-size:var(--t-xs); font-weight:var(--w-m); text-align:left; }
+  .mbar{ position:fixed; left:var(--s2); right:var(--s2); bottom:72px; z-index:50; display:none; grid-template-columns:auto 1fr auto; align-items:center; gap:var(--s3); height:48px; padding:0 var(--s4); background:var(--ink); color:var(--paper); border-radius:var(--r); font-size:var(--t-xs); font-weight:var(--w-m); text-align:left; }
   .mbar--on{ display:grid; }
   .mbar b{ font-size:var(--t-s); font-weight:var(--w-b); }
   .mbar [data-total],.mbar [data-win]{ color:var(--dot-acc); }

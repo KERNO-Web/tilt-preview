@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ru" data-game="cs2">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Кошелёк — TILT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Doto:ROND,wght@100,800&family=Onest:wght@400;500;600&family=Unbounded:wght@500;600;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="v4.css?v=20261206b">
+<link rel="stylesheet" href="pages.css?v=20261206b">
+<link rel="stylesheet" href="wallet.css?v=20261206b">
+</head>
+<body data-page="wallet">
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="index.html" aria-label="TILT, главная">TILT</a>
+    <nav class="nav" aria-label="Разделы">
+      <a href="index.html">Ставки</a>
+      <a href="bets.html">Мои ставки <span class="n" data-mybets>3</span></a>
+      <a href="wallet.html" aria-current="page">Кошелёк</a>
+    </nav>
+    <div class="top-r">
+      <div class="session" title="Время на сайте и итог за сессию">
+        <span>Сессия</span><b class="num" data-up="1450">24:10</b>
+        <span>Итог</span><b class="num pos">+1&#8239;240</b>
+      </div>
+      <div class="acc" data-acc><button class="balance" type="button" data-acc-btn aria-haspopup="menu" aria-expanded="false"><b class="num" data-balance data-value="10000">10&#8239;000</b><span data-cur>DEMO</span></button></div>
+      <a class="acct" href="login.html" data-acct>Войти</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- тёмная полоса: заголовок, счета, верификация -->
+  <section class="wl-band" aria-labelledby="wl-h">
+    <div class="wrap wl-band-in">
+      <div class="wl-head">
+        <h1 class="wl-h" id="wl-h">Кошелёк</h1>
+        <p class="wl-lead">Пополняй и выводи в крипте. Ставки с этого счёта идут в USDT.</p>
+      </div>
+      <dl class="wl-stats" id="wl-stats" aria-live="polite">
+        <div class="ws ws--usdt"><dt>Счёт USDT</dt><dd><b class="ws-big ws-skel" aria-hidden="true">0</b><span>USDT</span></dd></div>
+        <div class="ws"><dt>Демо-счёт</dt><dd><b class="ws-skel">&nbsp;</b></dd></div>
+        <div class="ws"><dt>Выводится</dt><dd><b class="ws-skel">&nbsp;</b></dd></div>
+        <div class="ws"><dt>Верификация</dt><dd><b class="ws-skel">&nbsp;</b></dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <div class="wrap wl-body">
+    <!-- комикс-панель: пополнить / вывести -->
+    <section class="wl-op" id="wl-op" aria-label="Пополнить или вывести">
+      <div class="wl-tabs" role="tablist" aria-label="Операция">
+        <button role="tab" id="tab-dep" aria-controls="wl-dep" aria-selected="true" data-tab="deposit">Пополнить</button>
+        <button role="tab" id="tab-wd" aria-controls="wl-wd" aria-selected="false" tabindex="-1" data-tab="withdraw">Вывести</button>
+      </div>
+      <div class="wl-pane" role="tabpanel" id="wl-dep" aria-labelledby="tab-dep" tabindex="-1">
+        <div class="wl-load"><span class="busy" aria-hidden="true"><i></i><i></i><i></i></span>Загружаем монеты и сети</div>
+      </div>
+      <div class="wl-pane" role="tabpanel" id="wl-wd" aria-labelledby="tab-wd" tabindex="-1" hidden></div>
+      <p class="sr" aria-live="polite" id="wl-say"></p>
+    </section>
+
+    <!-- история платежей -->
+    <section class="wl-hist" id="history" aria-labelledby="hist-h">
+      <div class="wl-hist-h">
+        <h2 class="h2" id="hist-h">История</h2>
+        <div class="seg" id="wl-filter" role="group" aria-label="Тип платежей">
+          <button type="button" data-hf="all" aria-pressed="true">Все</button>
+          <button type="button" data-hf="deposit" aria-pressed="false">Пополнения</button>
+          <button type="button" data-hf="withdrawal" aria-pressed="false">Выводы</button>
+        </div>
+      </div>
+      <div id="wl-list" aria-live="polite" aria-busy="true"></div>
+    </section>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div><b class="brand">TILT</b><p>Ставки на CS2, Dota&nbsp;2 и League of Legends. Демо-счёт для прогнозов без денег, счёт USDT пополняется и выводится в крипте. Только для тех, кому есть 18.</p></div>
+    <ul><li><a href="index.html">Ставки</a></li><li><a href="bets.html">Мои ставки</a></li><li><a href="wallet.html">Кошелёк</a></li><li><a href="login.html">Вход и регистрация</a></li></ul>
+    <ul><li><a href="#">Поддержка в Telegram</a></li><li><a href="#">Правила</a></li><li><a href="#">Пользовательское соглашение</a></li><li><a href="#">Политика обработки персональных данных</a></li><li><a href="#">Ответственная игра</a></li><li><span class="age">18+</span></li></ul>
+  </div>
+</footer>
+
+<nav class="mnav" aria-label="Разделы" id="mnav"></nav>
+
+<script src="icons.js?v=20261206b"></script>
+<script src="core.js?v=20261206b"></script>
+<script src="api.js?v=20261206b"></script>
+<script src="api-wallet.js?v=20261206b"></script>
+<script src="wallet.js?v=20261206b"></script>
+</body>
+</html>

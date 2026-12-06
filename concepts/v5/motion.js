@@ -55,7 +55,7 @@
     await showSlip(slip);
     TiltFX.betPlaced({
       slipEl: slip, buttonEl: $('[data-cta]'), triggerEl: d.source === 'motd' ? $('[data-motd-bet]') : null,
-      balanceEl: bal, from: to + amount, to, format: money,
+      balanceEl: bal, from: to + amount, to, format: (v) => (window.TILT_CORE && TILT_CORE.fmtAcc ? TILT_CORE.fmtAcc(v) : money(v)), currency: d.currency,
       ticket: { legs, odds: single ? d.odds : +d.odds, amount, payout: Math.round(payout) },
     }).then(() => {
       // вернуть кнопкам актуальное состояние (app.js перерисует купон по input)

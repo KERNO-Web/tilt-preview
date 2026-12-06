@@ -100,7 +100,10 @@
 
   let game = 'cs2', filter = 'all';   /* «Все игры» сняты 05.12: всегда одна игра (архив: design/_archive/v5-all-poster) */
   const CORE = window.TILT_CORE;   // core.js: баланс, ставки и игрок общие для всех страниц
-  const state = { picks: ['m2:0', 'm3:1'], mode: 'express', stake: 500, balance: CORE ? CORE.balance() : 10000, mybets: CORE ? CORE.active() : 3, placed: null };
+  /* счёт ставки — выбранный в шапке (core.js: DEMO или USDT); ставка списывается с него */
+  const CUR = () => (CORE && CORE.account ? CORE.account() : 'DEMO');
+  const accBal = () => (CORE ? (CORE.accBalance ? CORE.accBalance() : CORE.balance()) : 10000);
+  const state = { picks: ['m2:0', 'm3:1'], mode: 'express', stake: 500, balance: accBal(), mybets: CORE ? CORE.active() : 3, placed: null };
 
   /* ---------- вкладки игр ---------- */
   const liveN = (g) => M.filter((m) => m.st === 'live' && (g === 'all' || m.g === g)).length;
@@ -247,8 +250,8 @@
     const sd = +p.split(':')[1], k = m.o[sd], lack = state.stake > state.balance || !state.stake;
     b.disabled = lack || b.classList.contains('tfx-btn');
     if (b.classList.contains('tfx-btn')) return;
-    b.innerHTML = lack ? '<span>Не хватает DEMO</span>'
-      : `<span>Сделать прогноз</span><small><span class="num">${money(state.stake)}</span> DEMO на ${short(sd ? m.b : m.a)}, выигрыш <span class="num">${money(state.stake * k)}</span></small>`;
+    b.innerHTML = lack ? `<span>Не хватает ${CUR()}</span>`
+      : `<span>Сделать прогноз</span><small><span class="num">${money(state.stake)}</span> ${CUR()} на ${short(sd ? m.b : m.a)}, выигрыш <span class="num">${money(state.stake * k)}</span></small>`;
   }
 
   /* ---------- лента ---------- */
@@ -347,11 +350,11 @@
     const cta = $('[data-cta]');
     const lack = spend > state.balance;
     cta.disabled = !legs.length || !state.stake || lack;
-    if (!cta.classList.contains('tfx-btn')) cta.innerHTML = !legs.length ? 'Выбери коэффициент' : lack ? `Не хватает DEMO на <span class="num">${money(spend)}</span>` : `<span>Сделать прогноз</span><span class="cta-sum"><span class="num">${money(spend)}</span> DEMO</span>`;
+    if (!cta.classList.contains('tfx-btn')) cta.innerHTML = !legs.length ? 'Выбери коэффициент' : lack ? `Не хватает ${CUR()} на <span class="num">${money(spend)}</span>` : `<span>Сделать прогноз</span><span class="cta-sum"><span class="num">${money(spend)}</span> ${CUR()}</span>`;
     $('.total').hidden = !legs.length;
     const after = $('[data-after-line]');
     if (state.placed && !legs.length) { after.classList.add('ok'); after.textContent = state.placed; }
-    else { after.classList.remove('ok'); after.innerHTML = `Баланс после ставки: <span class="num">${money(state.balance - spend)}</span> DEMO`; }
+    else { after.classList.remove('ok'); after.innerHTML = `Баланс после ставки: <span class="num">${CORE && CORE.fmtAcc ? CORE.fmtAcc(state.balance - spend) : money(state.balance - spend)}</span> ${CUR()}`; }
     $$('.tabs [data-mode]').forEach((b) => b.setAttribute('aria-selected', b.dataset.mode === state.mode));
     $('.mbar').classList.toggle('mbar--on', legs.length > 0);
     floatSlip();
@@ -366,9 +369,14 @@
   new IntersectionObserver((es) => { slipSeen = es[0].isIntersecting; floatSlip(); }, { threshold: 0 }).observe($('#slip'));
 
   function setBalance(v) {
-    state.balance = v; if (CORE) CORE.setBalance(v, true);
-    $$('[data-balance]').forEach((e) => { e.dataset.value = v; e.textContent = money(v); });
+    state.balance = v; if (CORE) (CORE.setAccBalance ? CORE.setAccBalance(v, true) : CORE.setBalance(v, true));
+    $$('[data-balance]').forEach((e) => { e.dataset.value = v; e.textContent = CORE && CORE.fmtAcc ? CORE.fmtAcc(v) : money(v); });
   }
+  /* сменили счёт в шапке (здесь или в другой вкладке) — купон считает от нового баланса */
+  document.addEventListener('tilt:account', () => {
+    state.balance = accBal(); const cur = $('.stake span'); if (cur) cur.textContent = CUR();
+    renderSlip(); syncMotdBet();
+  });
   /* прогноз: из купона целиком или (only) один исход из Матча дня; билет печатает терминал купона (motion.js + fx.js) */
   function placeBet(only, source) {
     const legs = only ? legsNow().filter((l) => l.p === only) : legsNow(); if (!legs.length) return;
@@ -381,18 +389,18 @@
       legs: legs.map((l) => ({ match: l.m.id, game: l.m.g, gameName: G[l.m.g], mark: gmark(l.m.g), ev: l.m.ev, stage: l.m.stage,
         when: l.m.st === 'live' ? `идёт, ${l.m.part.toLowerCase()}` : `${l.m.day ? 'завтра' : 'сегодня'} в ${l.m.time}`,
         pick: name(l.s ? l.m.b : l.m.a), vs: `${short(l.m.a)} — ${short(l.m.b)}`, odds: l.k })),
-      source: source || 'slip',
+      source: source || 'slip', currency: CUR(),
     };
     setBalance(state.balance - amount);
     if (CORE) {
       const now = new Date(), p2 = (n) => String(n).padStart(2, '0');
       const one = (ls, amt, k) => CORE.addBet({ no: String(Math.floor(100000 + Math.random() * 899999)), at: now.toISOString(), time: `${p2(now.getHours())}:${p2(now.getMinutes())}`,
-        mode: ls.length > 1 ? 'express' : 'single', amount: amt, odds: +k.toFixed(2), st: 'wait',
+        mode: ls.length > 1 ? 'express' : 'single', amount: amt, cur: CUR(), odds: +k.toFixed(2), st: 'wait',
         legs: ls.map((l) => ({ m: l.m.id, g: l.m.g, ev: l.m.ev, stage: l.m.stage, a: l.m.a, b: l.m.b, side: l.s, odds: l.k })) });
       if (ex) one(legs, amount, total); else legs.forEach((l) => one([l], state.stake, l.k));
     }
     state.mybets = CORE ? CORE.active() : state.mybets + (ex ? 1 : legs.length); $$('[data-mybets]').forEach((e) => (e.textContent = state.mybets));
-    state.placed = `Прогноз принят: ${money(amount)} DEMO${ex || legs.length === 1 ? `, кф ${odd(total)}` : ''}`;
+    state.placed = `Прогноз принят: ${money(amount)} ${CUR()}${ex || legs.length === 1 ? `, кф ${odd(total)}` : ''}`;
     state.picks = only ? state.picks.filter((p) => p !== only) : [];
     renderSlip();
     document.dispatchEvent(new CustomEvent('tilt:bet-placed', { detail }));
@@ -465,6 +473,7 @@
   document.documentElement.dataset.game = game;
   applyScene(); renderTabs(); renderMotd(); renderLine(); renderResults(); sound();
   $('#msgs').innerHTML = CHAT.slice(0, 4).map(msg).join(''); $('#bets').innerHTML = BETS.slice(0, 3).map(bet).join('');
+  { const cur = $('.stake span'); if (cur) cur.textContent = CUR(); }
   renderSlip(); railTop();
   addEventListener('resize', () => { railTop(); floatSlip(); });
 
