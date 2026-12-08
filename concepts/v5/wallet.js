@@ -348,7 +348,7 @@
     else if (d.status === 'FAILED') body = `<div class="wl-now wl-now--bad"><b>Перевод не прошёл</b><p>Напиши в поддержку и приложи хэш перевода, разберёмся.</p>${tx}</div>`;
     else if (d.status === 'CREDITED') {
       const cr = Number((d.credited || {}).amount || 0), after = bal('USDT');
-      body = `<div class="wl-done"><img class="wl-done-fig" src="../../art/screens/twisted-fate.webp" alt="" aria-hidden="true" width="718" height="990" decoding="async">
+      body = `<div class="wl-done">
         <div class="wl-done-top"><div class="wl-done-sum"><span class="wl-done-l">Зачислено на счёт</span><b class="wl-done-n" aria-label="${fmt(cr)}">+${dot(cr)}</b><span class="wl-done-cur">USDT</span></div>
         <span class="wl-stamp wl-stamp--ok wl-stamp--big" aria-hidden="true">Зачислено</span></div>
         <p class="wl-done-bal">Счёт USDT теперь <b class="num" data-count-to="${after}" data-count-from="${Math.max(0, after - cr)}">${fmt(after)}</b></p>${tx}
