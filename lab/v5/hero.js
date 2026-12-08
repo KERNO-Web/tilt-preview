@@ -85,7 +85,7 @@
       ],
       mask: { src: 'gasmask', cx: -290, top: -150, h: 740, fade: { b: 0.38, l: 0.16 } },
       fig: { src: 'phoenix', cx: 220, top: 34, h: 1170, fade: { b: 0.18 } },
-      narrow: { focus: 150, word: { cx: 130, cy: 190 } },
+      narrow: { focus: 150, dx: -270, word: { cx: 130, cy: 190 } },
     },
     {
       id: 'dota', x: 0, accent: '#F0444B',
@@ -94,8 +94,8 @@
         [-1000, 640, 300, -100, 24, 'solid'], [-820, 860, 820, 0, 80, 'dots'],
         [-80, 900, 1050, 300, 14, 'solid'], [-1050, 360, -40, -170, 46, 'dots'],
       ],
-      fig: { src: 'juggernaut', cx: 150, top: 4, h: 1240, fade: { b: 0.16 } },
-      narrow: { focus: 170, word: { cx: 120, cy: 150 } },
+      fig: { src: 'juggernaut', cx: 150, over: 90, mid: 38, top: 4, h: 1240, fade: { b: 0.16 } },
+      narrow: { focus: 170, dx: -70, word: { cx: 120, cy: 150 } },
     },
     {
       id: 'lol', x: ZS, accent: '#9C7FF0', gold: GOLD,
@@ -104,7 +104,7 @@
         [-1000, 620, 360, -110, 26, 'solid'], [-760, 840, 840, 40, 76, 'dots'],
         [-300, 880, 980, 230, 6, 'gold'], [-1080, 330, -100, -170, 50, 'dots'],
       ],
-      fig: { src: 'jinx', cx: 190, top: 22, h: 1260, fade: { b: 0.24, l: 0.05 } },
+      fig: { src: 'jinx', cx: 190, over: 90, mid: 14, top: 22, h: 1260, fade: { b: 0.24, l: 0.05 } },
       narrow: { focus: 170, word: { cx: 60, cy: 120 } },
     },
   ];
@@ -282,7 +282,10 @@
   function mount(root, opts) {
     opts = opts || {};
     const cv = opts.canvas || root.querySelector('canvas');
-    const ctx = cv.getContext('2d', { alpha: false });
+    const ctx0 = cv.getContext('2d', { alpha: false });
+    let ctx = ctx0;
+    // слой поверх карточки «Матч дня» (компьютер): персонаж заходит на её правый край, клики проходят насквозь
+    const ov = opts.overlay || null, octx = ov ? ov.getContext('2d') : null;
     const btns = opts.buttons || Array.from(root.querySelectorAll('[data-game]'));
     const ptrEl = opts.pointerTarget || root;
     let Vw = 0, Vh = 0, dpr = 1, u = 1, narrow = false;
@@ -313,6 +316,7 @@
       frameFor(state);
       layoutPoster();
       cv.width = Math.round(Vw * dpr); cv.height = Math.round(Vh * dpr);
+      if (ov) { ov.width = cv.width; ov.height = cv.height; }
       snap.width = cv.width; snap.height = cv.height;
     }
     function frameFor(st) {
@@ -342,7 +346,7 @@
     }
     function target(st) {
       const zn = ZONES[ZONE_BY_ID[st]];
-      if (narrow && opts.zone) return { cx: zn.x + zn.fig.cx, cy: zn.fig.top + ((opts.narrowCy && opts.narrowCy[zn.id]) || 300), z: opts.narrowZ || 0.55 };
+      if (narrow && opts.zone) return { cx: zn.x + zn.fig.cx + (zn.narrow.dx || 0), cy: zn.fig.top + ((opts.narrowCy && opts.narrowCy[zn.id]) || 300), z: opts.narrowZ || 0.55 };
       if (narrow) return { cx: zn.x + zn.narrow.focus, cy: Vh / (2 * u) - 70, z: 1 };
       const gz = opts.gameZ || 1;
       return { cx: zn.x, cy: Vh / (2 * u * gz), z: gz };
@@ -458,7 +462,7 @@
     // Уходящая гаснет к 78% шага (в покое у соседней игры 0 — не просвечивает за карточкой), новая проявляется
     // ещё за правым краем: на середине пути в кадре обе, смазанные, а не пустое место.
     function zoneVis(zn) {
-      const fx = narrow && opts.zone ? zn.fig.cx : 0, d = Math.abs(cam.cx - (zn.x + fx)) / ZS;
+      const fx = narrow && opts.zone ? zn.fig.cx + (zn.narrow.dx || 0) : 0, d = Math.abs(cam.cx - (zn.x + fx)) / ZS;
       return zn.id === state ? smooth(0.85, 0.4, d) : smooth(0.78, 0.3, d);
     }
     /* --- слово --- */
@@ -496,7 +500,15 @@
     function figGeom(f) {
       const k = K[f.layer], S = scaleOf(D[f.layer]), r = S / (u * cam.z), sp = f.spec;
       const wWorld = sp.h / k * f.pl.w / f.pl.h;
-      const X0 = wx(f.zone, k, sp.cx) - wWorld / 2, Y0 = wy(k, sp.top);
+      let fcx = sp.cx;
+      if (!narrow && opts.zone && CARD >= 0 && sp.over != null) {
+        // левый край фигуры заходит на карточку на over px (в px высоты 760), правее — сколько влезет
+        const Sd = u * (opts.gameZ || 1);
+        fcx = (CARD - sp.over * u - OX) / Sd + wWorld / 2;
+        // на широком экране места много: ставим центр масс фигуры в центр свободной зоны
+        if (sp.mid != null) fcx = Math.max(fcx, sp.mid);
+      }
+      const X0 = wx(f.zone, k, fcx) - wWorld / 2, Y0 = wy(k, sp.top);
       const a = S * (sp.h / k) / f.pl.h;
       return { a, bx: projX(X0, S, r), by: projY(Y0, S, r) };
     }
@@ -609,12 +621,42 @@
         n += drawFig(f, g, [-hc + L, -vc], [hc + L, vc], F);
       }
       if (FX.lines && F.s > 0.03) drawLines(F);
+      renderOver(F, hc, vc);
       if (dissolve) {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.globalAlpha = dissolve.a; ctx.drawImage(snap, 0, 0); ctx.globalAlpha = 1;
       }
       stats.renders++; stats.dots = n;
       const ms = performance.now() - t0; stats.ms.push(ms); if (stats.ms.length > 240) stats.ms.shift();
+    }
+
+    /* Слой над карточкой: те же фигуры, но только полоса у правого края карточки, левый край полосы
+       растворяется. Справа от карточки их уже нарисовал основной слой, поэтому шва нет. */
+    let ovOn = false;
+    function renderOver(F, hc, vc) {
+      if (!octx) return;
+      const on = !narrow && CARD >= 0 && !dissolve;
+      if (!on) { if (ovOn) { octx.setTransform(1, 0, 0, 1, 0, 0); octx.clearRect(0, 0, ov.width, ov.height); ovOn = false; } return; }
+      ovOn = true;
+      octx.setTransform(1, 0, 0, 1, 0, 0); octx.clearRect(0, 0, ov.width, ov.height);
+      octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const band = 130 * u, x0 = CARD - band, x1 = CARD + 3;
+      ctx = octx;
+      octx.save(); octx.beginPath(); octx.rect(x0, 0, x1 - x0, Vh); octx.clip();
+      for (const f of figs) {
+        if (f.layer !== 'fig') continue;
+        const g = f.g || figGeom(f); if (g.bx > x1) continue;
+        const L = lagOf(f.layer, F);
+        drawFig(f, g, [-hc + L, -vc], [hc + L, vc], F);
+      }
+      octx.restore();
+      ctx = ctx0;
+      // мягкий край: стираем к левой границе полосы
+      octx.globalCompositeOperation = 'destination-out';
+      const gr = octx.createLinearGradient(x0, 0, x0 + 36 * u, 0);
+      gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      octx.fillStyle = gr; octx.fillRect(x0 - 2, 0, 36 * u + 2, Vh);
+      octx.globalCompositeOperation = 'source-over';
     }
 
     /* линии скорости: ряды точек вдоль движения, длина и яркость растут со скоростью */

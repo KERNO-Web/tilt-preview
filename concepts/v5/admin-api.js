@@ -8,7 +8,7 @@
   'use strict';
   const api = window.TILT_API;
   if (!api) return;
-  const KEY = 'tilt:admin:state', VER = 5;
+  const KEY = 'tilt:admin:state', VER = 6;
   const MIN = 6e4, H = 36e5, D = 864e5;
   const Q = new URLSearchParams(location.search);
   const FAIL = Q.get('fail'), EMPTY = Q.get('empty');
@@ -85,7 +85,7 @@
 
   const DEFAULT_SETTINGS = () => ({
     margin: { CS2: 6, DOTA2: 6.5, LOL: 7 },
-    betLimits: { minDEMO: '1000', maxDEMO: '2000000', minUSDT: '100', maxUSDT: '50000', maxPayoutUSDT: '500000', maxLegs: 10 },
+    betLimits: { minDEMO: '1000', maxDEMO: '2000000', minUSDT: '100', maxUSDT: '50000', maxPayoutUSDT: '500000', maxLegs: 10, dailyWinUSDT: '0' },
     bonuses: { registrationDEMO: '1000000', firstDepositPercent: 0, firstDepositMaxUSDT: '0' },
     withdraw: { manualAboveUSDT: '50000', firstAlwaysManual: true, riskAlwaysManual: true, dailyLimitUSDT: '200000' },
     networks: NETS.map((n) => ({ ...n })),
@@ -240,6 +240,14 @@
       recalcBet(bet, true);
       st.bets.push(bet);
     }
+    /* встречные ставки двух связанных аккаунтов на один матч: видно в карточке вывода */
+    const mk0 = betable.find((m) => m.status === 'SCHEDULED');
+    [[st.users[14], 0], [st.users[33], 1]].forEach(([u, k], j) => {
+      const mk = mk0.markets[0], o = mk.outcomes[k];
+      const bet = { id: 'b' + (490001 + j * 13), userId: u.id, kind: 'SINGLE', stake: { amount: '20000', currency: 'USDT' }, odds: 0, potentialPayout: null, payout: null, status: 'PENDING',
+        createdAt: iso(now - ri(30, 90) * MIN), settledAt: null, selections: [{ matchId: mk0.id, outcomeId: o.id, market: mk.type, map: mk.map, side: o.side, odds: o.apiOdds, status: 'PENDING' }] };
+      recalcBet(bet, true); st.bets.push(bet);
+    });
     st.bets.sort((a, b) => ts(b.createdAt) - ts(a.createdAt));
     st.adjustments = [];
 
@@ -293,6 +301,17 @@
     });
     /* у «первых» выводов не должно быть завершённых до них */
     st.payments = st.payments.filter((p) => !(p.type === 'withdrawal' && p.status !== 'REQUESTED' && [verified[0].id, verified[3].id].includes(p.userId)));
+    /* следы для ручной проверки: устройство и IP игрока, адрес, с которого пришёл депозит */
+    st.signals = {};
+    st.users.forEach((u) => { st.signals[u.id] = [{ kind: 'DEVICE', value: 'dev_' + rs(16, HEX), count: ri(3, 60) }, { kind: 'IP', value: `${ri(31, 212)}.${ri(0, 255)}.${ri(0, 255)}.${ri(2, 250)}`, count: ri(3, 80) }]; });
+    const share = (a, b, kind) => { const v = st.signals[a.id].find((x) => x.kind === kind); st.signals[b.id].push({ ...v, count: ri(2, 20) }); };
+    share(st.users[14], st.users[33], 'DEVICE'); share(st.users[14], st.users[33], 'IP'); share(st.users[14], st.users[8], 'IP'); share(st.users[14], st.users[27], 'IP');
+    const wallets = {};
+    st.payments.forEach((p) => { if (p.type === 'deposit' && (p.status === 'CREDITED' || p.status === 'CONFIRMING')) p.fromAddress = (wallets[p.userId + p.network] = wallets[p.userId + p.network] || addr(p.network)); });
+    /* у st.users[15] вывод идёт на тот же кошелёк, с которого был депозит */
+    const w15 = st.payments.find((p) => p.type === 'withdrawal' && p.userId === st.users[15].id && p.status === 'REQUESTED');
+    const dTpl = st.payments.find((p) => p.type === 'deposit' && p.status === 'CREDITED');
+    if (w15 && dTpl) st.payments.push({ ...dTpl, id: 'dep_' + rs(10, HEX), userId: st.users[15].id, coin: w15.coin, network: w15.network, fromAddress: w15.address, credited: { amount: '30000', currency: 'USDT' }, _usd: '30000', createdAt: iso(now - 12 * D), expiresAt: iso(now - 12 * D + 60 * MIN) });
     st.payments.sort((a, b) => ts(b.createdAt) - ts(a.createdAt));
 
     /* источники */
@@ -353,7 +372,8 @@
 
   /* ---------- расчёт ставки по состоянию матчей ---------- */
   function legStatus(sel) {
-    const m = S.matches.find((x) => x.id === sel.matchId);
+    if (sel.voidReason) return 'VOID'; // аннулирован админом: результат матча его не меняет
+    const m =S.matches.find((x) => x.id === sel.matchId);
     if (!m) return 'PENDING';
     if (m.status === 'CANCELLED') return 'VOID';
     if (!m.settled) return 'PENDING';
@@ -429,7 +449,7 @@
     return {
       id: m.id, game: m.game, tournament: tour(m.tournamentId), stage: m.stage, team1: team(m.team1Id), team2: team(m.team2Id), startTime: m.startTime, status: m.status, bestOf: m.bestOf,
       top: m.top, visible: m.visible, streamUrl: m.streamUrl, score: m.score, source: m.source, apiId: m.apiId, settled: m.settled, cancelled: m.cancelled,
-      needsSettle: m.status === 'FINISHED' && !m.settled, settleIncomplete: !!m.settleIncomplete, resultAlarm: m.resultAlarm || null,
+      needsSettle: m.status === 'FINISHED' && !m.settled, settleIncomplete: !!m.settleIncomplete, resultAlarm: m.resultAlarm || null, actualStartTime: m.actualStart || null,
       markets: m.markets.map((mk) => ({ id: mk.id, type: mk.type, map: mk.map, open: mk.open, outcomes: mk.outcomes.map((o) => ({ id: o.id, side: o.side, odds: o.odds, apiOdds: o.apiOdds, manual: o.manual, open: o.open,
         risk: { USDT: String(risk[o.id].USDT), DEMO: String(risk[o.id].DEMO) }, bets: risk[o.id].count })) })),
       betsCount: bets.length, pendingBets: pending,
@@ -438,7 +458,7 @@
   function betOut(b) {
     const u = userById(b.userId);
     return { ...b, user: u ? { id: u.id, login: u.login } : { id: b.userId, login: '—' },
-      selections: b.selections.map((s) => { const m = S.matches.find((x) => x.id === s.matchId) || {}; return { ...s, game: m.game, team1: team(m.team1Id).name, team2: team(m.team2Id).name, tournament: tour(m.tournamentId).name }; }) };
+      selections: b.selections.map((s, i) => { const m = S.matches.find((x) => x.id === s.matchId) || {}; return { ...s, selectionId: b.id + ':' + i, late: !!(m.actualStart && ts(b.createdAt) >= ts(m.actualStart)), game:m.game, team1: team(m.team1Id).name, team2: team(m.team2Id).name, tournament: tour(m.tournamentId).name }; }) };
   }
   function userStats(u) {
     const bets = S.bets.filter((b) => b.userId === u.id);
@@ -793,6 +813,7 @@
       payments: allPays().filter((p) => p.userId === u.id),
       adjustments: S.adjustments.filter((a) => a.userId === u.id),
       audit: S.audit.filter((a) => a.entityId === u.id || (a.userId === u.id)).slice(0, 40),
+      ...riskOf(u), // устройства и IP, связанные аккаунты, оборот x1, выигрыш за сутки
     };
   });
   reg('PATCH', '/users/:id', ({ params, body }) => {
@@ -926,6 +947,108 @@
   });
 
   /* настройки */
+  /* ---------- ручная проверка: связи, оборот x1, аннулирование ---------- */
+  const money = (n) => ({ amount: String(Math.round(n)), currency: 'USDT' });
+  const ADMIN_VOID = 'admin: ';
+  /** оборот x1: ставки (кроме возвратов) раскладываются по депозитам по очереди, как на сервере */
+  function wageringOf(u) {
+    const deps = allPays().filter((p) => p.userId === u.id && p.type === 'deposit' && p.status === 'CREDITED' && p.credited).map((p) => ({ id: p.id, at: ts(p.createdAt), credited: Number(p.credited.amount), wagered: 0 })).sort((a, b) => a.at - b.at);
+    const bets = S.bets.filter((b) => b.userId === u.id && b.stake.currency === 'USDT' && b.status !== 'REFUNDED').sort((a, b) => ts(a.createdAt) - ts(b.createdAt));
+    bets.forEach((b) => { let rest = Number(b.stake.amount); deps.forEach((d) => { if (!rest || d.at > ts(b.createdAt)) return; const take = Math.min(rest, d.credited - d.wagered); d.wagered += take; rest -= take; }); });
+    const sum = (k) => deps.reduce((a, d) => a + d[k], 0);
+    const left = sum('credited') - sum('wagered');
+    return { done: left <= 0, deposited: money(sum('credited')), wagered: money(sum('wagered')), left: money(Math.max(0, left)),
+      pending: money(bets.filter((b) => b.status === 'PENDING').reduce((a, b) => a + Number(b.stake.amount), 0)),
+      deposits: deps.map((d) => ({ depositId: d.id, at: iso(d.at), credited: money(d.credited), wagered: money(d.wagered), left: money(d.credited - d.wagered) })) };
+  }
+  const walletsOf = (uid) => allPays().filter((p) => p.userId === uid).map((p) => (p.type === 'deposit' ? p.fromAddress : p.address)).filter(Boolean);
+  /** другие аккаунты с тем же устройством, IP (слабый признак) или кошельком; встречные ставки на один рынок */
+  function linksOf(u) {
+    const mine = S.signals[u.id] || [], myW = new Set(walletsOf(u.id).map(low));
+    const myBets = S.bets.filter((b) => b.userId === u.id).flatMap((b) => b.selections);
+    const out = [];
+    allUsers().forEach((o) => {
+      if (o.id === u.id) return;
+      const reasons = [];
+      (S.signals[o.id] || []).forEach((x) => { if (mine.some((m) => m.kind === x.kind && m.value === x.value)) reasons.push({ kind: x.kind, value: x.value, weak: x.kind === 'IP' }); });
+      [...new Set(walletsOf(o.id))].forEach((a) => { if (myW.has(low(a))) reasons.push({ kind: 'WALLET', value: a, weak: false }); });
+      if (!reasons.length) return;
+      const theirs = S.bets.filter((b) => b.userId === o.id).flatMap((b) => b.selections);
+      const shared = new Set(theirs.filter((t) => myBets.some((m) => m.matchId === t.matchId)).map((t) => t.matchId));
+      const opposing = theirs.filter((t) => myBets.some((m) => m.matchId === t.matchId && m.market === t.market && m.map === t.map && m.side !== t.side)).length;
+      out.push({ userId: o.id, login: o.login, blocked: !!o.blocked, riskFlag: !!o.riskFlag, kyc: o.kyc.status, reasons, strong: reasons.some((r) => !r.weak), sharedMatches: shared.size, opposingBets: opposing });
+    });
+    return out.sort((a, b) => Number(b.strong) - Number(a.strong) || b.reasons.length - a.reasons.length);
+  }
+  function riskOf(u) {
+    const since = Date.now() - D;
+    const used = S.bets.filter((b) => b.userId === u.id && b.stake.currency === 'USDT' && ts(b.createdAt) > since)
+      .reduce((a, b) => a + (b.status === 'WON' ? Math.max(0, Number(b.payout.amount) - Number(b.stake.amount)) : b.status === 'PENDING' ? Number(b.potentialPayout.amount) - Number(b.stake.amount) : 0), 0);
+    const lim = Number(S.settings.betLimits.dailyWinUSDT || 0);
+    return { signals: (S.signals[u.id] || []).map((x) => ({ ...x, weak: x.kind === 'IP' })), links: linksOf(u), wagering: wageringOf(u), winLimit: { limit: money(lim), enabled: lim > 0, used24h: money(used) } };
+  }
+  reg('GET', '/withdrawals/:id/review', ({ params }) => {
+    const w = findPay(params.id);
+    if (w.type !== 'withdrawal') api.fail('NOT_FOUND', 'Это не вывод');
+    const u = findUser(w.userId);
+    const pays = allPays().filter((p) => p.userId === u.id && p.id !== w.id);
+    const from = [...new Set(pays.filter((p) => p.type === 'deposit' && p.status === 'CREDITED' && p.fromAddress).map((p) => p.fromAddress))];
+    const bets = S.bets.filter((b) => b.userId === u.id && b.stake.currency === 'USDT').map(betOut);
+    const open = ['REQUESTED', 'APPROVED', 'SENDING', 'CHECKING'];
+    return {
+      withdrawal: payOut(w), user: { id: u.id, login: u.login, createdAt: u.createdAt, blocked: u.blocked, riskFlag: u.riskFlag, note: u.note },
+      kyc: { ...u.kyc, fullName: u.fullName, birthDate: u.birthDate, country: u.country },
+      address: { sameAsDeposit: from.length ? from.some((a) => low(a) === low(w.address)) : null, depositFrom: from, usedBefore: pays.some((p) => p.type === 'withdrawal' && p.status === 'COMPLETED' && low(p.address) === low(w.address)) },
+      openWithdrawals: pays.filter((p) => p.type === 'withdrawal' && open.includes(p.status)).map(payOut),
+      ...riskOf(u),
+      bets: bets.slice(0, 100),
+      lateBets: bets.filter((b) => b.selections.some((s) => s.late && !s.voidReason)).map((b) => b.id),
+      bigWins: bets.filter((b) => b.status === 'WON').map((b) => ({ betId: b.id, stake: b.stake, payout: b.payout, profit: money(Number(b.payout.amount) - Number(b.stake.amount)), odds: b.odds, createdAt: b.createdAt }))
+        .sort((a, b) => Number(b.profit.amount) - Number(a.profit.amount)).slice(0, 5),
+      journal: S.audit.filter((a) => a.entityId === u.id || a.entityId === w.id).slice(0, 30),
+    };
+  });
+  const voidText = (b) => {
+    const rule = String((b && b.rule) || '').trim(), reason = String((b && b.reason) || '').trim();
+    need(rule, 'rule', 'Укажи пункт правил'); need(reason, 'reason', 'Напиши причину');
+    if (rule.length > 32) api.fail('VALIDATION', 'Пункт правил — коротко, например 5.3', 'rule');
+    return `${ADMIN_VOID}п. ${rule}: ${reason}`;
+  };
+  /** аннулировать исходы ставки и вернуть разницу на баланс (как перерасчёт на сервере) */
+  function voidLegs(bet, pick, text) {
+    const legs = bet.selections.filter((s, i) => pick(s, i) && !s.voidReason);
+    if (!legs.length) return false;
+    legs.forEach((s) => (s.voidReason = text));
+    const r = recalcBet(bet);
+    if (r.delta) { const u = userById(bet.userId); if (u) setBalance(u, bet.stake.currency, Number(u.balances[bet.stake.currency]) + r.delta); }
+    return true;
+  }
+  reg('POST', '/bets/:id/void', ({ params, body }) => {
+    const bet = S.bets.find((x) => x.id === params.id) || api.fail('NOT_FOUND', 'Ставка не найдена');
+    const text = voidText(body), sid = body && body.selectionId;
+    if (sid && !bet.selections.some((s, i) => bet.id + ':' + i === sid)) api.fail('NOT_FOUND', 'В этой ставке нет такого события');
+    const before = bet.status;
+    const changed = voidLegs(bet, (s, i) => !sid || bet.id + ':' + i === sid, text);
+    if (changed) audit('bet.void', 'bet', bet.id, before, `${bet.status}: ${text.slice(ADMIN_VOID.length)}`);
+    return { betId: bet.id, changed, status: bet.status, payout: bet.payout, selections: betOut(bet).selections.map((s) => ({ id: s.selectionId, status: s.status, voidReason: s.voidReason || null })) };
+  });
+  reg('POST', '/matches/:id/actual-start', ({ params, body }) => {
+    const m = findMatch(params.id), at = Date.parse(body && body.startedAt);
+    if (!isFinite(at)) api.fail('VALIDATION', 'Укажи время фактического старта', 'startedAt');
+    if (at > Date.now()) api.fail('VALIDATION', 'Время старта ещё не наступило', 'startedAt');
+    if (at > ts(m.startTime)) api.fail('VALIDATION', 'Отметка нужна, только если матч начался раньше времени в линии', 'startedAt');
+    if (at < ts(m.startTime) - 2 * D) api.fail('VALIDATION', 'Слишком рано: больше двух суток до старта по линии', 'startedAt');
+    const text = voidText(body);
+    const before = m.actualStart || null;
+    m.actualStart = iso(at);
+    if (m.status === 'SCHEDULED') m.status = 'LIVE';
+    const late = S.bets.filter((b) => ts(b.createdAt) >= at && b.selections.some((s) => s.matchId === m.id));
+    let voided = 0;
+    late.forEach((b) => { if (voidLegs(b, (s) => s.matchId === m.id, `${text} (матч начался ${iso(at)}, ставка позже)`)) voided++; });
+    audit('match.actualStart', 'match', m.id, before || 'по линии ' + m.startTime, m.actualStart + `, вернули ${voided}`);
+    return { matchId: m.id, actualStartTime: m.actualStart, lateBets: late.length, voided, match: matchOut(m) };
+  });
+
   reg('GET', '/settings', () => JSON.parse(JSON.stringify(S.settings)));
   reg('PATCH', '/settings', ({ body }) => {
     const b = body || {};

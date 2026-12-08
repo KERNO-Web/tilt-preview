@@ -56,13 +56,14 @@
         <dt>Ставок</dt><dd><b>${m.betsCount}</b>, ждут расчёта ${m.pendingBets} · <a class="lnk" href="#bets?match=${m.id}">все ставки</a></dd>
         <dt>Риск USDT</dt><dd>${riskT('USDT')}</dd><dt>Риск DEMO</dt><dd>${riskT('DEMO')}</dd>
         <dt>Источник</dt><dd>${SRC[m.source] || esc(m.source)} · <span class="hash">${esc(m.apiId)}</span></dd>
-        <dt>Начало</dt><dd>${when(m.startTime)}</dd>
+        <dt>Начало</dt><dd>${when(m.startTime)}${m.actualStartTime ? ` · фактически ${when(m.actualStartTime)}` : ''}</dd>
         ${m.settled ? `<dt>Итог</dt><dd>победа ${side(m.settled.winnerSide)} ${esc(m.settled.winnerSide === 'TEAM1' ? m.team1.short : m.team2.short)}${m.settled.n > 1 ? `, перерасчёт №${m.settled.n - 1}` : ''} · ${when(m.settled.at)}${m.settled.comment ? ` · «${esc(m.settled.comment)}»` : ''}</dd>` : ''}
         ${m.cancelled ? `<dt>Отмена</dt><dd>${esc(m.cancelled.reason)} · ${when(m.cancelled.at)}</dd>` : ''}
         <dt>Трансляция</dt><dd>${m.streamUrl ? `<a class="lnk" href="${esc(m.streamUrl)}" target="_blank" rel="noopener">${esc(m.streamUrl.replace(/^https:\/\//, ''))}</a>` : '<span class="mute">нет</span>'}</dd></dl></div>
       <div class="xp-b"><b>Действия</b><div class="xp-acts">
         <button class="b" type="button" data-stream>${I('link')}${m.streamUrl ? 'Сменить трансляцию' : 'Добавить трансляцию'}</button>
         ${m.status === 'SCHEDULED' ? `<button class="b" type="button" data-live>${I('radio')}Перевести в лайв</button>` : ''}
+        ${(m.status === 'SCHEDULED' || m.status === 'LIVE') && !m.settled ? `<button class="b" type="button" data-early>${I('clock')}${m.actualStartTime ? 'Сдвинуть фактический старт' : 'Начался раньше линии'}</button>` : ''}
         ${m.settleIncomplete ? `<button class="b b--ink" type="button" data-retry>${I('refresh-cw')}Повторить расчёт</button>` : ''}
         ${m.status === 'LIVE' || m.status === 'FINISHED' ? `<button class="b ${m.settled ? (m.resultAlarm ? 'b--ink' : '') : 'b--ink'}" type="button" data-settle>${I('gavel')}${m.settled ? 'Перерасчёт' : 'Рассчитать вручную'}</button>` : ''}
         ${m.status !== 'CANCELLED' && !m.settled ? `<button class="b b--bad" type="button" data-cancel>${I('ban')}Отменить с возвратом</button>` : ''}
@@ -141,6 +142,7 @@
           if (b.matches('[data-settle]')) return settleDialog(m, () => { A.badges(); load(true); });
           if (b.matches('[data-retry]')) return retrySettle(m, () => { A.badges(); load(true); });
           if (b.matches('[data-cancel]')) return cancelDialog(m, () => { A.badges(); load(true); });
+          if (b.matches('[data-early]')) return earlyDialog(m, () => { A.badges(); load(true); });
           if (b.matches('[data-reset]')) {
             await busy(b, async () => { try { await call('PATCH', '/api/admin/outcomes/' + b.dataset.reset, { manual: false }); toast('Коэффициент снова из API'); await load(true); } catch (err) { fail(err); } });
             const nb = $(`[data-odd="${b.dataset.reset}"]`, box); if (nb) nb.focus();
@@ -261,6 +263,36 @@
     });
     if (!res) return;
     toast('Расчёт завершён', { text: `Ставок сменили статус: ${res.settled}. Тревога снята` });
+    cb(res);
+  }
+
+  /* ---------- матч начался раньше линии: ставки после фактического старта — возврат ---------- */
+  async function earlyDialog(m, cb) {
+    const pad = (n) => String(n).padStart(2, '0');
+    const local = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const now = new Date(), line = new Date(m.startTime);
+    const def = new Date(Math.min(now.getTime(), line.getTime()) - 5 * 6e4);
+    const res = await dialog({
+      title: 'Матч начался раньше линии?',
+      body: `<p><b>${esc(m.team1.name)} — ${esc(m.team2.name)}</b>, по линии ${when(m.startTime)}</p>
+        <div class="warn" role="note"><b>Ставки, сделанные в этот момент и позже, вернутся игрокам.</b><span>Одиночные целиком, в экспрессах событие засчитается с кэфом 1.00. Ставки до старта остаются в силе. Новые ставки на матч закроются.</span></div>
+        ${fld('at', 'Фактический старт', `<input class="in" type="datetime-local" name="at" value="${local(def)}" max="${local(now < line ? now : line)}">`, 'По трансляции или официальному источнику. Не позже времени в линии и не в будущем')}
+        ${fld('rule', 'Пункт правил', '<input class="in" name="rule" maxlength="32" autocomplete="off" placeholder="например 5.4">')}
+        ${fld('text', 'Откуда время', '<textarea class="ta" name="text" rows="2" placeholder="Например: старт по трансляции HLTV в 18:42"></textarea>')}`,
+      actions: [{ label: 'Отмена', value: null }, { label: 'Вернуть поздние ставки', kind: 'bad-fill', onClick: async (root) => {
+        clearErrs(root);
+        const at = root.querySelector('[name=at]').value, rule = root.querySelector('[name=rule]').value.trim(), txt = root.querySelector('[name=text]').value.trim();
+        const t = at ? new Date(at) : null;
+        if (!t || isNaN(t)) { fieldErr(root, 'at', 'Укажи время старта'); return false; }
+        if (t > new Date()) { fieldErr(root, 'at', 'Это время ещё не наступило'); return false; }
+        if (t > line) { fieldErr(root, 'at', 'Старт позже линии: ставки после линии и так не принимались'); return false; }
+        if (!rule) { fieldErr(root, 'rule', 'Укажи пункт правил'); return false; }
+        if (txt.length < 5) { fieldErr(root, 'text', 'Напиши, откуда взято время'); return false; }
+        try { return await call('POST', `/api/admin/matches/${m.id}/actual-start`, { startedAt: t.toISOString(), rule, reason: 'Матч начался раньше линии. ' + txt }); } catch (e) { if (!fieldErr(root, e.field, e.message)) fail(e); return false; }
+      } }],
+    });
+    if (!res) return;
+    toast('Фактический старт записан', { text: res.voided ? `Вернули ${res.voided} ${plural(res.voided, 'ставку', 'ставки', 'ставок')}, сделанных после старта` : 'Ставок после старта не было' });
     cb(res);
   }
 

@@ -610,6 +610,7 @@ body[data-motion="off"] *, body[data-motion="off"] *::before, body[data-motion="
 
 /* v5: холст hero-постера заполняет сцену; фон сцены — ночь постера */
 .scene-canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+.scene-over{ position:absolute; inset:0; width:100%; height:100%; display:block; z-index:3; pointer-events:none; }
 .scene[data-stage="on"]{ background:#0E0D0C; }
 .scene[data-stage="on"] .scene-fx{ display:none; }
 /* v5c: полоса hero одной высоты во всех играх (по самой высокой карточке — LoL), чтобы при смене игры

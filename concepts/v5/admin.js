@@ -30,6 +30,7 @@
     'external-link': '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
     'circle-check': '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
     'circle-alert': '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>',
+    'circle-help': '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
     gavel: '<path d="m14.5 12.5-8 8a2.119 2.119 0 1 1-3-3l8-8"/><path d="m16 16 6-6"/><path d="m8 8 6-6"/><path d="m9 7 8 8"/><path d="m21 11-8-8"/>',
     'undo-2': '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>',
     play: '<polygon points="6 3 20 12 6 21 6 3"/>',
@@ -361,7 +362,74 @@
   /* ================= СТАВКИ ================= */
   A.betLegs = (b) => `<div class="legs-x">${b.selections.map((s, i) => `<div class="leg-x${s.status === 'LOST' ? ' lost' : ''}" style="--g:${{ CS2: '#FF7A2A', DOTA2: '#F0444B', LOL: '#9C7FF0' }[s.game] || '#0E0D0C'}">
       <span class="n">${i + 1}</span><span class="m"><b>${esc(s.team1)} — ${esc(s.team2)}</b><small>${s.game ? gchip(s.game) : ''}${esc(s.tournament || '')}</small></span>
-      <span class="p">${s.market === 'MAP_WINNER' ? `Карта ${s.map}: ` : ''}победа ${side(s.side)} · ${ST.leg(s.status)}</span><span class="k">${odds(s.odds)}</span></div>`).join('')}</div>`;
+      <span class="p">${s.market === 'MAP_WINNER' ? `Карта ${s.map}: ` : ''}победа ${side(s.side)} · ${ST.leg(s.status)}</span><span class="k">${odds(s.odds)}</span>
+      ${s.voidReason || s.late ? `<span class="leg-why">${s.late ? chip('после старта', s.voidReason ? 'mute' : 'bad') + ' ' : ''}${s.voidReason ? esc(s.voidReason.replace(/^admin: /, 'Аннулировано, ')) : 'Ставка сделана после фактического старта матча, ещё не возвращена'}</span>` : ''}</div>`).join('')}
+    ${b.selections.some((s) => !s.voidReason) ? `<div class="legs-act"><button class="b" type="button" data-void="${esc(b.id)}">${I('ban')}Аннулировать${b.kind === 'EXPRESS' ? ' ставку или событие' : ' ставку'}</button></div>` : ''}</div>`;
+  /* аннулировать ставку целиком или одно событие экспресса: коэффициент 1.00, обязательны пункт правил и причина */
+  const VOIDR = ['Явная ошибка в коэффициенте', 'Ставка после фактического старта матча', 'Мультиаккаунт, связанные ставки', 'Договорной матч по решению организатора'];
+  A.voidDialog = async (b) => {
+    const legs = b.selections.map((s, i) => ({ s, i })).filter((x) => !x.s.voidReason);
+    const scope = b.kind === 'EXPRESS' && legs.length > 1 ? `<div class="fld" data-f="scope"><span class="lbl" id="vs-l">Что аннулировать</span><div class="rd" role="radiogroup" aria-labelledby="vs-l"><label><input type="radio" name="sc" value="" checked>Всю ставку</label>${legs.map(({ s, i }) => `<label><input type="radio" name="sc" value="${esc(s.selectionId)}">Событие ${i + 1}: ${esc(s.team1)} — ${esc(s.team2)}</label>`).join('')}</div><span class="fld-e" aria-live="polite"></span></div>` : '';
+    const paid = b.status === 'WON' || b.status === 'LOST';
+    return dialog({
+      title: `Аннулировать ставку №${esc(b.id.replace(/^b/, ''))}?`,
+      body: `<p>${M(b.stake)} · кэф ${odds(b.odds)} · ${ST.bet(b.status)}</p>
+        <div class="warn" role="note"><b>Событие считается с кэфом 1.00.</b><span>${paid ? 'Ставка уже рассчитана: разницу с тем, что начислено, проведём одной корректировкой. Баланс игрока может уйти в минус.' : scope ? 'Вся ставка — сумма вернётся игроку. Одно событие — экспресс доиграет на остальных.' : 'Сумма вернётся игроку целиком.'} Отменить аннулирование нельзя.</span></div>
+        ${scope}
+        <div class="fld" data-f="pick"><span class="lbl" id="vr-l">Причина</span><div class="rd" role="radiogroup" aria-labelledby="vr-l">${VOIDR.map((x) => `<label><input type="radio" name="p" value="${esc(x)}">${esc(x)}</label>`).join('')}<label><input type="radio" name="p" value="">Другое</label></div><span class="fld-e" aria-live="polite"></span></div>
+        ${fld('rule', 'Пункт правил', '<input class="in" name="rule" maxlength="32" autocomplete="off" placeholder="например 5.3">', 'Без пункта правил решение не сохранится: игрок должен видеть, на что ссылаемся')}
+        ${fld('text', 'Текст для игрока и журнала', '<textarea class="ta" name="text" rows="2" placeholder="Что случилось"></textarea>')}`,
+      actions: [{ label: 'Не трогать', value: null }, { label: 'Аннулировать', kind: 'bad-fill', onClick: async (root) => {
+        clearErrs(root);
+        const p = root.querySelector('[name=p]:checked'), rule = root.querySelector('[name=rule]').value.trim(), txt = root.querySelector('[name=text]').value.trim();
+        const sc = root.querySelector('[name=sc]:checked');
+        if (!p) { fieldErr(root, 'pick', 'Выбери причину'); root.querySelector('[name=p]').focus(); return false; }
+        if (!rule) { fieldErr(root, 'rule', 'Укажи пункт правил'); return false; }
+        if (!p.value && txt.length < 5) { fieldErr(root, 'text', 'Напиши причину своими словами'); return false; }
+        try { return await call('POST', `/api/admin/bets/${b.id}/void`, { rule, reason: [p.value, txt].filter(Boolean).join('. '), ...(sc && sc.value ? { selectionId: sc.value } : {}) }); } catch (e) { if (!fieldErr(root, e.field, e.message)) fail(e); return false; }
+      } }],
+    });
+  };
+  /* ---------- ручная проверка: связи и чек-лист вывода (docs/RULES-RESEARCH.md, 9.1) ---------- */
+  const RK = { DEVICE: 'устройство', WALLET: 'кошелёк', IP: 'IP' };
+  const rvRow = (kind, title, text, extra) => `<div class="rv-r rv-r--${kind}">${I({ ok: 'circle-check', bad: 'triangle-alert', unk: 'circle-help', inf: 'circle-alert' }[kind])}<b>${title}</b>${text ? `<p>${text}</p>` : ''}${extra || ''}</div>`;
+  /** связанные аккаунты: сильные (устройство, кошелёк) и слабые (только IP) */
+  A.linksList = (links) => `<div class="rv-l">${links.map((l) => `<div><a class="lnk" href="#players/${esc(l.userId)}">${esc(l.login)}</a>${l.reasons.map((r) => chip(r.weak ? `${RK[r.kind]} · слабый` : RK[r.kind], r.weak ? 'mute' : 'bad')).join(' ')}${l.blocked ? chip(I('lock') + 'заблокирован', 'bad') : ''}${l.riskFlag ? chip(I('flag') + 'риск', 'acc') : ''}${l.opposingBets ? `<span>встречных ставок: <b>${l.opposingBets}</b></span>` : l.sharedMatches ? `<span>общих матчей: ${l.sharedMatches}</span>` : ''}</div>`).join('')}</div>`;
+  A.linksRow = (links) => {
+    if (!links || !links.length) return rvRow('ok', 'Связанных аккаунтов нет', 'Устройство, IP и кошельки ни с кем не совпадают');
+    const strong = links.filter((l) => l.strong);
+    if (!strong.length) return rvRow('unk', `Общий IP с ${links.length} ${plural(links.length, 'аккаунтом', 'аккаунтами', 'аккаунтами')}`, 'Сам по себе общий IP не нарушение: семья, общежитие, кафе. Смотри, нет ли встречных ставок', A.linksList(links));
+    const opp = strong.reduce((a, l) => a + l.opposingBets, 0);
+    return rvRow('bad', `Связан с ${strong.length} ${plural(strong.length, 'аккаунтом', 'аккаунтами', 'аккаунтами')} по устройству или кошельку`, opp ? `Есть встречные ставки на одни матчи (${opp}). Это признак мультиаккаунта: по правилам такие ставки аннулируются, депозиты возвращаются` : 'Встречных ставок нет. Разбирать как мультиаккаунт, только если есть ещё признаки', A.linksList(links));
+  };
+  A.wageringRow = (wg) => {
+    if (Number(wg.deposited.amount) === 0) return rvRow('unk', 'Депозитов нет', 'Деньги на балансе не из пополнений: проверь корректировки и бонусы');
+    const pct = Math.min(100, Math.round((Number(wg.wagered.amount) / Number(wg.deposited.amount)) * 100));
+    const bar = `<span class="rv-bar" role="img" aria-label="Проставлено ${pct}%"><i style="width:${pct}%"></i></span>`;
+    const pend = Number(wg.pending.amount) ? ` Ещё ${M(wg.pending)} стоит в ставках без результата.` : '';
+    return wg.done
+      ? rvRow('ok', 'Депозит проставлен x1', `Поставлено ${M(wg.wagered)} при депозитах ${M(wg.deposited)}.${pend}`, bar)
+      : rvRow('bad', `Депозит не проставлен: осталось ${M(wg.left)}`, `Поставлено ${M(wg.wagered)} из ${M(wg.deposited)}. Не конфисковать: предложить доиграть или вывести с удержанием, как написано в правилах.${pend}`, bar);
+  };
+  /** чек-лист карточки вывода; возвращает и список того, что не в порядке, для окна подтверждения */
+  A.reviewRows = (r) => {
+    const bad = [];
+    const rows = [];
+    rows.push(r.kyc.status === 'VERIFIED' ? rvRow('ok', 'Верификация пройдена', r.kyc.fullName ? `${esc(r.kyc.fullName)}${r.kyc.birthDate ? ', ' + esc(r.kyc.birthDate) : ''}${r.kyc.country ? ', ' + esc(r.kyc.country) : ''}` : '') : (bad.push('верификация не пройдена'), rvRow('bad', 'Верификация не пройдена', 'Без KYC вывод не одобряем')));
+    rows.push(A.wageringRow(r.wagering)); if (!r.wagering.done) bad.push('депозит не проставлен x1');
+    const a = r.address;
+    if (a.sameAsDeposit === true) rows.push(rvRow('ok', 'Вывод на тот же кошелёк, с которого был депозит', a.usedBefore ? 'На этот адрес уже выводили раньше' : ''));
+    else if (a.sameAsDeposit === false) { bad.push('адрес вывода не совпадает с кошельком депозита'); rows.push(rvRow('bad', 'Адрес вывода не совпадает с кошельком депозита', `Депозиты шли с ${a.depositFrom.map((x) => `<code class="hash">${esc(x)}</code>`).join(', ')}. Спроси игрока и подтверди, что адрес его${a.usedBefore ? '. На этот адрес уже выводили раньше' : ''}`)); }
+    else rows.push(rvRow('unk', 'Кошелёк депозита неизвестен', 'Провайдер не сообщил адрес отправителя: сравнить не с чем'));
+    rows.push(A.linksRow(r.links)); if (r.links.some((l) => l.strong)) bad.push('есть связанные аккаунты');
+    if (r.lateBets.length) { bad.push(`ставки после старта матча: ${r.lateBets.length}`); rows.push(rvRow('bad', `Ставки после фактического старта: ${r.lateBets.length}`, 'Аннулируй их по правилам, остальные ставки и вывод — как обычно', `<div class="rv-l"><div><a class="lnk" href="#bets?user=${esc(r.user.id)}">Открыть ставки игрока</a></div></div>`)); }
+    else rows.push(rvRow('ok', 'Поздних ставок нет', 'Все ставки приняты до старта матча'));
+    if (r.bigWins.length) { const w = r.bigWins[0]; rows.push(rvRow('inf', `Крупнейший выигрыш: +${M(w.profit)}`, `Ставка №${esc(w.betId.replace(/^b/, ''))}, кэф ${odds(w.odds)}. Сверь итог матча с официальным источником`)); }
+    if (r.winLimit && r.winLimit.enabled) rows.push(rvRow(Number(r.winLimit.used24h.amount) > Number(r.winLimit.limit.amount) ? 'bad' : 'inf', `Выигрыш за сутки: ${M(r.winLimit.used24h)} из ${M(r.winLimit.limit)}`, 'Лимит проверяется при приёме ставки'));
+    if (r.openWithdrawals && r.openWithdrawals.length) rows.push(rvRow('unk', `Ещё открытых заявок: ${r.openWithdrawals.length}`, 'Сумма за сутки считается вместе с ними'));
+    return { html: `<div class="rv">${rows.join('')}</div>`, bad };
+  };
+
   A.betRow = (b, opt = {}) => {
     const s = b.selections[0];
     const pay = b.payout ? M(b.payout) : b.status === 'PENDING' ? `<span class="mute">до ${M(b.potentialPayout)}</span>` : '—';
@@ -377,7 +445,16 @@
   A.betHead = (noUser) => `<thead><tr><th scope="col">Ставка</th>${noUser ? '' : '<th scope="col">Игрок</th>'}<th scope="col">Событие</th><th scope="col">Тип</th><th scope="col" class="r">Сумма</th><th scope="col" class="r">Кэф</th><th scope="col" class="r">Выплата</th><th scope="col">Статус</th><th scope="col"><span class="sr">Раскрыть</span></th></tr></thead>`;
   A.bindBetRows = (tbody, items, noUser) => {
     const open = new Set();
-    tbody.addEventListener('click', (e) => {
+    tbody.addEventListener('click', async (e) => {
+      const v = e.target.closest('[data-void]');
+      if (v) {
+        const bet = items().find((x) => x.id === v.dataset.void); if (!bet) return;
+        const r = await A.voidDialog(bet);
+        if (!r) return;
+        toast(r.changed ? 'Ставка аннулирована' : 'Уже было аннулировано', { text: r.changed ? `Статус: ${{ PENDING: 'ждёт остальные события', REFUNDED: 'возврат', WON: 'выигрыш', LOST: 'проигрыш' }[r.status] || r.status}` : '' });
+        A.route();
+        return;
+      }
       const b = e.target.closest('[data-x]'); if (!b) return;
       const id = b.closest('tr').dataset.id;
       open.has(id) ? open.delete(id) : open.add(id);
@@ -438,7 +515,7 @@
   /* ================= НАСТРОЙКИ ================= */
   const SF = [
     { id: 'margin', t: 'Маржа', p: 'Закладывается в коэффициенты от провайдера. Уже выставленные кэфы не меняются', f: [['margin.CS2', 'CS2', '%', 'pct'], ['margin.DOTA2', 'Dota 2', '%', 'pct'], ['margin.LOL', 'LoL', '%', 'pct']] },
-    { id: 'limits', t: 'Лимиты ставок', f: [['betLimits.minDEMO', 'Ставка DEMO от', 'DEMO', 'money'], ['betLimits.maxDEMO', 'Ставка DEMO до', 'DEMO', 'money'], ['betLimits.minUSDT', 'Ставка USDT от', 'USDT', 'money'], ['betLimits.maxUSDT', 'Ставка USDT до', 'USDT', 'money'], ['betLimits.maxPayoutUSDT', 'Выплата по ставке до', 'USDT', 'money'], ['betLimits.maxLegs', 'Событий в экспрессе', 'шт', 'int']] },
+    { id: 'limits', t: 'Лимиты ставок', f: [['betLimits.minDEMO', 'Ставка DEMO от', 'DEMO', 'money'], ['betLimits.maxDEMO', 'Ставка DEMO до', 'DEMO', 'money'], ['betLimits.minUSDT', 'Ставка USDT от', 'USDT', 'money'], ['betLimits.maxUSDT', 'Ставка USDT до', 'USDT', 'money'], ['betLimits.maxPayoutUSDT', 'Выплата по ставке до', 'USDT', 'money'], ['betLimits.maxLegs', 'Событий в экспрессе', 'шт', 'int'], ['betLimits.dailyWinUSDT', 'Выигрыш игрока за сутки до (0 — без лимита)', 'USDT', 'money']] },
     { id: 'bonus', t: 'Бонусы', f: [['bonuses.registrationDEMO', 'DEMO при регистрации', 'DEMO', 'money'], ['bonuses.firstDepositPercent', 'На первый депозит', '%', 'pct'], ['bonuses.firstDepositMaxUSDT', 'Бонус на депозит до', 'USDT', 'money']] },
     { id: 'wd', t: 'Вывод', p: 'Выводы выше порога, первые и от игроков с флагом риска идут в очередь «Платежи»', f: [['withdraw.manualAboveUSDT', 'Ручная проверка от', 'USDT', 'money'], ['withdraw.dailyLimitUSDT', 'Дневной лимит игрока', 'USDT', 'money'], ['withdraw.firstAlwaysManual', 'Первый вывод игрока проверять вручную', '', 'bool'], ['withdraw.riskAlwaysManual', 'Выводы игроков с флагом риска проверять вручную', '', 'bool']] },
   ];
@@ -537,7 +614,7 @@
   /* ================= ЖУРНАЛ ================= */
   const ACT = {
     'match.create': 'Добавил матч', 'match.hide': 'Видимость матча', 'match.top': 'Топ матча', 'match.stream': 'Трансляция', 'match.time': 'Время матча', 'match.live': 'Матч в лайв',
-    'match.settle': 'Рассчитал матч', 'match.resettle': 'Перерасчёт матча', 'match.cancel': 'Отменил матч', 'outcome.odds': 'Кэф вручную', 'outcome.reset': 'Кэф из API',
+    'match.actualStart': 'Ранний старт матча', 'bet.void': 'Аннулировал ставку', 'match.settle': 'Рассчитал матч', 'match.resettle': 'Перерасчёт матча', 'match.cancel': 'Отменил матч', 'outcome.odds': 'Кэф вручную', 'outcome.reset': 'Кэф из API',
     'tournament.create': 'Новый турнир', 'team.create': 'Новая команда', 'provider.toggle': 'Вкл/выкл провайдера', 'provider.run': 'Опрос провайдера', 'unmatched.link': 'Привязал матч статистики',
     'user.block': 'Блок игрока', 'user.riskFlag': 'Флаг риска', 'user.note': 'Заметка', 'user.adjust': 'Корректировка баланса',
     'kyc.approve': 'Одобрил KYC', 'kyc.reject': 'Отклонил KYC', 'kyc.resubmit': 'KYC заново', 'withdrawal.approve': 'Одобрил вывод', 'withdrawal.reject': 'Отклонил вывод',

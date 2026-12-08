@@ -105,6 +105,8 @@
         <div class="box"><b>Риск и доступ</b>
           <div class="box-row"><span id="sw-risk">Флаг риска<small>выводы только вручную</small></span><span class="sw"><button type="button" role="switch" aria-checked="${u.riskFlag}" aria-labelledby="sw-risk" data-risk></button></span></div>
           <div class="box-row"><span id="sw-blk">Блок<small>нет входа, ставок и выводов</small></span><span class="sw"><button type="button" role="switch" aria-checked="${u.blocked}" aria-labelledby="sw-blk" data-block></button></span></div></div>
+        ${u.links ? `<div class="box"><b>Связи и следы</b><div class="rv">${A.linksRow(u.links)}${A.wageringRow(u.wagering)}</div>
+          ${u.signals && u.signals.length ? `<dl class="kv">${u.signals.map((x) => `<dt>${x.kind === 'DEVICE' ? 'Устройство' : 'IP'}</dt><dd><span class="hash">${esc(x.value)}</span> · ${x.count} ${plural(x.count, 'раз', 'раза', 'раз')}</dd>`).join('')}</dl>` : '<p>Устройств и IP пока нет: запишутся при следующем входе или ставке.</p>'}</div>` : ''}
         <div class="box"><b>Заметка</b><p>Видят только админы.</p>${fld('note', 'Текст заметки', `<textarea class="ta" name="note" rows="4" placeholder="Например: просил вывод на чужой адрес">${esc(u.note || '')}</textarea>`)}<div><button class="b b--ink" type="button" data-note>Сохранить заметку</button></div></div>
       </aside></div>`;
       const tp = $('[data-tp]', box);
@@ -397,6 +399,7 @@
       /* ---------- очередь выводов ---------- */
       function queue() {
         let list = [], cur = q.id || null;
+        const reviews = new Map(); // id вывода → ответ /withdrawals/:id/review
         A.refresh = () => load(true);
         async function load(keep) {
           const t = A.tok(); if (!keep) loading(box, 'panel');
@@ -416,7 +419,7 @@
           const net = Number(p.playerNetUSDT || 0);
           box.innerHTML = `<div class="wq">
             <nav class="wq-list" aria-label="Очередь выводов">${list.map((x) => `<button type="button" data-w="${x.id}" aria-current="${x.id === cur}"><b>${esc(x.user.login)}</b><strong>${amt(x.amount.amount)}</strong><span>${esc(x.coin)} ${esc(x.network)} · ждёт ${waited(x.createdAt)}${x.flags.firstWithdrawal ? ' · ' + chip('первый', 'acc') : ''}${x.flags.riskFlag ? ' ' + chip('риск', 'acc') : ''}${x.user.isCurrent ? ' ' + chip('этот браузер') : ''}</span></button>`).join('')}</nav>
-            <div class="wd">
+            <div class="wd"><div class="wd-col">
               <section class="cp wd-main" aria-labelledby="wd-h">
                 <dl><dt id="wd-h">К отправке игроку ${esc(w.user.login)}</dt><dd class="wd-amt"><span class="big">${bigNum(w.receive.amount)}</span><span class="big-c">${esc(w.coin === 'USDT' ? 'USDT' : 'USDT')}</span></dd></dl>
                 ${flags.length ? `<div class="wd-flags">${flags.map(([t, ic]) => `<span class="flag">${I(ic)}${t}</span>`).join('')}</div>` : ''}
@@ -428,6 +431,7 @@
                 </dl>
                 <div class="wd-acts"><button class="b b--acc" type="button" data-ok>Одобрить и отправить</button><button class="b b--bad" type="button" data-no>Отклонить</button></div>
               </section>
+              <section class="box" aria-labelledby="rv-h" data-rv${reviews.has(w.id) ? '' : ' aria-busy="true"'}><b id="rv-h">Проверка перед выплатой</b><div data-rv-b>${reviews.has(w.id) ? A.reviewRows(reviews.get(w.id)).html : '<span class="sk" style="display:block;height:140px"></span><span class="sr">Загружаем проверку</span>'}</div></section></div>
               <aside class="box" aria-labelledby="ph-h"><b id="ph-h">История игрока</b>
                 <dl class="kv"><dt>Игрок</dt><dd><a class="lnk" href="#players/${esc(w.user.id)}">${esc(w.user.login)}</a></dd><dt>Верификация</dt><dd>${ST.kyc(p.kyc)}</dd><dt>С нами</dt><dd>${dateLong(p.createdAt)}</dd>
                   <dt>Депозиты</dt><dd>${amt(p.depositsUSDT || 0)} USDT</dd><dt>Выведено</dt><dd>${amt(p.withdrawalsUSDT || 0)} USDT, ${p.completedWithdrawals || 0} раз</dd>
@@ -438,13 +442,28 @@
           $('[data-copy]', box).addEventListener('click', () => A.copy(w.address, 'Адрес'));
           $('[data-ok]', box).addEventListener('click', () => decideW(w, 'approve'));
           $('[data-no]', box).addEventListener('click', () => decideW(w, 'reject'));
+          loadReview(w);
+        }
+        /* чек-лист ручной проверки: KYC, x1, кошелёк, связи, поздние ставки */
+        async function loadReview(w) {
+          if (!reviews.has(w.id)) {
+            try { reviews.set(w.id, await call('GET', `/api/admin/withdrawals/${w.id}/review`)); }
+            catch (e) { const sec = $('[data-rv]', box); if (cur === w.id && sec) { sec.removeAttribute('aria-busy'); $('[data-rv-b]', sec).innerHTML = `<p>Проверка не загрузилась: ${esc(e.message)}</p>`; } return; }
+          } else return; // уже нарисовано в draw()
+          const sec = $('[data-rv]', box);
+          if (cur !== w.id || !sec) return;
+          sec.removeAttribute('aria-busy');
+          $('[data-rv-b]', sec).innerHTML = A.reviewRows(reviews.get(w.id)).html;
         }
         async function decideW(w, kind) {
           const fl = w.flags || {};
           const res = await dialog(kind === 'approve' ? {
             title: `Отправить ${amt(w.receive.amount)} USDT?`,
             body: `<p>Игрок <b>${esc(w.user.login)}</b>, сеть <b>${esc(w.coin)} ${esc(w.network)}</b>. Адрес:</p><p class="hash" style="font-size:.875rem;overflow-wrap:anywhere;color:var(--ink)">${esc(w.address)}</p>
-              ${fl.firstWithdrawal || fl.riskFlag || fl.aboveThreshold ? `<div class="warn" role="note"><b>Проверь ещё раз:</b><span>${[fl.firstWithdrawal && 'это первый вывод игрока', fl.aboveThreshold && 'сумма выше порога', fl.riskFlag && 'у игрока флаг риска'].filter(Boolean).join(', ')}.</span></div>` : ''}
+              ${(() => {
+                const why = [fl.firstWithdrawal && 'это первый вывод игрока', fl.aboveThreshold && 'сумма выше порога', fl.riskFlag && 'у игрока флаг риска', ...(reviews.has(w.id) ? A.reviewRows(reviews.get(w.id)).bad : ['проверка ещё не загрузилась'])].filter(Boolean);
+                return why.length ? `<div class="warn" role="note"><b>Проверь ещё раз:</b><span>${why.join(', ')}.</span></div>` : '';
+              })()}
               <p>Выплата уходит через платёжного провайдера, вернуть её нельзя.</p>`,
             actions: [{ label: 'Отмена', value: null }, { label: `Отправить ${amt(w.receive.amount)} USDT`, kind: 'acc', onClick: async () => { try { return await call('POST', `/api/admin/withdrawals/${w.id}/decision`, { decision: 'approve' }); } catch (e) { fail(e, 'Вывод не отправлен'); return false; } } }],
           } : rejectW(w));

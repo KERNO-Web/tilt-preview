@@ -59,8 +59,19 @@
     },
   };
 
+  /** Случайный id этого браузера: сервер запоминает его при входе, ставке и платеже, чтобы админ видел связанные аккаунты.
+   *  Ничего о человеке не содержит. Очистил хранилище — получит новый. */
+  function deviceId() {
+    try {
+      let id = localStorage.getItem('tilt:device');
+      if (!id || !/^[A-Za-z0-9_-]{16,64}$/.test(id)) { id = 'd' + api.uuid().replace(/[^A-Za-z0-9]/g, ''); localStorage.setItem('tilt:device', id); }
+      return id;
+    } catch { return null; }
+  }
+
   async function live(method, path, body) {
     const init = { method, credentials: 'include', headers: {} };
+    const dev = deviceId(); if (dev) init.headers['X-Device-Id'] = dev;
     if (body instanceof FormData) init.body = body;
     else if (body !== undefined) { init.body = JSON.stringify(body); init.headers['Content-Type'] = 'application/json'; }
     try {
