@@ -501,15 +501,12 @@
       const k = K[f.layer], S = scaleOf(D[f.layer]), r = S / (u * cam.z), sp = f.spec;
       const wWorld = sp.h / k * f.pl.w / f.pl.h;
       let fcx = sp.cx;
-      if (!narrow && opts.zone && CARD >= 0 && sp.over != null) {
-        // левый край фигуры заходит на карточку на over px (в px высоты 760), правее — сколько влезет
-        const Sd = u * (opts.gameZ || 1);
-        fcx = (CARD - sp.over * u - OX) / Sd + wWorld / 2;
-        // на широком экране сдвигаем к центру свободной зоны, но заход на карточку не меньше 50 px
-        if (sp.mid != null) {
-          const keep = (CARD - 50 * u - OX) / Sd + wWorld / 2;
-          fcx = Math.min(Math.max(fcx, sp.mid), keep);
-        }
+      if (!narrow && opts.zone && CARD >= 0) {
+        if (ov && sp.over != null) {
+          // режим с верхним слоем: левый край фигуры заходит на карточку на over px (в px высоты 760)
+          const Sd = u * (opts.gameZ || 1);
+          fcx = (CARD - sp.over * u - OX) / Sd + wWorld / 2;
+        } else if (sp.mid != null) fcx = sp.mid;   // центр масс фигуры в центре свободной зоны
       }
       const X0 = wx(f.zone, k, fcx) - wWorld / 2, Y0 = wy(k, sp.top);
       const a = S * (sp.h / k) / f.pl.h;
