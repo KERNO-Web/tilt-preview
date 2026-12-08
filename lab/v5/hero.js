@@ -505,8 +505,11 @@
         // левый край фигуры заходит на карточку на over px (в px высоты 760), правее — сколько влезет
         const Sd = u * (opts.gameZ || 1);
         fcx = (CARD - sp.over * u - OX) / Sd + wWorld / 2;
-        // на широком экране места много: ставим центр масс фигуры в центр свободной зоны
-        if (sp.mid != null) fcx = Math.max(fcx, sp.mid);
+        // на широком экране сдвигаем к центру свободной зоны, но заход на карточку не меньше 50 px
+        if (sp.mid != null) {
+          const keep = (CARD - 50 * u - OX) / Sd + wWorld / 2;
+          fcx = Math.min(Math.max(fcx, sp.mid), keep);
+        }
       }
       const X0 = wx(f.zone, k, fcx) - wWorld / 2, Y0 = wy(k, sp.top);
       const a = S * (sp.h / k) / f.pl.h;
