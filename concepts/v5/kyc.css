@@ -12,6 +12,15 @@
 .kyc-title{ display:grid; justify-items:start; gap:var(--s4); max-width:860px; }
 .kyc-h{ font:var(--w-x) clamp(1.75rem, 3.4vw, 3.25rem)/1.05 var(--f-display); text-transform:uppercase; letter-spacing:-.02em; text-wrap:balance; }
 .kyc-lead{ color:var(--on-night-2); max-width:60ch; }
+/* персонаж SAS справа от заголовка: стоит на шагах, держит пропуск (только компьютер) */
+.kyc-fig{ display:none; }
+@media (min-width:900px){
+  .kyc-band-in{ grid-template-columns:minmax(0,1fr) auto; }
+  .kyc-title{ grid-column:1; grid-row:1; }
+  .kyc-steps{ grid-column:1 / -1; }
+  .kyc-fig{ display:block; grid-column:2; grid-row:1; align-self:end; width:auto; height:clamp(250px, 23vw, 340px);
+    margin:calc(-1 * var(--s7) + 10px) clamp(0px, 3vw, 48px) calc(-1 * var(--s6)) 0; pointer-events:none; user-select:none; }
+}
 
 .kyc-steps{ display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:var(--s2); list-style:none; }
 .ks > button, .ks-in{ display:flex; align-items:center; gap:var(--s3); width:100%; height:64px; padding:0 22px 0 18px; clip-path:var(--slash); background:var(--night-2); color:var(--on-night-3); text-align:left; }

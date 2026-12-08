@@ -206,7 +206,16 @@ button.balance:focus-visible{ outline:none; box-shadow:inset 0 0 0 2px var(--acc
 .wl-tx small{ font-size:12px; }
 
 /* зачислено / отправлено: штамп и сумма, которая падает на счёт */
-.wl-done{ display:grid; gap:var(--s4); }
+.wl-done{ position:relative; display:grid; gap:var(--s4); }
+/* Твистед Фейт справа: показывает карту — деньги пришли (компьютер и планшет) */
+.wl-done-fig{ display:none; }
+@media (min-width:700px){
+  .wl-done{ padding-right:clamp(170px, 26%, 230px); min-height:250px; }
+  .wl-done-top{ justify-content:flex-start; }
+  .wl-done-fig{ display:block; position:absolute; right:-6px; bottom:-6px; height:290px; width:auto; pointer-events:none; user-select:none; }
+  .wl-done.is-fresh .wl-done-fig{ animation:wl-fig 520ms cubic-bezier(.2,.9,.3,1) 120ms both; }
+}
+@keyframes wl-fig{ from{ transform:translateX(40px); opacity:0; } to{ transform:none; opacity:1; } }
 .wl-done-top{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--s4); }
 .wl-done-sum{ display:flex; flex-wrap:wrap; align-items:baseline; gap:6px var(--s3); min-width:0; }
 .wl-done-l{ flex-basis:100%; font-size:var(--t-xs); font-weight:var(--w-b); color:var(--on-night-2); outline:none; }
@@ -416,7 +425,7 @@ button.balance:focus-visible{ outline:none; box-shadow:inset 0 0 0 2px var(--acc
 
 /* движение: печать делений, падение суммы, штамп — только как пояснение; при «меньше движения» всё сразу на месте */
 @media (prefers-reduced-motion:reduce){
-  .wl-ticks i.is-new, .wl-done.is-fresh .wl-done-n, .wl-done.is-fresh .wl-stamp--big, .wl-track li.is-now::before,
+  .wl-ticks i.is-new, .wl-done.is-fresh .wl-done-n, .wl-done.is-fresh .wl-stamp--big, .wl-done.is-fresh .wl-done-fig, .wl-track li.is-now::before,
   .ws-skel, .wl-skel i, .wl-copy.is-done .ic{ animation:none; }
   .balance .ic--chev, .wl-tile, .wl-go, .wl-copy{ transition:none; }
 }
