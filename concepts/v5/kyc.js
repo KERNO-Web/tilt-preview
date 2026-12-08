@@ -27,7 +27,7 @@
     SELFIE: { def: 'Селфи с документом' },
   };
   const kindName = (k, t) => KIND[k][t] || KIND[k].def;
-  const STEPS = ['Документ', 'Фото документа', 'Селфи', 'Данные', 'Отправка'];
+  const STEPS = ['Документ', 'Данные', 'Фото документа', 'Селфи', 'Отправка'];
   const COUNTRIES = ['Россия', 'Беларусь', 'Казахстан', 'Узбекистан', 'Кыргызстан', 'Таджикистан', 'Армения', 'Азербайджан', 'Грузия', 'Молдова', 'Другая страна'];
   const main = $('[data-main]'), proof = $('[data-proof]'), stepsEl = $('[data-steps]'), body = $('[data-body]');
   const p2 = (n) => String(n).padStart(2, '0');
@@ -36,7 +36,7 @@
   const mb = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' МБ' : Math.max(1, Math.round(n / 1024)) + ' КБ');
 
   let K = null;                                            // Kyc с сервера (mock)
-  const ui = { step: 1, side: 'ID_FRONT', docType: null, form: { fullName: '', birth: '', country: '' }, errs: {}, uploading: null, fresh: null };
+  const ui = { step: 1, side: 'ID_FRONT', docType: null, form: { fullName: '', birth: '', country: '', contact: '' }, errs: {}, uploading: null, fresh: null };
   try { Object.assign(ui.form, JSON.parse(sessionStorage.getItem(FORM)) || {}); } catch (e) { /* нет памяти */ }
   const saveForm = () => { try { sessionStorage.setItem(FORM, JSON.stringify(ui.form)); } catch (e) { /* нет памяти */ } };
 
@@ -179,9 +179,9 @@
   const done = (n) => {
     const t = docType();
     if (n === 1) return !!t;
-    if (n === 2) return !!t && DOCS[t].sides.every((s) => docOf(s));
-    if (n === 3) return !!docOf('SELFIE');
-    if (n === 4) return validForm(true);
+    if (n === 2) return validForm(true);
+    if (n === 3) return !!t && DOCS[t].sides.every((s) => docOf(s));
+    if (n === 4) return !!docOf('SELFIE');
     return false;
   };
   const reach = (n) => { for (let i = 1; i < n; i++) if (!done(i)) return false; return true; };
@@ -203,7 +203,7 @@
     const kinds = needKinds(t);
     const retake = opts.retake || [];
     const f = ui.form;
-    const rows = [['Документ', t ? DOCS[t].name : ''], ['ФИО', (K && K.fullName) || f.fullName], ['Дата рождения', K && K.birthDate ? dmy(K.birthDate) : f.birth], ['Страна', (K && K.country) || f.country]].filter(([, v]) => v);
+    const rows = [['Документ', t ? DOCS[t].name : ''], ['ФИО', (K && K.fullName) || f.fullName], ['Дата рождения', K && K.birthDate ? dmy(K.birthDate) : f.birth], ['Страна', (K && K.country) || f.country], ['Связь', (K && K.contact) || f.contact]].filter(([, v]) => v);
     proof.innerHTML = `<h2 class="proof-h">Твоя заявка</h2>
       <div class="proof-grid">${kinds.map((k) => print(k, docOf(k), { retake: retake.includes(k) })).join('')}</div>
       ${rows.length ? `<dl class="proof-dl">${rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>` : ''}
@@ -227,22 +227,22 @@
         </fieldset>
         <p class="stp-err" data-err hidden role="alert"></p>
         ${nav(false)}`;
-    } else if (ui.step === 2 || ui.step === 3) {
-      const kind = ui.step === 3 ? 'SELFIE' : ui.side, t = docType();
+    } else if (ui.step === 3 || ui.step === 4) {
+      const kind = ui.step === 4 ? 'SELFIE' : ui.side, t = docType();
       const n = DOCS[t].sides.length, idx = DOCS[t].sides.indexOf(kind);
-      const title = ui.step === 3 ? 'Селфи с документом' : kindName(kind, t);
-      const sub = ui.step === 3 ? 'Держи документ рядом с лицом, фото на документе должно быть видно.'
+      const title = ui.step === 4 ? 'Селфи с документом' : kindName(kind, t);
+      const sub = ui.step === 4 ? 'Держи документ рядом с лицом, фото на документе должно быть видно.'
         : t === 'PASSPORT' ? 'Разверни паспорт на странице с фото. В кадре обе страницы целиком.'
         : kind === 'ID_FRONT' ? `Сторона с фото. ${n > 1 ? 'Потом снимем оборот.' : ''}` : 'Сторона без фото, с кодом или таблицей.';
       html = `${head(ui.step, title, sub)}
-        ${ui.step === 2 && n > 1 ? `<p class="side-k">${DOCS[t].name}: сторона ${idx + 1} из ${n}</p>` : ''}
+        ${ui.step === 3 && n > 1 ? `<p class="side-k">${DOCS[t].name}: сторона ${idx + 1} из ${n}</p>` : ''}
         ${banner()}
         <div class="drop" data-drop data-kind="${kind}"></div>
-        ${tips(ui.step === 3 ? ['sOk', 'sCover', 'sDark'] : ['ok', 'crop', 'glare', 'blur'])}
+        ${tips(ui.step === 4 ? ['sOk', 'sCover', 'sDark'] : ['ok', 'crop', 'glare', 'blur'])}
         ${nav(true)}`;
-    } else if (ui.step === 4) {
+    } else if (ui.step === 2) {
       const f = ui.form, e = ui.errs;
-      html = `${head(4, 'Данные как в документе', 'Проверяющий сверит их с фото. Ошибка в букве — повод вернуть заявку.')}
+      html = `${head(2, 'Данные как в документе', 'Проверяющий сверит их с фото документа. Ошибка в букве — повод вернуть заявку.')}
         <form class="kform" data-kform novalidate>
           <div class="kfld${e.fullName ? ' is-err' : ''}"><label for="k-name">Фамилия, имя и отчество</label>
             <input id="k-name" name="fullName" autocomplete="name" value="${esc(f.fullName)}" aria-describedby="k-name-h"${e.fullName ? ' aria-invalid="true"' : ''}>
@@ -255,6 +255,9 @@
               <span class="ksel"><select id="k-country" name="country" autocomplete="country-name" aria-describedby="k-country-h"${e.country ? ' aria-invalid="true"' : ''}><option value="">Выбери</option>${COUNTRIES.map((c) => `<option${c === f.country ? ' selected' : ''}>${c}</option>`).join('')}</select>${I('chevron-right')}</span>
               <p class="kfld-h${e.country ? ' err' : ''}" id="k-country-h">${esc(e.country || HINT.country)}</p></div>
           </div>
+          <div class="kfld${e.contact ? ' is-err' : ''}"><label for="k-contact">Telegram или телефон для связи</label>
+            <input id="k-contact" name="contact" autocomplete="tel" value="${esc(f.contact)}" aria-describedby="k-contact-h"${e.contact ? ' aria-invalid="true"' : ''}>
+            <p class="kfld-h${e.contact ? ' err' : ''}" id="k-contact-h">${esc(e.contact || HINT.contact)}</p></div>
           ${nav(true)}
         </form>`;
     } else {
@@ -265,9 +268,10 @@
           <div class="review-prints">${kinds.map((k) => print(k, docOf(k), { action: `<button type="button" class="klink" data-redo="${k}">Переснять</button>` })).join('')}</div>
           <dl class="review-dl">
             <div><dt>Документ</dt><dd>${DOCS[t].name}</dd><dd><button type="button" class="klink" data-go="1">Изменить</button></dd></div>
-            <div><dt>ФИО</dt><dd>${esc(f.fullName)}</dd><dd><button type="button" class="klink" data-go="4">Изменить</button></dd></div>
-            <div><dt>Дата рождения</dt><dd>${esc(f.birth)}</dd><dd><button type="button" class="klink" data-go="4">Изменить</button></dd></div>
-            <div><dt>Страна</dt><dd>${esc(f.country)}</dd><dd><button type="button" class="klink" data-go="4">Изменить</button></dd></div>
+            <div><dt>ФИО</dt><dd>${esc(f.fullName)}</dd><dd><button type="button" class="klink" data-go="2">Изменить</button></dd></div>
+            <div><dt>Дата рождения</dt><dd>${esc(f.birth)}</dd><dd><button type="button" class="klink" data-go="2">Изменить</button></dd></div>
+            <div><dt>Страна</dt><dd>${esc(f.country)}</dd><dd><button type="button" class="klink" data-go="2">Изменить</button></dd></div>
+            <div><dt>Связь</dt><dd>${esc(f.contact)}</dd><dd><button type="button" class="klink" data-go="2">Изменить</button></dd></div>
           </dl>
           <p class="review-legal">Отправляя заявку, ты соглашаешься на обработку персональных данных для проверки. Файлы видит только проверяющий.</p>
           <p class="stp-err" data-err hidden role="alert"></p>
@@ -275,7 +279,7 @@
         </form>`;
     }
     main.innerHTML = `<div class="stp" data-stp>${html}</div>`;
-    if (ui.step === 2 || ui.step === 3) { const z = $('[data-drop]', main); paintDrop(z, z.dataset.kind); }
+    if (ui.step === 3 || ui.step === 4) { const z = $('[data-drop]', main); paintDrop(z, z.dataset.kind); }
     renderSteps(); renderProof();
     ui.fresh = null;
     if (focus) {
@@ -334,6 +338,9 @@
     else if (d > new Date() || d.getFullYear() < 1900) e.birth = 'Проверь год рождения';
     else if (ageOf(d) < 18) e.birth = 'Верификация доступна с 18 лет';
     if (!f.country) e.country = 'Выбери страну';
+    const c = (f.contact || '').trim();
+    if (!c) e.contact = 'Оставь Telegram или телефон';
+    else if (!/^@?[A-Za-z0-9_]{5,32}$/.test(c) && !/^\+?[\d\s()-]{10,18}$/.test(c)) e.contact = 'Ник в Telegram вида @nick или номер телефона с кодом страны';
     if (!quiet) ui.errs = e;
     return !Object.keys(e).length;
   }
@@ -343,7 +350,7 @@
   function go(n, side) {
     if (n > 1 && !reach(n)) { for (let i = 1; i < n; i++) if (!done(i)) { n = i; break; } }
     ui.step = n;
-    if (n === 2) ui.side = side || DOCS[docType()].sides.find((s) => !docOf(s)) || DOCS[docType()].sides[0];
+    if (n === 3) ui.side = side || DOCS[docType()].sides.find((s) => !docOf(s)) || DOCS[docType()].sides[0];
     renderStep(true);
   }
   function next() {
@@ -353,27 +360,27 @@
       return go(2);
     }
     if (ui.step === 2) {
-      if (!docOf(ui.side)) return showDropErr($('[data-drop]', main), 'Сначала загрузи фото');
-      const sides = DOCS[docType()].sides, i = sides.indexOf(ui.side);
-      if (i < sides.length - 1) return go(2, sides[i + 1]);
-      return go(3);
-    }
-    if (ui.step === 3) { if (!docOf('SELFIE')) return showDropErr($('[data-drop]', main), 'Сначала загрузи селфи с документом'); return go(4); }
-    if (ui.step === 4) {
       readForm();
       if (!validForm()) { renderStep(); const bad = $('[aria-invalid="true"]', main); bad && bad.focus(); return; }
-      ui.errs = {}; return go(5);
+      ui.errs = {}; return go(3);
     }
+    if (ui.step === 3) {
+      if (!docOf(ui.side)) return showDropErr($('[data-drop]', main), 'Сначала загрузи фото');
+      const sides = DOCS[docType()].sides, i = sides.indexOf(ui.side);
+      if (i < sides.length - 1) return go(3, sides[i + 1]);
+      return go(4);
+    }
+    if (ui.step === 4) { if (!docOf('SELFIE')) return showDropErr($('[data-drop]', main), 'Сначала загрузи селфи с документом'); return go(5); }
   }
   function back() {
-    if (ui.step === 2) { const sides = DOCS[docType()].sides, i = sides.indexOf(ui.side); if (i > 0) return go(2, sides[i - 1]); return go(1); }
-    if (ui.step === 3) return go(2, DOCS[docType()].sides[DOCS[docType()].sides.length - 1]);
-    if (ui.step === 4) { readForm(); return go(3); }
+    if (ui.step === 2) { readForm(); return go(1); }
+    if (ui.step === 3) { const sides = DOCS[docType()].sides, i = sides.indexOf(ui.side); if (i > 0) return go(3, sides[i - 1]); return go(2); }
+    if (ui.step === 4) return go(3, DOCS[docType()].sides[DOCS[docType()].sides.length - 1]);
     if (ui.step === 5) return go(4);
   }
   function readForm() {
     const fm = $('[data-kform]', main); if (!fm) return;
-    ui.form.fullName = fm.elements.fullName.value; ui.form.birth = fm.elements.birth.value; ui.form.country = fm.elements.country.value; saveForm();
+    ui.form.fullName = fm.elements.fullName.value; ui.form.birth = fm.elements.birth.value; ui.form.country = fm.elements.country.value; ui.form.contact = fm.elements.contact.value; saveForm();
   }
   async function submit() {
     const btn = $('[data-next]', main), err = $('[data-err]', main);
@@ -381,7 +388,7 @@
     err.hidden = true;
     btn.setAttribute('aria-busy', 'true'); btn.disabled = true;
     btn.innerHTML = '<span>Отправляем</span><span class="busy" aria-hidden="true"><i></i><i></i><i></i></span>';
-    const r = await API.post('/api/kyc/submit', { fullName: ui.form.fullName.trim().replace(/\s+/g, ' '), birthDate: isoBirth(ui.form.birth), country: ui.form.country });
+    const r = await API.post('/api/kyc/submit', { fullName: ui.form.fullName.trim().replace(/\s+/g, ' '), birthDate: isoBirth(ui.form.birth), country: ui.form.country, contact: ui.form.contact.trim() });
     if (!r.ok) {
       btn.removeAttribute('aria-busy'); btn.disabled = false; btn.innerHTML = `<span>Отправить на проверку</span>${I('chevron-right')}`;
       err.textContent = r.error.message; err.hidden = false; return;
@@ -465,12 +472,12 @@
   async function again() {
     const btn = $('[data-again]', main); btn.disabled = true; btn.setAttribute('aria-busy', 'true');
     const kinds = retakeKinds(), data = dataIssue();
-    if (K.fullName) Object.assign(ui.form, { fullName: K.fullName, birth: dmy(K.birthDate + 'T00:00:00'), country: K.country || '' }), saveForm();
+    if (K.fullName) Object.assign(ui.form, { fullName: K.fullName, birth: dmy(K.birthDate + 'T00:00:00'), country: K.country || '', contact: K.contact || '' }), saveForm();
     for (const k of kinds) { const d = docOf(k); if (d) { const r = await API.del('/api/kyc/documents/' + encodeURIComponent(d.id)); if (r.ok) K = r.data; } }
     if (!kinds.length) { const r = await API.get('/api/kyc'); if (r.ok) K = r.data; if (K.status !== 'DRAFT') { K.prevReason = K.reason; K.status = 'DRAFT'; } }
     ui.docType = K.docType;
     const first = kinds[0];
-    if (first === 'SELFIE') go(3); else if (first) go(2, first); else go(data ? 4 : 1);
+    if (first === 'SELFIE') go(4); else if (first) go(3, first); else go(data ? 2 : 1);
   }
 
   /* ---------- события ---------- */
@@ -478,14 +485,14 @@
     const t = e.target;
     if (t.closest('[data-next]') && ui.step !== 5) return next();
     if (t.closest('[data-back]')) return back();
-    const g = t.closest('[data-go]'); if (g) { if (ui.step === 4) readForm(); return go(+g.dataset.go); }
-    const redo = t.closest('[data-redo]'); if (redo) { const k = redo.dataset.redo; return k === 'SELFIE' ? go(3) : go(2, k); }
+    const g = t.closest('[data-go]'); if (g) { if (ui.step === 2) readForm(); return go(+g.dataset.go); }
+    const redo = t.closest('[data-redo]'); if (redo) { const k = redo.dataset.redo; return k === 'SELFIE' ? go(4) : go(3, k); }
     if (t.closest('[data-again]')) return again();
     const zone = t.closest('[data-drop]');
     if (zone && t.closest('[data-pick]')) return $('[data-in-pick]', zone).click();
     if (zone && t.closest('[data-cam]')) return $('[data-in-cam]', zone).click();
   });
-  stepsEl.addEventListener('click', (e) => { const g = e.target.closest('[data-go]'); if (g) { if (ui.step === 4) readForm(); go(+g.dataset.go); } });
+  stepsEl.addEventListener('click', (e) => { const g = e.target.closest('[data-go]'); if (g) { if (ui.step === 2) readForm(); go(+g.dataset.go); } });
   main.addEventListener('change', (e) => {
     const t = e.target;
     if (t.name === 'doc') {
@@ -510,7 +517,7 @@
     }
     if (t.closest('[data-kform]')) { readForm(); if (t.getAttribute('aria-invalid')) clearErr(t); }
   });
-  const HINT = { fullName: 'Например: Кузнецов Олег Андреевич. Отчества нет — пропусти', birth: 'Верификация с 18 лет', country: 'Кто выдал документ' };
+  const HINT = { fullName: 'Например: Кузнецов Олег Андреевич. Отчества нет — пропусти', birth: 'Верификация с 18 лет', country: 'Кто выдал документ', contact: 'Напишем сюда, если с заявкой что-то не так' };
   /* поле исправили — ошибка уходит сразу, подсказка возвращается */
   function clearErr(t) {
     delete ui.errs[t.name];
@@ -558,10 +565,10 @@
     if (['PENDING', 'VERIFIED', 'REJECTED', 'RESUBMIT'].includes(K.status)) { renderStatus(false); return; }
     let saved = null; try { saved = sessionStorage.getItem('tilt:kyc-doc'); } catch (e) { /* нет памяти */ }
     ui.docType = K.docType || (DOCS[saved] ? saved : null);
-    if (K.fullName && !ui.form.fullName) Object.assign(ui.form, { fullName: K.fullName, birth: dmy(K.birthDate + 'T00:00:00'), country: K.country || '' });
+    if (K.fullName && !ui.form.fullName) Object.assign(ui.form, { fullName: K.fullName, birth: dmy(K.birthDate + 'T00:00:00'), country: K.country || '', contact: K.contact || '' });
     let n = 1; while (n < 5 && done(n)) n++;
-    ui.step = Math.min(n, 4);
-    if (ui.step === 2) ui.side = DOCS[docType()].sides.find((s) => !docOf(s)) || 'ID_FRONT';
+    ui.step = Math.min(n, 5);
+    if (ui.step === 3) ui.side = DOCS[docType()].sides.find((s) => !docOf(s)) || 'ID_FRONT';
     renderStep(false);
   }
 
@@ -576,7 +583,7 @@
     el.addEventListener('click', (e) => {
       const b = e.target.closest('[data-d]'); if (!b) return;
       const d = b.dataset.d, k = API.store.get(KEY, null) || { status: 'NONE', level: 0, documents: [] };
-      if (d === 'RESET') { localStorage.removeItem(KEY); try { sessionStorage.removeItem(FORM); sessionStorage.removeItem('tilt:kyc-doc'); } catch (er) { /* нет памяти */ } ui.docType = null; ui.form = { fullName: '', birth: '', country: '' }; K = null; boot(); return; }
+      if (d === 'RESET') { localStorage.removeItem(KEY); try { sessionStorage.removeItem(FORM); sessionStorage.removeItem('tilt:kyc-doc'); } catch (er) { /* нет памяти */ } ui.docType = null; ui.form = { fullName: '', birth: '', country: '', contact: '' }; K = null; boot(); return; }
       const next = { ...k, status: d, reviewedAt: d === 'PENDING' ? undefined : new Date().toISOString(), level: d === 'VERIFIED' ? 2 : 0 };
       if (d === 'PENDING') next.submittedAt = next.submittedAt || new Date().toISOString();
       if (d === 'REJECTED' || d === 'RESUBMIT') next.reason = $('#kdbg-r', el).value.trim() || 'Фото документа нечёткое, не читается номер'; else delete next.reason;

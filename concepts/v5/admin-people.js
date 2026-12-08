@@ -78,7 +78,7 @@
         const k = u.kyc;
         if (k.status === 'NONE') return empty({ sm: true, title: 'Документы не отправлял', text: 'Без верификации игрок может ставить DEMO и пополнять, но не выводить.' });
         return `<div class="box" style="max-width:860px"><div class="box-row"><span>${DOCT[k.docType] || 'Документ'}<small>отправлена ${when(k.submittedAt)}${k.reviewedAt ? `, проверена ${when(k.reviewedAt)}` : ''}</small></span>${ST.kyc(k.status)}</div>
-          <dl class="kv"><dt>ФИО</dt><dd>${esc(k.fullName || '—')}</dd><dt>Дата рождения</dt><dd>${k.birthDate ? dateLong(k.birthDate) : '—'}</dd><dt>Страна</dt><dd>${esc(k.country || '—')}</dd>${k.reason ? `<dt>Причина</dt><dd>${esc(k.reason)}</dd>` : ''}</dl>
+          <dl class="kv"><dt>ФИО</dt><dd>${esc(k.fullName || '—')}</dd><dt>Дата рождения</dt><dd>${k.birthDate ? dateLong(k.birthDate) : '—'}</dd><dt>Страна</dt><dd>${esc(k.country || '—')}</dd>${k.contact ? `<dt>Связь</dt><dd>${esc(k.contact)}</dd>` : ''}${k.reason ? `<dt>Причина</dt><dd>${esc(k.reason)}</dd>` : ''}</dl>
           <div class="thumbs">${k.documents.map((d) => `<img src="${esc(d.previewUrl)}" alt="${esc(DOC[d.kind] || d.kind)}">`).join('')}</div>
           ${k.status === 'PENDING' ? `<div><a class="b b--ink" href="#kyc/${esc(u.id)}">${I('shield-check')}Открыть заявку на проверку</a></div>` : `<div><a class="lnk" href="#kyc/${esc(u.id)}?status=${k.status}">Документы крупно</a></div>`}</div>`;
       }
@@ -262,7 +262,7 @@
             <div class="box"><b>Заявка</b><dl class="kv">
               <dt>ФИО</dt><dd><b>${esc(app.fullName || '—')}</b></dd>
               <dt>Дата рождения</dt><dd>${app.birthDate ? dateLong(app.birthDate) : '—'}${app.age != null ? `, ${app.age} ${plural(app.age, 'год', 'года', 'лет')}` : ''}${young ? ' ' + chip('младше 18', 'bad') : ''}</dd>
-              <dt>Страна</dt><dd>${esc(app.country || '—')}</dd><dt>Документ</dt><dd>${DOCT[app.docType] || '—'}</dd>
+              <dt>Страна</dt><dd>${esc(app.country || '—')}</dd>${app.contact ? `<dt>Связь</dt><dd>${esc(app.contact)}</dd>` : ''}<dt>Документ</dt><dd>${DOCT[app.docType] || '—'}</dd>
               <dt>Отправлена</dt><dd>${when(app.submittedAt)}</dd>${app.reviewedAt ? `<dt>Проверена</dt><dd>${when(app.reviewedAt)}</dd>` : ''}${app.reason ? `<dt>Причина</dt><dd>${esc(app.reason)}</dd>` : ''}</dl></div>
             <div class="box"><b>Игрок</b><dl class="kv"><dt>Логин</dt><dd><a class="lnk" href="#players/${esc(app.user.id)}">${esc(app.user.login)}</a>${app.user.isCurrent ? ' ' + chip('этот браузер', 'ink') : ''}</dd><dt>С нами</dt><dd>${dateLong(app.user.createdAt)}</dd><dt>Ставок</dt><dd>${app.user.betsCount}</dd><dt>Депозиты</dt><dd>${amt(app.user.depositsUSDT)} USDT</dd>${app.user.riskFlag ? `<dt>Отметка</dt><dd>${chip(I('flag') + 'флаг риска', 'acc')}</dd>` : ''}</dl></div>
             ${pend ? `<div class="box"><b>Проверка</b><div class="chk-l">${CHECKS.map((c, i) => `<label class="ck"><input type="checkbox" data-ck="${i}"${checks.has(i) ? ' checked' : ''}><i></i><span>${c}</span></label>`).join('')}</div></div>

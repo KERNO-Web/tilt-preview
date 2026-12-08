@@ -416,7 +416,7 @@
     const k = kyc || { status: 'NONE', level: 0, documents: [] };
     return {
       id: 'me', isCurrent: true, login: (u && u.login) || 'player', email: (u && (u.mail || u.email)) || '—', createdAt: S.me.createdAt, lastSeenAt: iso(Date.now()),
-      country: k.country || '', fullName: k.fullName || '', birthDate: k.birthDate || '', riskFlag: S.me.riskFlag, blocked: S.me.blocked, note: S.me.note,
+      country: k.country || '', fullName: k.fullName || '', birthDate: k.birthDate || '', contact: k.contact || '', riskFlag: S.me.riskFlag, blocked: S.me.blocked, note: S.me.note,
       kyc: { status: k.status || 'NONE', level: k.level || 0, docType: k.docType, submittedAt: k.submittedAt, reviewedAt: k.reviewedAt, reason: k.reason },
       balances: { DEMO: String(Math.round(Number(api.store.get(LS.demo, 10000)) * 100)), USDT: String(Number(api.store.get(LS.usdt, '0')) || 0) },
     };
@@ -808,7 +808,7 @@
     const u = findUser(params.id);
     return {
       ...userOut(u), note: u.note, fullName: u.fullName, birthDate: u.birthDate, stats: userStats(u),
-      kyc: { ...u.kyc, fullName: u.fullName, birthDate: u.birthDate, country: u.country, documents: u.kyc.status === 'NONE' ? [] : kycDocs(u) },
+      kyc: { ...u.kyc, fullName: u.fullName, birthDate: u.birthDate, country: u.country, contact: u.contact || '', documents: u.kyc.status === 'NONE' ? [] : kycDocs(u) },
       bets: S.bets.filter((b) => b.userId === u.id).slice(0, 60).map(betOut),
       payments: allPays().filter((p) => p.userId === u.id),
       adjustments: S.adjustments.filter((a) => a.userId === u.id),
@@ -855,7 +855,7 @@
     const u = findUser(params.userId);
     if (u.kyc.status === 'NONE') api.fail('NOT_FOUND', 'Игрок ещё не отправлял документы');
     const s = userStats(u);
-    return { userId: u.id, ...u.kyc, fullName: u.fullName, birthDate: u.birthDate, age: age(u.birthDate), country: u.country, documents: kycDocs(u),
+    return { userId: u.id, ...u.kyc, fullName: u.fullName, birthDate: u.birthDate, age: age(u.birthDate), country: u.country, contact: u.contact || '', documents: kycDocs(u),
       user: { id: u.id, login: u.login, email: u.email, createdAt: u.createdAt, isCurrent: !!u.isCurrent, riskFlag: u.riskFlag, blocked: u.blocked, betsCount: s.betsCount, depositsUSDT: s.depositsUSDT } };
   });
   reg('POST', '/kyc/:userId/decision', ({ params, body }) => {

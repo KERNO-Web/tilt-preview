@@ -291,7 +291,7 @@
     el.dataset.cat = depCat(d) + ':' + (d ? d.id : '');
     const facts = (exp) => `<dl class="wl-facts">
         <div><dt>Минимум</dt><dd>${fmt(n.minDeposit.amount)}${D.coin !== 'USDT' ? `<small>${inCoin(D.coin, Number(n.minDeposit.amount))}</small>` : ''}</dd></div>
-        <div><dt>Подтверждений</dt><dd>${n.confirmations}</dd></div>
+        <div><dt>Проверка сети</dt><dd>${n.confirmations} блоков</dd></div>
         ${exp ? `<div><dt>Адрес действует</dt><dd class="num" data-exp="${esc(exp)}">${clock(exp)}</dd></div>` : ''}
       </dl>`;
     if (!d) {
@@ -335,16 +335,23 @@
     }
     const idx = { WAITING: 0, CONFIRMING: 1, CREDITED: 3, FAILED: 1 }[d.status];
     const have = d.confirmations.have, need = d.confirmations.need;
-    const steps = ['Ждём перевод', `Подтверждения <span class="num">${Math.min(have, need)}/${need}</span>`, 'Зачислено'];
+    const steps = ['Ищем платёж', 'Проверяем перевод', 'Зачислено'];
     const track = `<ol class="wl-track" style="--n:3">${steps.map((t, i) => `<li class="${i < idx ? 'is-done' : i === idx ? (d.status === 'FAILED' ? 'is-fail' : 'is-now') : ''}"${i === idx ? ' aria-current="step"' : ''}><span>${t}</span></li>`).join('')}</ol>`;
-    const prevHave = prev && prev.id === d.id ? prev.confirmations.have : have;
-    const ticks = `<div class="wl-ticks" style="--n:${need}" aria-hidden="true">${Array.from({ length: need }, (_, i) =>
-      `<i class="${i < have ? 'on' : ''}${i < have && i >= prevHave ? ' is-new' : ''}" style="--k:${Math.max(0, i - prevHave)}"></i>`).join('')}</div>`;
+    /* процент вместо «12/20»: поиск 5%, нашли и сверили сумму 15%, дальше подтверждения сети до 99%, зачисление 100% */
+    const pct = d.status === 'CREDITED' ? 100 : d.status === 'WAITING' ? 5 : Math.min(99, Math.round(15 + 84 * Math.min(have, need) / need));
+    const prevPct = prev && prev.id === d.id ? (prev.status === 'WAITING' ? 5 : Math.min(99, Math.round(15 + 84 * Math.min(prev.confirmations.have, need) / need))) : pct;
+    const bar = `<div class="wl-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Проверка перевода"><i style="--from:${prevPct}%;--to:${pct}%"></i></div>`;
     const tx = d.txHash ? `<p class="wl-tx">${d.explorerUrl ? `<a href="${esc(d.explorerUrl)}" target="_blank" rel="noopener">${I('external-link')}<span>Перевод в эксплорере</span></a>` : ''}<code>${esc(shortHash(d.txHash))}</code>${st.cfg.mock ? '<small>демо-хэш, в эксплорере его нет</small>' : ''}</p>` : '';
     let body = '';
-    if (d.status === 'WAITING') body = `<div class="wl-now"><b>Ждём перевод в сети ${SHORT[d.network]}</b><p>Как только сеть увидит перевод, начнём считать подтверждения. Страницу можно закрыть: зачислим и без неё.</p></div>`;
-    else if (d.status === 'CONFIRMING') body = `<div class="wl-now"><b>Подтверждения: <span class="num">${have} из ${need}</span></b>${ticks}
-      <p>Перевод${d.coinAmount ? ` <b class="num">${esc(String(+d.coinAmount).replace('.', ','))} ${d.coin}</b>` : ''} уже в сети. Зачислим после ${need}-го подтверждения.</p>${tx}</div>`;
+    if (d.status === 'WAITING') body = `<div class="wl-now"><b>Ищем платёж в сети ${SHORT[d.network]}</b><div class="wl-pct"><span class="num">${pct}%</span>${bar}</div><p>Как только перевод появится в сети, найдём его и сверим сумму. Страницу можно закрыть: зачислим и без неё.</p></div>`;
+    else if (d.status === 'CONFIRMING') {
+      const sum = d.coinAmount ? ` <b class="num">${esc(String(+d.coinAmount).replace('.', ','))} ${d.coin}</b>` : '';
+      const [title, text] = have <= 1
+        ? ['Нашли платёж, сверяем сумму', `Перевод${sum} пришёл. Проверяем, что сумма и сеть совпадают с заявкой.`]
+        : ['Сумма совпала, сеть подтверждает перевод', `Сеть записывает перевод в новые блоки: чем больше блоков, тем надёжнее. На 100% зачислим${sum} на счёт.`];
+      body = `<div class="wl-now"><b>${title}</b><div class="wl-pct"><span class="num">${pct}%</span>${bar}</div>
+      <p>${text}</p><p class="wl-conf">Подтверждений сети: <span class="num">${Math.min(have, need)} из ${need}</span></p>${tx}</div>`;
+    }
     else if (d.status === 'FAILED') body = `<div class="wl-now wl-now--bad"><b>Перевод не прошёл</b><p>Напиши в поддержку и приложи хэш перевода, разберёмся.</p>${tx}</div>`;
     else if (d.status === 'CREDITED') {
       const cr = Number((d.credited || {}).amount || 0), after = bal('USDT');
@@ -357,6 +364,7 @@
     el.innerHTML = `<div class="wl-tracker">${track}${body}</div>`;
     if (d.status === 'CREDITED' && prev && prev.id === d.id && prev.status !== 'CREDITED') {
       el.querySelector('.wl-done').classList.add('is-fresh');
+      if (window.TiltFX && TiltFX.deposit) setTimeout(() => TiltFX.deposit(), still() ? 0 : 250);   // звон монет вместе со штампом
       const b = el.querySelector('[data-count-to]'); if (b) setTimeout(() => countUp(b, +b.dataset.countFrom, +b.dataset.countTo), still() ? 0 : 650);
     }
   }

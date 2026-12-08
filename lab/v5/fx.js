@@ -8,6 +8,7 @@
      TiltFX.win({ amount, stake, anchorEl, currency?, balanceEl?, from?, to? }) -> Promise   // balanceEl+from+to — прокрутить баланс
         amount > stake — разлёт точек от anchorEl, сыплющиеся монеты, сумма крупно тикером;
         amount ≤ stake — нейтральное сообщение и другой звук, без праздника.
+     TiltFX.deposit()                // звук зачисления пополнения (кошелёк)
      TiltFX.sound(on?) -> boolean   // без аргумента — текущее состояние; on=true/false — включить/выключить (запоминается)
    События: document 'tilt:bet-placed' (detail = опции betPlaced), 'tilt:bet-settled' (detail = опции win).
             window 'tilt:sound' { detail: { on } } — при смене тумблера (для кнопки в шапке).
@@ -189,6 +190,17 @@
         if (Math.random() < 0.35) noiseHit(c, t + 0.004, 5200, 3, 0.04, 0.02);
         t += 0.035 + Math.random() * 0.05 + (i / n) * 0.06;
       }
+    },
+    // пополнение зачислено: горсть монет в копилку и светлый аккорд «касса» в конце
+    deposit() {
+      const c = ac(); if (!c) return; let t = c.currentTime + 0.02;
+      for (let i = 0; i < 9; i++) {
+        ding(c, t, 1700 + Math.random() * 1300, 0.05 + Math.random() * 0.06, 0.14 + Math.random() * 0.1);
+        if (Math.random() < 0.4) noiseHit(c, t + 0.003, 5600, 3, 0.035, 0.018);
+        t += 0.04 + Math.random() * 0.035;
+      }
+      t += 0.06;
+      ding(c, t, 1568, 0.13, 0.7); ding(c, t + 0.07, 2093, 0.11, 0.8); ding(c, t + 0.14, 2637, 0.08, 0.9);
     },
     // нейтральный расчёт: мягкий низкий «тук», без звона
     neutral() {
@@ -469,5 +481,5 @@
   // события с готовыми опциями; «короткие» события страницы ({amount, odds, legs}) переводит её клей (concepts/v4/motion.js)
   document.addEventListener('tilt:bet-placed', (e) => { const d = e.detail || {}; if (d.buttonEl || d.slipEl) betPlaced(d); });
   document.addEventListener('tilt:bet-settled', (e) => { const d = e.detail || {}; if (d.anchorEl || d.amount != null) win(d); });
-  window.TiltFX = { betPlaced, win, sound, MOTION, _springFrames: springFrames };
+  window.TiltFX = { betPlaced, win, sound, deposit: () => SND.deposit(), MOTION, _springFrames: springFrames };
 })();

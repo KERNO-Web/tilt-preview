@@ -81,7 +81,7 @@
     if (!country) api.fail('VALIDATION', 'Выбери страну', 'country');
     // в заявку идут только нужные файлы выбранного документа
     k.documents = k.documents.filter((d) => need(k.docType).includes(d.kind));
-    Object.assign(k, { fullName, birthDate, country, status: 'PENDING', level: 0, submittedAt: new Date().toISOString() });
+    Object.assign(k, { fullName, birthDate, country, contact: String(b.contact || '').trim(), status: 'PENDING', level: 0, submittedAt: new Date().toISOString() });
     delete k.reason; delete k.reviewedAt; delete k.retake; delete k.prevReason; delete k.prevStatus;
     return save(k);
   });

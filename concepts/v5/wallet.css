@@ -194,10 +194,12 @@ button.balance:focus-visible{ outline:none; box-shadow:inset 0 0 0 2px var(--acc
 .wl-now p b{ color:var(--on-night); font-weight:var(--w-b); }
 .wl-now--bad > b{ color:var(--err); }
 /* деления подтверждений: каждое новое «печатается» сверху */
-.wl-ticks{ display:grid; grid-template-columns:repeat(var(--n), minmax(0,1fr)); gap:3px; width:100%; max-width:min(600px, calc(var(--n) * 72px)); margin:4px 0; }
-.wl-ticks i{ height:28px; background:var(--night-2); box-shadow:inset 0 0 0 1px var(--night-rule); }
-.wl-ticks i.on{ background:var(--accent); box-shadow:none; }
-.wl-ticks i.is-new{ transform-origin:50% 100%; animation:wl-print 460ms cubic-bezier(.2,1.5,.4,1) both; animation-delay:calc(var(--k) * 90ms); }
+.wl-pct{ display:flex; align-items:center; gap:var(--s3); width:100%; max-width:600px; }
+.wl-pct > .num{ flex:none; min-width:3.2ch; font:var(--w-dot) 2rem/1 var(--f-dot); color:var(--accent); }
+.wl-prog{ flex:1; height:14px; background:var(--night-2); box-shadow:inset 0 0 0 1px var(--night-rule); overflow:hidden; }
+.wl-prog i{ display:block; height:100%; width:var(--to); background:repeating-linear-gradient(-60deg, var(--accent) 0 8px, var(--accent-hover) 8px 16px) 0 0 / 37px 14px; animation:wl-prog 600ms cubic-bezier(.3,.9,.4,1) both, wl-run 900ms linear infinite; }
+@keyframes wl-prog{ from{ width:var(--from); } to{ width:var(--to); } }
+.wl-conf{ font-size:var(--t-xs); color:var(--on-night-3) !important; }
 @keyframes wl-print{ 0%{ transform:translateY(-14px) scaleY(.2); opacity:0; background:var(--on-night); } 55%{ opacity:1; background:var(--on-night); } 100%{ transform:none; background:var(--accent); } }
 .wl-tx{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; font-size:var(--t-xs); color:var(--on-night-3); }
 .wl-tx a{ display:inline-flex; align-items:center; gap:6px; color:var(--on-night); font-weight:var(--w-b); text-decoration:underline; text-underline-offset:3px; }
@@ -416,7 +418,7 @@ button.balance:focus-visible{ outline:none; box-shadow:inset 0 0 0 2px var(--acc
 
 /* движение: печать делений, падение суммы, штамп — только как пояснение; при «меньше движения» всё сразу на месте */
 @media (prefers-reduced-motion:reduce){
-  .wl-ticks i.is-new, .wl-done.is-fresh .wl-done-n, .wl-done.is-fresh .wl-stamp--big, .wl-track li.is-now::before,
+  .wl-prog i, .wl-done.is-fresh .wl-done-n, .wl-done.is-fresh .wl-stamp--big, .wl-track li.is-now::before,
   .ws-skel, .wl-skel i, .wl-copy.is-done .ic{ animation:none; }
   .balance .ic--chev, .wl-tile, .wl-go, .wl-copy{ transition:none; }
 }
