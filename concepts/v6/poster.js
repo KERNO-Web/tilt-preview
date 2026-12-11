@@ -23,7 +23,14 @@
   const hero = TiltHero.mount(stage, {
     canvas: cv, buttons: [], zone, pointerTarget: section,
     gameZ: num('gz', 1.5), narrowZ: num('nz', 0.8),
-    narrowCy: { cs2: 130 + ncy, dota: 160 + ncy, lol: 250 + ncy },
+    // кадр каждой игры на компьютере: наезд z, центр кадра по высоте cy и сдвиг dx (единицы мира движка)
+    // подбор без правки кода: ?dz= ?dcy= ?ddx= (Dota) и ?lz= ?lcy= ?ldx= (LoL)
+    wide: {
+      cs2: Q.has('cws') ? { word: { s: num('cws', 1), cx: num('cwx', 10), cy: num('cwy', 215) } } : undefined,
+      dota: { z: num('dz', 1.1), cy: num('dcy', 345), dx: num('ddx', 0), word: { s: num('dws', 2.4), cx: num('dwx', 40), cy: num('dwy', 330) } },
+      lol: { z: num('lz', 0.85), cy: num('lcy', 480), dx: num('ldx', 0), word: { s: num('lws', 2.6), cx: num('lwx', 60), cy: num('lwy', 450) } },
+    },
+    narrowCy: { cs2: 130 + ncy, dota: num('ndy', 90) + ncy, lol: num('nly', 290) + ncy },
     game: document.documentElement.dataset.game || 'cs2',
   });
   section.dataset.stage = 'on';

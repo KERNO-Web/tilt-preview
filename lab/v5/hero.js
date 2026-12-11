@@ -348,8 +348,10 @@
       const zn = ZONES[ZONE_BY_ID[st]];
       if (narrow && opts.zone) return { cx: zn.x + zn.fig.cx + (zn.narrow.dx || 0), cy: zn.fig.top + ((opts.narrowCy && opts.narrowCy[zn.id]) || 300), z: opts.narrowZ || 0.55 };
       if (narrow) return { cx: zn.x + zn.narrow.focus, cy: Vh / (2 * u) - 70, z: 1 };
-      const gz = opts.gameZ || 1;
-      return { cx: zn.x, cy: Vh / (2 * u * gz), z: gz };
+      // opts.wide[id] = { z, cy, dx }: свой кадр игры на компьютере (полоса v6), иначе общий наезд gameZ
+      const w = (opts.wide && opts.wide[zn.id]) || {};
+      const gz = w.z || opts.gameZ || 1;
+      return { cx: zn.x + (w.dx || 0), cy: w.cy != null ? w.cy : Vh / (2 * u * gz), z: gz };
     }
     // масштаб слоя глубины d при текущей камере (экранные px на единицу мира)
     const scaleOf = (d) => u * cam.z / (1 + cam.z * d);
@@ -365,7 +367,8 @@
       return S * (f.spec.h / k) / f.pl.h;
     }
     function ensureLevels() {
-      const zs = Array.from(new Set([1, opts.gameZ || 1, opts.narrowZ || 0.55, 0.62]));
+      const wz = Object.values(opts.wide || {}).map((w) => w && w.z).filter(Boolean);
+      const zs = Array.from(new Set([1, opts.gameZ || 1, opts.narrowZ || 0.55, 0.62, ...wz]));
       for (const f of figs) {
         f.lvA = zs.map((z) => figA(f, z));
         f.lvs = f.lvA.map((a) => {
@@ -477,9 +480,11 @@
       const wd = words[i]; if (!wd) return;
       const a = wordAlpha(i) * zoneVis(ZONES[i]); if (a < 0.01) return;
       const zn = ZONES[i], k = K.word, S = scaleOf(D.word), r = S / (u * cam.z);
-      const wp = narrow && zn.narrow.word ? zn.narrow.word : zn.word;
+      // полоса v6: слово игры можно увеличить и переставить, чтобы оно заняло пустое место рядом с персонажем
+      const ww = !narrow && opts.wide && opts.wide[zn.id] && opts.wide[zn.id].word;
+      const wp = narrow && zn.narrow.word ? zn.narrow.word : ww ? Object.assign({}, zn.word, ww) : zn.word;
       let cx0 = projX(wx(zn, k, wp.cx), S, r), cy0 = projY(wy(k, wp.cy), S, r);
-      let w = wd.bw / k * S, h = wd.bh / k * S;
+      let w = wd.bw / k * S * ((ww && ww.s) || 1), h = wd.bh / k * S * ((ww && ww.s) || 1);
       const t = 1 - smooth(0, 1, zoneness());
       if (t > 0.001) {
         const top = allTop(), band = -top, Sf = u * cam.z, rf = 1;
