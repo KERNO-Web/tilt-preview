@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ru" data-game="cs2">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TILT: ставки на CS2, Dota 2 и LoL, макет v6</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Unbounded: заголовки, кэфы, суммы (табличные цифры); Onest: текст интерфейса. Doto в v6 не нужен: декор рисует постер. -->
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;600;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="v6.css">
+</head>
+<!-- Состояния купона: ?state=empty|two|changed|placed. Счёт: ?acc=demo|usdt. Игра: ?game=cs2|dota|lol. Шторка на телефоне: ?sheet=1 -->
+<body>
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="index.html" aria-label="TILT, главная">TILT</a>
+    <nav class="nav" aria-label="Разделы">
+      <a href="index.html" aria-current="page">Ставки</a>
+      <a href="../v5/bets.html">Мои ставки <span class="n num">3</span></a>
+      <a href="../v5/wallet.html">Кошелёк</a>
+    </nav>
+    <div class="top-r">
+      <button class="balance" type="button" data-acc-cycle aria-label="Счёт для ставок, переключить">
+        <b class="num" data-head-bal>9&#8239;500</b><span data-head-cur>DEMO</span>
+        <svg class="ic ic--s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <a class="who" href="#"><span data-ic="user"></span><span>kirill_s</span></a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="poster" id="poster" aria-labelledby="poster-h">
+    <div class="poster-stage" id="poster-stage" aria-hidden="true"></div>
+    <div class="poster-shade" aria-hidden="true"></div>
+    <div class="wrap poster-ui">
+      <h1 class="sr" id="poster-h">Ставки на CS2, Dota 2 и League of Legends</h1>
+      <div class="gtabs" id="gtabs" role="group" aria-label="Игра"></div>
+    </div>
+  </section>
+
+  <div class="wrap body">
+    <section class="line" aria-labelledby="line-h">
+      <h2 class="h2" id="line-h">Матчи CS2</h2>
+      <div id="line"></div>
+      <a class="live-line" href="#" id="live-line"></a>
+
+      <section class="res" aria-labelledby="res-h">
+        <div class="res-h"><h2 class="h2" id="res-h">Результаты</h2><a class="more" href="#">Показать все</a></div>
+        <ul id="results"></ul>
+      </section>
+    </section>
+
+    <aside class="rail" aria-label="Купон">
+      <section class="slip" id="slip" aria-label="Купон"></section>
+    </aside>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div><b class="brand">TILT</b><p>Ставки на CS2, Dota&nbsp;2 и League of Legends. Демо-баланс для игры и счёт в&nbsp;USDT.</p></div>
+    <ul><li><a href="#">Правила</a></li><li><a href="#">Поддержка в Telegram</a></li><li><a href="#">Ответственная игра</a></li></ul>
+    <ul><li><a href="#">Пользовательское соглашение</a></li><li><a href="#">Политика обработки данных</a></li><li><span class="age">18+</span></li></ul>
+  </div>
+</footer>
+
+<div class="sheet-bg" data-sheet-close hidden></div>
+<button class="mbar" type="button" id="mbar" hidden aria-label="Открыть купон"></button>
+<nav class="mnav" aria-label="Разделы">
+  <a href="index.html" aria-current="page"><span data-ic="ticket"></span>Ставки</a>
+  <a href="../v5/bets.html"><span data-ic="receipt-text"></span>Мои ставки</a>
+  <a href="../v5/wallet.html"><span data-ic="wallet"></span>Кошелёк</a>
+  <a href="#"><span data-ic="user"></span>Профиль</a>
+</nav>
+
+<script src="../v5/icons.js"></script>
+<script src="data.js"></script>
+<script src="v6.js"></script>
+<script src="../../lab/v5/hero.js"></script>
+<script src="poster.js"></script>
+</body>
+</html>
