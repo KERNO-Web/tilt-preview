@@ -329,6 +329,12 @@
        посередине свободного места; не влезает — прижат к правому краю (6% уходят за край, там пасть
        ракетницы), а лишнее слева прячется под карточку. */
     function layoutPoster() {
+      // широкая полоса v6: свой сдвиг фигуры и крупного плана по горизонтали (opts.wide[id].figDx / maskDx)
+      figs.forEach((g) => {
+        const w = opts.wide && opts.wide[g.zone.id], d = !narrow && w && w[g.layer + 'Dx'];
+        g.spec.cx = g.spec0.cx + (d || 0);
+        if (g.spec0.mid != null) g.spec.mid = g.spec0.mid + (d || 0);
+      });
       const f = figs.find((x) => x.zone.id === 'all'); if (!f) return;
       const sp = f.spec, s0 = f.spec0;
       if (narrow || !opts.zone || CARD < 0) { sp.cx = s0.cx; sp.top = s0.top; sp.h = s0.h; return; }
@@ -844,7 +850,9 @@
         : Promise.resolve();
       const jobs = [];
       ZONES.forEach((zn) => {
-        if (zn.mask) jobs.push({ zone: zn, layer: 'mask', spec: zn.mask });
+        // второй план: свой у зоны или из opts.wide (крупный план для широкой полосы v6)
+        const wm = zn.mask || (opts.wide && opts.wide[zn.id] && opts.wide[zn.id].mask);
+        if (wm) jobs.push({ zone: zn, layer: 'mask', spec: wm });
         jobs.push({ zone: zn, layer: 'fig', spec: zn.fig });
       });
       const imgs = await Promise.all(jobs.map((j) => loadImg(ART + j.spec.src + '.webp')));

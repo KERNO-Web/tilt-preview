@@ -1,6 +1,7 @@
 /* TILT v6: полоса постера. Движок тот же, что в v5 (../../lab/v5/hero.js), точки расходятся от курсора.
    Компьютер: полоса 300 px, слева столбик вкладок, зона с персонажем справа от него.
    Телефон: полоса 140 px, вкладки по трети ширины внизу, персонаж над ними.
+   У Dota и LoL на ПК два плана, как у CS2: крупный план у вкладок (juggface / jinxface) и фигура справа, между ними слово игры.
    Подбор кадра без правки кода: ?gz= (наезд на ПК), ?nz= и ?ncy= (наезд и сдвиг по высоте на телефоне). */
 (function () {
   'use strict';
@@ -27,8 +28,10 @@
     // подбор без правки кода: ?dz= ?dcy= ?ddx= (Dota) и ?lz= ?lcy= ?ldx= (LoL)
     wide: {
       cs2: Q.has('cws') ? { word: { s: num('cws', 1), cx: num('cwx', 10), cy: num('cwy', 215) } } : undefined,
-      dota: { z: num('dz', 1.1), cy: num('dcy', 345), dx: num('ddx', 0), word: { s: num('dws', 2.4), cx: num('dwx', 40), cy: num('dwy', 330) } },
-      lol: { z: num('lz', 0.85), cy: num('lcy', 480), dx: num('ldx', 0), word: { s: num('lws', 2.6), cx: num('lwx', 60), cy: num('lwy', 450) } },
+      dota: { z: num('dz', 1.1), cy: num('dcy', 345), dx: num('ddx', 0), figDx: num('dfx', 700), word: { s: num('dws', 1.5), cx: num('dwx', 200), cy: num('dwy', 330) },
+        mask: Q.get('dm') === '0' ? undefined : { src: 'juggface', cx: num('dmx', -730), top: num('dmt', -110), h: num('dmh', 900), fade: { b: 0.38, l: 0.16 } } },
+      lol: { z: num('lz', 0.85), cy: num('lcy', 480), dx: num('ldx', 0), figDx: num('lfx', 950), word: { s: num('lws', 1.5), cx: num('lwx', 200), cy: num('lwy', 440) },
+        mask: Q.get('lm') === '0' ? undefined : { src: 'jinxface', cx: num('lmx', -830), top: num('lmt', -160), h: num('lmh', 1000), fade: { b: 0.38, l: 0.16 } } },
     },
     narrowCy: { cs2: 130 + ncy, dota: num('ndy', 90) + ncy, lol: num('nly', 290) + ncy },
     game: document.documentElement.dataset.game || 'cs2',
