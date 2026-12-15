@@ -1,6 +1,6 @@
 /* TILT v6: главная и купон. Статичный макет, всё в браузере.
    Параметры: ?state=empty|two|changed|placed, ?acc=demo|usdt, ?game=cs2|dota|lol, ?sheet=1 (шторка купона на телефоне).
-   Связь с постером (poster.js): событие document 'tilt:game' {game}. */
+   Связь со сценой (scene.js): событие document 'tilt:game' {game}. */
 (function () {
   'use strict';
   const C = window.TILT_CORE, D = window.TILT_DATA, ICONS = window.TILT_ICONS || {};
@@ -8,6 +8,8 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const Q = new URLSearchParams(location.search);
   const EXTRA = {
+    'volume-2': '<path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 5.6a9 9 0 0 1 0 12.8"/>',
+    'volume-x': '<path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>',
     lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
     'chevron-up': '<path d="m18 15-6-6-6 6"/>',
   };
@@ -135,7 +137,7 @@
   const picked = (id, side, mk) => S.legs.some((l) => l.id === id && l.side === side && l.mk === mk);
   function odd(mt, side) {
     const k = side === 'a' ? mt.k1 : mt.k2, team = side === 'a' ? mt.a : mt.b;
-    const nm = `<span class="nm">${logo(team, 20)}<span>${tn(team)}</span></span>`;
+    const nm = `<span class="nm">${logo(team, 36)}<span>${tn(team)}</span></span>`;
     if (mt.closed) return `<button class="odd odd--${side}" type="button" disabled aria-label="${tn(team)}: приём ставок закрыт">${nm}<span class="shut">${I('lock', 'ic ic--s')}<span class="shut-w">закрыто</span></span></button>`;
     const on = picked(mt.id, side, 'win'), fresh = S.fresh[mt.id + side + 'win'] ? ' is-new' : '';
     return `<button class="odd odd--${side}${fresh}" type="button" data-pick="${mt.id}" data-side="${side}" data-mk="win" aria-pressed="${on}" aria-label="Победа ${tn(team)}, коэффициент ${k2(k)}">${nm}<b class="num">${k2(k)}</b></button>`;
@@ -150,35 +152,33 @@
     const w = when(mt), open = S.open === mt.id;
     return `<div class="row${mt.closed ? ' row--shut' : ''}${open ? ' row--open' : ''}"${mt.closed ? '' : ` data-row="${mt.id}"`}>
       <span class="t"><b class="num">${mt.time}</b><span class="t-bo">BO${mt.bo}</span>${w ? `<small>${w}</small>` : ''}</span>
-      <span class="team team--a">${logo(mt.a, 28)}<span>${tn(mt.a)}</span></span>
       ${odd(mt, 'a')}
       <span class="bo">BO${mt.bo}</span>
       ${odd(mt, 'b')}
-      <span class="team team--b"><span>${tn(mt.b)}</span>${logo(mt.b, 28)}</span>
       ${moreBtn(mt, 'more')}
     </div>${open ? panel(mt) : ''}`;
   }
-  const cols = '<span class="cl cl--a" aria-hidden="true">П1</span><span class="cl cl--b" aria-hidden="true">П2</span>';
   function renderLine() {
     const G = D.GAMES[S.game];
     $('#line-h').textContent = 'Матчи ' + G.name;
-    let h = `<div class="grp grp--day${S.open === G.motd.match.id ? ' is-open' : ''}"><div class="grp-h"><span class="grp-n"><span class="tag">Матч дня</span>${G.motd.tour}</span>${cols}</div>${row(MATCH[G.motd.match.id])}</div>`;
+    let h = `<div class="grp grp--day${S.open === G.motd.match.id ? ' is-open' : ''}"><div class="grp-h"><span class="grp-n"><span class="tag">Матч дня</span>${G.motd.tour}</span></div>${row(MATCH[G.motd.match.id])}</div>`;
     G.tours.forEach((t) => {
-      h += `<div class="grp"><div class="grp-h"><span class="grp-n">${t.name}</span>${cols}</div>${t.matches.map((mt) => row(MATCH[mt.id])).join('')}</div>`;
+      h += `<div class="grp"><div class="grp-h"><span class="grp-n">${t.name}</span></div>${t.matches.map((mt) => row(MATCH[mt.id])).join('')}</div>`;
     });
     $('#line').innerHTML = h;
     const M = MATCH[G.motd.match.id], mw = when(M);
-    $('#motd').innerHTML = `<p class="motd-h"><span class="tag">Матч дня</span></p>
-      <p class="motd-t"><span>${tn(M.a)}</span> <span>${tn(M.b)}</span></p>
-      <p class="motd-i">${G.motd.tour}, BO${M.bo}<br>${DAY[M.day]} в&nbsp;${M.time}${mw && !M.day ? ', ' + mw : ''}</p>
-      <div class="motd-o">${odd(M, 'a')}${odd(M, 'b')}</div>${moreBtn(M, 'motd-m')}`;
+    const pk = (sd, t, k) => `<button class="pk pk--${sd}" type="button" data-pick="${M.id}" data-side="${sd}" data-mk="win" aria-pressed="${picked(M.id, sd, 'win')}" aria-label="Победа ${tn(t)}, коэффициент ${k2(k)}"><span>Победа ${tn(t)}</span><b class="num">${k2(k)}</b></button>`;
+    $('#motd').innerHTML = `<div class="motd-top"><span class="tag">Матч дня</span><p class="motd-i"><b>${G.motd.tour}</b>BO${M.bo}, ${DAY[M.day]}</p>
+        <p class="motd-c"><b class="num">${M.time}</b>${mw && !M.day ? mw : ''}</p></div>
+      <div class="motd-t"><p>${logo(M.a, 64)}<b>${tn(M.a)}</b></p><i>vs</i><p class="mt-b">${logo(M.b, 64)}<b>${tn(M.b)}</b></p></div>
+      <div class="picks">${pk('a', M.a, M.k1)}${pk('b', M.b, M.k2)}</div>${moreBtn(M, 'motd-m')}`;
     $('#live').innerHTML = `<div class="res-h"><h2 class="h2">Идут сейчас</h2><span class="res-s">приём ставок закрыт</span></div><ul>${G.live.map((l) => `<li class="rrow">
       <span class="rd"><i class="dot" aria-hidden="true"></i>${l.part}</span>
-      <span class="rm"><span class="ra w">${tn(l.a)}</span><b class="rs num">${l.sc.replace(':', '&nbsp;:&nbsp;')}</b><span class="rb w">${tn(l.b)}</span></span>
+      <span class="rm"><span class="ra w">${tn(l.a)}${logo(l.a, 28)}</span><b class="rs num">${l.sc.replace(':', '&nbsp;:&nbsp;')}</b><span class="rb w">${logo(l.b, 28)}${tn(l.b)}</span></span>
       <span class="rme">${l.tour}</span></li>`).join('')}</ul>`;
     $('#results').innerHTML = G.results.map(([d, a, sa, sb, b, me]) => `<li class="rrow">
       <span class="rd">${d}</span>
-      <span class="rm"><span class="ra${sa > sb ? ' w' : ''}">${tn(a)}</span><b class="rs num">${sa}&nbsp;:&nbsp;${sb}</b><span class="rb${sb > sa ? ' w' : ''}">${tn(b)}</span></span>
+      <span class="rm"><span class="ra${sa > sb ? ' w' : ''}">${tn(a)}${logo(a, 28)}</span><b class="rs num">${sa}&nbsp;:&nbsp;${sb}</b><span class="rb${sb > sa ? ' w' : ''}">${logo(b, 28)}${tn(b)}</span></span>
       <span class="rme">${me ? (me.win ? `<span class="pos">Выплата ${money(me.win, 'DEMO')} DEMO</span>` : 'Твоя ставка не&nbsp;сыграла') : ''}</span>
     </li>`).join('');
   }
@@ -196,7 +196,10 @@
       ${removable ? `<button class="x" type="button" data-rm="${l.id}" aria-label="Убрать из купона">${I('x')}</button>` : ''}
     </li>`;
   }
+  /* принтер внизу купона: из прорези выходит билет (lab/v6/fx.js) */
+  const MOUTH = '<div class="mouth" data-mouth aria-hidden="true"><i></i><span>Здесь напечатается билет</span></div>';
   function renderSlip() {
+    if (S.busy) { S.busy = false; if (window.TiltFX) TiltFX.stop(); C.paintBalance(); }
     const el = $('#slip'), n = S.legs.length, cur = S.acc, A = D.ACC[cur];
     el.classList.toggle('slip--full', !!n || !!S.placed);
     const head = (title, cnt, clear) => `<div class="slip-h">
@@ -221,7 +224,7 @@
       <div class="slip-foot slip-foot--done">
         <a class="btn btn--line" href="../v5/bets.html">В Мои ставки</a>
         <button class="btn btn--ink" type="button" data-new>Новая ставка</button>
-      </div>`;
+      </div>` + MOUTH;
       return;
     }
 
@@ -229,7 +232,7 @@
       el.innerHTML = head('Купон', 0, false) + `<div class="slip-scroll"><div class="empty">
         <b>Купон пуст</b>
         <p>Нажми на коэффициент в&nbsp;строке матча, и&nbsp;исход появится здесь.</p>
-      </div></div>`;
+      </div></div>` + MOUTH;
       return;
     }
 
@@ -258,7 +261,7 @@
       ${c.k && n > 1 ? `<div class="win win--k"><span>Общий коэффициент</span><b class="num">${k2(c.k)}</b></div>` : ''}
       <div class="win"><span>${winL}</span><b class="num" data-win></b></div>
       <div data-cta></div>
-    </div>`;
+    </div>` + MOUTH;
     paintSum();
   }
 
@@ -316,8 +319,10 @@
   }
 
   /* ---------- действия ---------- */
+  function paintSound() { const b = $('[data-sound-toggle]'), on = localStorage.getItem('tilt:sound') !== 'off'; b.innerHTML = I(on ? 'volume-2' : 'volume-x'); b.setAttribute('aria-pressed', on); b.title = on ? 'Звук включён' : 'Звук выключен'; }
   document.addEventListener('click', (e) => {
     const t = e.target;
+    if (t.closest('[data-sound-toggle]')) { if (window.TiltFX) TiltFX.sound(localStorage.getItem('tilt:sound') === 'off'); paintSound(); return; }
     const p = t.closest('[data-pick]');
     if (p) {
       const { pick: id, side, mk } = p.dataset;
@@ -344,6 +349,8 @@
       document.documentElement.dataset.game = S.game;
       const url = new URL(location.href); url.searchParams.set('game', S.game); history.replaceState(null, '', url);
       keep(() => { renderTabs(); renderLine(); });
+      document.dispatchEvent(new CustomEvent('tilt:game', { detail: { game: S.game } }));
+      const md = $('#motd'); md.classList.remove('is-swap'); void md.offsetWidth; md.classList.add('is-swap');
       return;
     }
     if (t.closest('[data-rm]')) { const id = t.closest('[data-rm]').dataset.rm; S.legs = S.legs.filter((l) => l.id !== id); renderLine(); renderSlip(); renderBar(); if (!S.legs.length) sheet(false); return; }
@@ -359,7 +366,7 @@
 
   /* ставка: сумма проверяется ещё раз, баланс и чек пишутся в общее хранилище (core.js), их видят «Мои ставки» и «Кошелёк» */
   function place() {
-    if (!S.legs.length || changed() || stakeError()) { renderSlip(); return; }
+    if (S.busy || !S.legs.length || changed() || stakeError()) { renderSlip(); return; }
     const c = calc(), acc = S.acc, stake = S.stake[acc], mode = S.legs.length > 1 ? S.mode : 'single';
     const groups = mode === 'express' ? [S.legs] : S.legs.map((l) => [l]);
     const nos = groups.map((legs) => {
@@ -367,11 +374,21 @@
       C.addBet({ no, time: D.NOW, cur: acc, amount: stake, legs: legs.map((l) => ({ m: l.id, side: l.side === 'a' ? 0 : 1, odds: l.k, t: l.t })) });
       return no;
     });
-    C.setAccBalance(bal(acc) - c.cost);
-    S.placed = { nos, legs: S.legs.slice(), mode, stake, acc };
+    const from = bal(acc), to = from - c.cost, legs = S.legs.slice();
+    S.placed = { nos, legs, mode, stake, acc };
     S.legs = [];
-    renderLine(); renderSlip(); renderBar();
-    const h = $('.slip-foot .btn--ink'); if (h) h.focus({ preventScroll: true });
+    renderLine(); renderBar();
+    const done = () => { S.busy = false; renderSlip(); const h = $('.slip-foot .btn--ink'); if (h && document.activeElement === document.body) h.focus({ preventScroll: true }); };
+    if (!window.TiltFX) { C.setAccBalance(to); done(); return; }
+    /* деньги и чек уже записаны; купон стоит на месте, пока из прорези выходит билет, потом покажет итог */
+    C.setAccBalance(to, true); S.busy = true;
+    const slip = $('#slip'), foot = $('[data-cta] .cta');
+    if (!narrow.matches && slip.getBoundingClientRect().bottom > innerHeight) $('.body').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+    TiltFX.betPlaced({
+      slipEl: slip, buttonEl: foot, balanceEl: $('[data-balance]'), from, to, currency: acc, format: (v) => C.fmtAcc(v, acc),
+      ticket: { no: nos[0], amount: c.cost, payout: c.win, odds: c.k || legs.map((l) => l.k),
+        legs: legs.map((l) => { const mt = MATCH[l.id]; return { match: `${tn(mt.a)} vs ${tn(mt.b)}`, pick: l.t, odds: l.k, game: mt.game, gameName: D.GAMES[mt.game].name, mark: gmark(mt.game), ev: mt.tour, when: `${DAY[mt.day]} в ${mt.time}` }; }) },
+    }).then(() => { if (S.busy) done(); });
   }
 
   document.addEventListener('tilt:account', () => { S.acc = C.account(); if (!S.placed) renderSlip(); renderBar(); });
@@ -390,7 +407,7 @@
 
   // иконки из разметки
   $$('[data-ic]').forEach((s) => { s.outerHTML = I(s.dataset.ic); });
-  renderAll();
+  renderAll(); paintSound();
   if (Q.get('sheet') === '1' && (S.legs.length || S.placed)) sheet(true);
   window.TILT_V6 = S;
 })();

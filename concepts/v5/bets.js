@@ -11,16 +11,16 @@
   for (const k in D.T) if (!C.TEAMS[k]) C.TEAMS[k] = [D.T[k][0], D.T[k][1], D.T[k][0], D.T[k][2]];
   const MT = {
     r1: { g: 'cs2', ev: 'IEM Katowice 2027', a: 'vitality', b: 'furia', st: 'done', sc: '2:0', win: 0 },
-    r2: { g: 'dota', ev: 'DreamLeague S27', a: 'spirit', b: 'betboom', st: 'done', sc: '2:0', win: 0 },
-    r3: { g: 'lol', ev: 'LEC Winter 2027', a: 'g2', b: 'mkoi', st: 'done', sc: '1:0', win: 0 },
+    r2: { g: 'dota', ev: 'DreamLeague S27', a: 'spirit', b: 'aurora', st: 'done', sc: '2:0', win: 0 },
+    r3: { g: 'lol', ev: 'LEC Winter 2027', a: 'g2', b: 'navi', st: 'done', sc: '1:0', win: 0 },
     r4: { g: 'cs2', ev: 'IEM Katowice 2027', a: 'faze', b: 'liquid', st: 'done', sc: '2:1', win: 0 },
-    r5: { g: 'lol', ev: 'LCK Cup 2027', a: 't1', b: 'hle', st: 'done', sc: '2:1', win: 0 },
-    r6: { g: 'dota', ev: 'DreamLeague S27', a: 'falcons', b: 'tundra', st: 'done', sc: '2:1', win: 0 },
+    r5: { g: 'lol', ev: 'LCK Cup 2027', a: 't1', b: 'geng', st: 'done', sc: '2:1', win: 0 },
+    r6: { g: 'dota', ev: 'DreamLeague S27', a: 'falcons', b: 'liquid', st: 'done', sc: '2:1', win: 0 },
     r7: { g: 'cs2', ev: 'BLAST Bounty 2027', a: 'mouz', b: 'falcons', st: 'void', note: 'матч отменён' },
     r8: { g: 'cs2', ev: 'BLAST Bounty 2027', a: 'g2', b: 'navi', st: 'done', sc: '0:2', win: 1 },
-    r9: { g: 'dota', ev: 'PGL Wallachia S6', a: 'navi', b: 'pari', st: 'done', sc: '1:2', win: 1 },
-    r10: { g: 'lol', ev: 'LCK Cup 2027', a: 'geng', b: 'dk', st: 'done', sc: '2:0', win: 0 },
-    r11: { g: 'lol', ev: 'LCK Cup 2027', a: 'kt', b: 'bfx', st: 'done', sc: '0:2', win: 1 },
+    r9: { g: 'dota', ev: 'PGL Wallachia S6', a: 'navi', b: 'mouz', st: 'done', sc: '1:2', win: 1 },
+    r10: { g: 'lol', ev: 'LCK Cup 2027', a: 'geng', b: 't1', st: 'done', sc: '2:0', win: 0 },
+    r11: { g: 'lol', ev: 'CBLOL 2027', a: 'liquid', b: 'furia', st: 'done', sc: '0:2', win: 1 },
   };
   for (const g in D.GAMES) {
     const G = D.GAMES[g], soon = (mt, ev) => { MT[mt.id] = { g, ev, a: mt.a, b: mt.b, st: 'soon', when: `${D.DAY(mt.day)} в ${mt.time}` }; };
@@ -95,12 +95,11 @@
     const won = done.filter((b) => b.st === 'won');
     const net = done.reduce((a, b) => a + (b.st === 'won' ? b.pay - b.amount : -b.amount), 0);
     const sign = net > 0 ? '+' : net < 0 ? '−' : '';
-    const dotNum = (n) => M(n).replace(/[\s  ]/g, '<i class="th"></i>');
     const squares = done.map((b) => `<i class="${b.st === 'won' ? 'w' : ''}"></i>`).join('');
     $('#mb-stats').innerHTML = `
-      <div class="ms ms--net"><dt>Итог</dt><dd><b class="ms-big" aria-label="${sign}${M(Math.abs(net))} ${cur}">${sign}${dotNum(Math.abs(net))}</b><span>${cur}</span></dd></div>
-      <div class="ms"><dt>В игре</dt><dd><b>${M(wait.reduce((a, b) => a + b.amount, 0))}</b><span>${wait.length} ${C.plural(wait.length, 'ставка', 'ставки', 'ставок')}, возможный выигрыш ${M(wait.reduce((a, b) => a + b.pay, 0))}</span></dd></div>
-      <div class="ms"><dt>Угадано</dt><dd><b>${won.length} из ${done.length}</b><span class="ms-sq" aria-hidden="true">${squares}</span></dd></div>`;
+      <div class="ms"><dt>В игре</dt><dd><b>${M(wait.reduce((a, b) => a + b.amount, 0))} ${cur}</b><span>${wait.length ? `${wait.length} ${C.plural(wait.length, 'ставка', 'ставки', 'ставок')}, можно выиграть ${M(wait.reduce((a, b) => a + b.pay, 0))} ${cur}` : 'ставок в игре нет'}</span></dd></div>
+      <div class="ms"><dt>Итог</dt><dd>${done.length ? `<b class="${net > 0 ? 'ms-up' : ''}">${sign}${M(Math.abs(net))} ${cur}</b><span>по ${done.length} рассчитанным</span>` : '<span>появится, когда рассчитаем первую ставку</span>'}</dd></div>
+      <div class="ms"><dt>Угадано</dt><dd>${done.length ? `<b>${won.length} из ${done.length}</b><span class="ms-sq" aria-hidden="true">${squares}</span>` : '<span>пока нечего считать</span>'}</dd></div>`;
   }
 
   /* ---------- фильтры ---------- */
@@ -120,31 +119,33 @@
     if (g) { F.g = g.dataset.g; bar(); list(); }
   });
 
-  /* ---------- чек ставки ---------- */
-  const STAMP = { wait: 'Ждёт', won: 'Выиграла', lost: 'Проиграла', void: 'Возврат' };
-  const LEGMARK = { won: ['check', 'исход сыграл'], lost: ['x', 'исход не сыграл'], void: ['rotate-ccw', 'возврат по исходу'], live: ['radio', 'матч идёт'], wait: ['clock', 'матч не начался'] };
+  /* ---------- билет ставки: слева на что поставил, справа деньги ----------
+     Порядок чтения: матч → мой выбор → когда → сумма, коэффициент, выигрыш. Номер и время ставки мелко внизу корешка. */
+  const STAMP = { wait: 'В игре', won: 'Выиграла', lost: 'Не сыграла', void: 'Возврат' };
+  const LEGMARK = { won: ['check', 'сыграл'], lost: ['x', 'не сыграл'], void: ['rotate-ccw', 'возврат'], live: ['radio', ''], wait: ['clock', ''] };
   function ticket(b) {
-    const legs = b.legs.map((l, k) => {
-      const m = MT[l.m], col = C.GCOL[m.g], pick = C.tshort(l.side ? m.b : m.a);
-      const [ic, lab] = LEGMARK[l.st];
-      return `<li class="tk-leg tk-leg--${l.st}" style="--g:${col}">
-        <div class="tk-g">${b.legs.length > 1 ? `<i class="tk-n">${k + 1}</i>` : ''}<b class="tk-chip">${C.gmark(m.g)}${C.GAME[m.g]}</b><span>${esc(m.ev)}</span></div>
-        <div class="tk-m"><b>${C.tshort(m.a)} vs ${C.tshort(m.b)}</b><span class="tk-when tk-when--${l.st}">${esc(l.txt)}</span></div>
-        <div class="tk-p"><span>${l.t ? esc(l.t) : 'Победа ' + esc(pick)}</span><b class="num">${l.odds.toFixed(2)}</b><i class="tk-mk" title="${lab}">${I(ic)}<span class="sr">${lab}</span></i></div>
+    const A = (v) => `${C.fmtAcc(v, b.cur)} <small>${b.cur}</small>`;
+    const legs = b.legs.map((l) => {
+      const m = MT[l.m], [ic, lab] = LEGMARK[l.st], side = (k, i) => `<span class="tk-t${l.t || l.side === i ? '' : ' tk-t--o'}">${C.logo(k, 32)}${C.tshort(k)}</span>`;
+      return `<li class="tk-leg tk-leg--${l.st}" style="--g:${C.GCOL[m.g]}">
+        <div class="tk-match"><p class="tk-m">${side(m.a, 0)}<i>vs</i>${side(m.b, 1)}</p>
+          <p class="tk-g"><b class="tk-chip">${C.gmark(m.g)}${C.GAME[m.g]}</b>${esc(m.ev)}</p></div>
+        <div class="tk-pick"><p class="tk-p"><b>${l.t ? esc(l.t) : 'Победа ' + esc(C.tshort(l.side ? m.b : m.a))}</b><span class="num">${l.odds.toFixed(2)}</span></p>
+          <p class="tk-when">${I(ic)}${esc(l.txt)}${lab ? ', ' + lab : ''}</p></div>
       </li>`;
     }).join('');
-    const kind = b.legs.length > 1 ? `Экспресс, ${b.legs.length} ${C.plural(b.legs.length, 'исход', 'исхода', 'исходов')}` : 'Одиночная';
-    const res = b.st === 'won' ? `<span>Выплата</span><b class="tk-win">${C.fmtAcc(b.pay, b.cur)} ${b.cur}</b>`
-      : b.st === 'lost' ? `<span>Выплата</span><b class="tk-win tk-win--lost">0 ${b.cur}</b>`
-      : b.st === 'void' ? `<span>Вернули на счёт</span><b class="tk-win tk-win--void">${C.fmtAcc(b.pay, b.cur)} ${b.cur}</b>`
-      : `<span>Возможный выигрыш</span><b class="tk-win tk-win--wait">${C.fmtAcc(b.pay, b.cur)} ${b.cur}</b>`;
-    return `<article class="tk tk--${b.st}${b.legs.length > 2 ? ' tk--w3' : b.legs.length > 1 ? ' tk--w2' : ''}" aria-label="Ставка № ${b.no}, ${STAMP[b.st].toLowerCase()}">
-      <header class="tk-top"><b>№ ${b.no}</b><span>${kind}<br>${b.st === 'wait' ? dayShort(b.day) + ', ' : ''}${b.time}${b.own ? ' · только что' : ''}</span></header>
+    const kind = b.legs.length > 1 ? `Экспресс из ${b.legs.length}` : 'Одиночная';
+    const [rl, rv] = b.st === 'won' ? ['Выплата', b.pay] : b.st === 'lost' ? ['Выплата', 0] : b.st === 'void' ? ['Вернули на счёт', b.pay] : ['Можно выиграть', b.pay];
+    return `<article class="tk tk--${b.st}" aria-label="Ставка № ${b.no}, ${STAMP[b.st].toLowerCase()}">
       <ol class="tk-legs">${legs}</ol>
       <div class="tk-sum">
-        <div class="tk-row"><span>Сумма</span><b class="num">${C.fmtAcc(b.amount, b.cur)} ${b.cur}</b></div>
-        <div class="tk-row"><span>Коэффициент</span><b class="num">${b.odds.toFixed(2)}</b></div>
-        <div class="tk-res">${res}<span class="${b.st === 'won' || b.st === 'void' ? 'tk-stamp tk-stamp--' + b.st : 'tk-word'}" aria-hidden="true">${STAMP[b.st]}</span></div>
+        <p class="tk-st"><b>${STAMP[b.st]}</b><span>${kind}</span></p>
+        <dl class="tk-money">
+          <div><dt>Поставил</dt><dd>${A(b.amount)}</dd></div>
+          <div><dt>Коэф.</dt><dd>${b.odds.toFixed(2)}</dd></div>
+          <div class="tk-win"><dt>${rl}</dt><dd>${A(rv)}</dd></div>
+        </dl>
+        <p class="tk-no">№ ${b.no}, ${b.own ? 'только что' : `${b.st === 'wait' ? dayShort(b.day) + ' ' : ''}в ${b.time}`}</p>
       </div>
     </article>`;
   }

@@ -1,6 +1,5 @@
 /* TILT v6. Стиль v5 (бумага, чернила, цвет игры, косой срез, постер точками), подача букмекера.
-   Правило: точки, арт и движение живут только в полосе постера. Всё, что читают и на что жмут, стоит на чистой бумаге
-   обычными табличными цифрами Unbounded и не двигается. Hover только у мыши. Стрелок изменения кэфа нет.
+   Точки, герои и движение живут в баннере и в печати билета. Коэффициенты и суммы всегда обычными цифрами Unbounded и не двигаются. Hover только у мыши. Стрелок изменения кэфа нет.
    Шкала текста: 14 / 16 / 20 / 32. Отступы кратны 4. */
 :root{
   --paper:#F3F0EA; --paper-2:#E6E1D6; --paper-3:#D6CFC1; --field:#FBF9F5;
@@ -15,7 +14,7 @@
   --w-r:400; --w-m:500; --w-b:600; --w-x:900;
 
   --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:64px;
-  --edge:40px; --side:384px; --top-h:64px; --poster-h:400px; --row-h:64px;
+  --edge:40px; --side:384px; --top-h:64px; --poster-h:496px; --row-h:76px;
   --slash:polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
   --ease:cubic-bezier(.22,1,.36,1); --dur:160ms;
 
@@ -72,42 +71,56 @@ fieldset{ border:0; min-width:0; }
 .acc-opt[aria-checked="true"] .acc-ok{ visibility:visible; }
 .acc-go{ display:flex; align-items:center; gap:var(--s2); min-height:52px; padding:0 var(--s4); border-top:1px solid var(--night-rule); font-size:var(--t-xs); font-weight:var(--w-b); }
 .balance:focus-visible,.acc-menu :focus-visible{ outline:2px solid var(--accent); outline-offset:-3px; }
+.snd{ display:grid; place-items:center; width:44px; height:44px; color:var(--ink-2); }
+.snd:hover{ color:var(--ink); }
 .acct{ display:flex; align-items:center; gap:var(--s2); height:44px; color:var(--ink-2); font-weight:var(--w-m); }
 .acct span{ max-width:14ch; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 
 /* ---------- полоса постера ---------- */
 .poster{ position:relative; height:var(--poster-h); background:var(--scene-bg); color:var(--on-night); overflow:hidden; isolation:isolate; }
 .poster-stage{ position:absolute; inset:0; }
-/* сцена игры: один широкий рисунок, прижат вправо, левая треть пустая под вкладки; смена игры мягкой подменой */
-.scene{ position:absolute; top:0; right:0; width:max(1120px,66vw); height:auto; max-width:none; opacity:0; transition:opacity 260ms var(--ease); }
-html[data-game="cs2"] .scene[data-scene="cs2"],html[data-game="dota"] .scene[data-scene="dota"],html[data-game="lol"] .scene[data-scene="lol"]{ opacity:1; }
-.poster-ui{ position:relative; z-index:2; height:100%; display:flex; align-items:center; pointer-events:none; }
-.gtabs{ display:grid; gap:var(--s2); width:264px; pointer-events:auto; }
-.gtab{ display:grid; grid-template-columns:20px minmax(0,1fr) auto; align-items:center; gap:var(--s3); height:72px; padding:0 28px 0 20px; color:var(--on-night-2); box-shadow:inset 0 0 0 1px var(--night-rule); transition:background-color var(--dur) var(--ease), color var(--dur) var(--ease); }
-.gtab b{ font:var(--w-x) var(--t-m)/1 var(--f-display); text-transform:uppercase; letter-spacing:-.01em; color:var(--on-night); }
-.gtab small{ font-size:var(--t-xs); font-weight:var(--w-m); color:var(--on-night-3); }
-.gtab[aria-pressed="true"]{ background:var(--on-night); color:var(--ink); box-shadow:none; clip-path:polygon(0 0, 100% 0, calc(100% - 16px) 100%, 0 100%); }
+.poster-canvas{ position:absolute; inset:0; width:100%; height:100%; }
+.poster{ clip-path:polygon(0 0, 100% 0, 100% calc(100% - 44px), 0 100%); }
+.poster-ui{ position:relative; z-index:2; display:grid; align-content:start; gap:var(--s4); padding-top:var(--s5); pointer-events:none; }
+.poster :focus-visible{ outline-color:var(--paper); }
+.gtabs{ display:flex; gap:var(--s2); width:620px; pointer-events:auto; }
+.gtab{ flex:1; display:grid; grid-template-columns:22px minmax(0,1fr); grid-template-areas:"i n" "i c"; align-items:center; column-gap:var(--s3); row-gap:2px; height:60px; padding:8px 24px 8px 18px; background:rgba(14,13,12,.82); color:var(--on-night-2); clip-path:polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); transition:background-color var(--dur) var(--ease), color var(--dur) var(--ease); }
+.gtab .gmark{ grid-area:i; width:22px; height:22px; }
+.gtab b{ grid-area:n; align-self:end; font:var(--w-x) 1.125rem/1 var(--f-display); text-transform:uppercase; letter-spacing:-.01em; color:var(--on-night); }
+.gtab small{ grid-area:c; font-size:var(--t-xs); line-height:1.2; font-weight:var(--w-m); color:var(--on-night-2); }
+.gtab[aria-pressed="true"]{ background:var(--on-night); color:var(--ink); }
 .gtab[aria-pressed="true"] b{ color:var(--ink); }
 .gtab[aria-pressed="true"] small{ color:var(--ink-2); }
-.gtab[aria-pressed="true"] .gmark{ color:var(--accent); }
 
-/* матч дня в баннере: на широком экране стоит между вкладками и героями, из линии он тогда убран */
+/* матч дня: карточка в баннере, из линии он тогда убран. Тень карточки точками, как печать */
 .motd{ display:none; }
-@media (min-width:1240px){
-  .poster-ui{ gap:var(--s7); }
-  .motd{ display:grid; gap:var(--s3); width:288px; pointer-events:auto; }
-  .motd-h .tag{ margin:0; }
-  .motd-t{ display:grid; font:var(--w-x) 1.75rem/1.15 var(--f-display); letter-spacing:-.02em; white-space:nowrap; }
-  .motd-i{ font-size:var(--t-xs); color:var(--on-night-2); }
-  .motd-o{ display:grid; grid-template-columns:1fr 1fr; gap:var(--s2); margin-top:var(--s1); }
-  .motd-o .odd{ grid-area:auto; height:64px; flex-direction:column; gap:6px; box-shadow:none; }
-  .motd-o .odd[aria-pressed="false"]{ background:var(--paper); }
-  .motd-o .odd .nm{ display:block; font-size:var(--t-xs); line-height:1; font-weight:var(--w-b); }
-  .motd-o .odd .nm .logo,.motd-o .odd .nm .mono{ display:none; }
-  .motd-m{ display:flex; align-items:center; gap:2px; justify-self:start; height:32px; font-size:var(--t-xs); font-weight:var(--w-b); color:var(--on-night); }
-  .motd :focus-visible,.gtab:focus-visible{ outline-color:var(--paper); }
+@media (min-width:1101px){
+  .motd{ position:relative; display:block; width:620px; padding:var(--s4) var(--s5) var(--s2); background:var(--ink); border:3px solid var(--on-night); pointer-events:auto; }
+  .motd::before{ content:""; position:absolute; inset:-3px; transform:translate(12px,12px); z-index:-1; background:radial-gradient(circle, var(--accent) 1.8px, transparent 2.2px) 0 0 / 7px 7px; pointer-events:none; }
+  .motd-top{ display:flex; align-items:center; gap:var(--s4); }
+  .motd-top .tag{ height:36px; margin:0; padding:0 22px 0 20px; font-size:1rem; }
+  .motd-i,.motd-c{ display:grid; font-size:1rem; line-height:1.3; color:var(--on-night-2); }
+  .motd-i b{ font-weight:var(--w-b); color:var(--on-night); }
+  .motd-c{ margin-left:auto; justify-items:end; }
+  .motd-c b{ font:var(--w-x) 1.5rem/1 var(--f-display); color:var(--accent); }
+  .motd-t{ display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:var(--s3); margin:20px 0 18px; }
+  .motd-t p{ display:flex; align-items:center; gap:14px; min-width:0; }
+  .motd-t .mt-b{ flex-direction:row-reverse; }
+  .motd-t .logo{ width:64px; height:64px; filter:brightness(0) invert(1); }
+  .motd-t b{ font:var(--w-x) 1.5rem/1 var(--f-display); text-transform:uppercase; letter-spacing:-.02em; white-space:nowrap; }
+  .motd-t i{ font-style:normal; font-size:1rem; color:var(--on-night-2); }
+  .picks{ display:grid; grid-template-columns:1fr 1fr; }
+  .pk{ display:grid; align-content:center; gap:8px; height:100px; padding:0 36px 0 var(--s5); background:var(--on-night); color:var(--ink); clip-path:polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%); text-align:left; transition:background-color var(--dur) var(--ease); }
+  .pk--b{ margin-left:-14px; padding:0 var(--s5) 0 42px; clip-path:polygon(22px 0, 100% 0, 100% 100%, 0 100%); text-align:right; }
+  .pk span{ font-size:1rem; line-height:1.2; font-weight:var(--w-b); }
+  .pk b{ font:var(--w-x) 2.25rem/1 var(--f-display); letter-spacing:-.01em; }
+  .pk[aria-pressed="true"]{ background:var(--accent); }
+  .motd-m{ display:flex; align-items:center; gap:4px; height:44px; font-size:1rem; font-weight:var(--w-b); color:var(--on-night); }
   .line .grp--day:not(.is-open){ display:none; }
+  .motd.is-swap > *{ animation:swap 420ms 180ms var(--ease) both; }
+  .motd.is-swap > :nth-child(2){ animation-delay:230ms; } .motd.is-swap > :nth-child(3){ animation-delay:280ms; } .motd.is-swap > :nth-child(4){ animation-delay:330ms; }
 }
+@keyframes swap{ from{ opacity:0; transform:translateX(36px); } }
 
 /* ---------- тело: линия + купон ---------- */
 .body{ scroll-margin-top:calc(var(--top-h) - 12px); display:grid; grid-template-columns:minmax(0,1fr) var(--side); gap:var(--s7); padding-top:var(--s6); padding-bottom:var(--s8); align-items:start; }
@@ -115,28 +128,20 @@ html[data-game="cs2"] .scene[data-scene="cs2"],html[data-game="dota"] .scene[dat
 .h2{ font:var(--w-x) var(--t-l)/1.1 var(--f-display); text-transform:uppercase; letter-spacing:-.02em; }
 .h3{ font:var(--w-b) var(--t-m)/1.2 var(--f-display); }
 
-/* одна сетка на заголовок группы и строки: подписи П1 и П2 стоят ровно над своими кнопками */
-/* кнопки шире (120): пустота у краёв строки уходит в цель нажатия; та же сетка у строк результатов */
-.grp-h,.row,.rrow{ display:grid; grid-template-columns:120px minmax(0,1fr) 120px 40px 120px minmax(0,1fr) 148px; column-gap:var(--s3); align-items:center; }
+/* строка матча: время, две косые плашки «логотип, команда, коэффициент», между ними формат. Вся плашка нажимается */
+.row{ display:grid; grid-template-columns:124px minmax(0,1fr) 40px minmax(0,1fr) 100px; column-gap:var(--s2); align-items:center; }
+.rrow{ display:grid; grid-template-columns:104px minmax(0,1fr) 96px minmax(0,1fr) 148px; column-gap:var(--s2); align-items:center; }
 .grp{ margin-top:var(--s6); }
 .grp--day{ margin-top:var(--s5); }
-.grp-h{ grid-template-areas:"n n ca . cb . ."; min-height:36px; padding-bottom:var(--s2); border-bottom:2px solid var(--ink); }
-.grp-n{ grid-area:n; display:flex; align-items:center; gap:var(--s2); min-width:0; font-size:var(--t-xs); font-weight:var(--w-b); color:var(--ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.grp-h{ display:flex; align-items:center; min-height:36px; padding-bottom:var(--s2); border-bottom:2px solid var(--ink); }
+.grp-n{ display:flex; align-items:center; gap:var(--s2); min-width:0; font-size:1rem; font-weight:var(--w-b); color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .tag{ display:inline-flex; flex:none; margin-right:var(--s2); align-items:center; height:28px; padding:0 18px 0 16px; background:var(--accent); color:var(--on-accent); clip-path:polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); font:var(--w-x) var(--t-xs)/1 var(--f-display); text-transform:uppercase; white-space:nowrap; }
-.cl{ font-size:var(--t-xs); font-weight:var(--w-b); color:var(--ink-3); text-align:center; }
-.cl--a{ grid-area:ca; } .cl--b{ grid-area:cb; }
-
-.row{ height:var(--row-h); grid-template-areas:"t a oa bo ob b mk"; }
+.row{ height:var(--row-h); grid-template-areas:"t oa bo ob mk"; }
 .row + .row{ border-top:1px solid var(--rule); }
 .t{ grid-area:t; display:grid; gap:2px; line-height:1.2; }
 .t b{ font-weight:var(--w-b); }
 .t small{ font-size:var(--t-xs); color:var(--ink-3); white-space:nowrap; }
 .t-bo{ display:none; }
-.team{ display:flex; align-items:center; gap:var(--s3); min-width:0; font-weight:var(--w-b); }
-.team span{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.team--a{ grid-area:a; justify-content:flex-end; text-align:right; }
-.team--b{ grid-area:b; }
-.team .logo,.team .mono{ width:28px; height:28px; }
 .bo{ grid-area:bo; text-align:center; font-size:var(--t-xs); font-weight:var(--w-m); color:var(--ink-3); }
 .more{ grid-area:mk; justify-self:end; display:flex; align-items:center; gap:2px; height:44px; font-size:var(--t-xs); font-weight:var(--w-b); color:var(--ink-2); white-space:nowrap; }
 .odd--a{ grid-area:oa; } .odd--b{ grid-area:ob; }
@@ -149,28 +154,25 @@ html[data-game="cs2"] .scene[data-scene="cs2"],html[data-game="dota"] .scene[dat
 .mk{ display:grid; gap:var(--s2); align-content:start; min-width:0; }
 .mk-n{ font-size:var(--t-xs); font-weight:var(--w-b); color:var(--ink-2); }
 .mk-o{ display:grid; grid-template-columns:1fr 1fr; gap:var(--s2); }
-.odd.odd--mk{ justify-content:space-between; gap:var(--s2); padding:0 var(--s3); }
+.odd.odd--mk{ flex-direction:row; height:48px; gap:var(--s2); padding:0 var(--s3); clip-path:none; }
 .odd--mk span{ min-width:0; font-size:var(--t-xs); font-weight:var(--w-m); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .odd--mk b{ font-size:var(--t-s); }
 
-/* матч дня: та же сетка, но крупнее */
-@media (min-width:1101px){
-  .grp--day .row{ height:88px; }
-  .grp--day .team{ font:var(--w-b) var(--t-m)/1.1 var(--f-display); }
-  .grp--day .team .logo,.grp--day .team .mono{ width:40px; height:40px; }
-  .grp--day .odd{ height:56px; }
-}
-
 /* кнопка коэффициента: одна на весь сайт */
-.odd{ position:relative; display:flex; align-items:center; justify-content:center; height:48px; min-width:0; background:var(--field); box-shadow:inset 0 0 0 1.5px var(--ink); color:var(--ink); transition:background-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
+.odd{ position:relative; display:flex; align-items:center; justify-content:space-between; gap:var(--s3); height:56px; min-width:0; padding:0 28px 0 var(--s3); background:var(--paper-2); color:var(--ink); clip-path:polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); transition:background-color var(--dur) var(--ease); }
+.odd--b{ flex-direction:row-reverse; padding:0 var(--s3) 0 28px; clip-path:polygon(14px 0, 100% 0, 100% 100%, 0 100%); }
 .odd b{ font:var(--w-b) var(--t-m)/1 var(--f-display); font-variant-numeric:tabular-nums; letter-spacing:0; }
-.odd .nm{ display:none; }
+.odd .nm{ display:flex; align-items:center; gap:var(--s3); min-width:0; font-size:1.0625rem; font-weight:var(--w-b); }
+.odd--b .nm{ flex-direction:row-reverse; }
+.odd .nm > span{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.odd .nm .logo{ width:36px; height:36px; }
 .odd[aria-pressed="true"]{ background:var(--accent); color:var(--on-accent); }
-.odd[disabled]{ background:var(--paper-2); box-shadow:none; color:var(--ink-3); }
+.odd[disabled]{ background:none; box-shadow:inset 0 0 0 1.5px var(--rule); color:var(--ink-3); clip-path:none; }
+.odd[disabled] .logo{ opacity:.55; }
 .shut{ display:inline-flex; align-items:center; gap:6px; font-size:var(--t-xs); font-weight:var(--w-m); }
-.row--shut .team,.row--shut .t b{ color:var(--ink-2); }
+.row--shut .t b{ color:var(--ink-2); }
 .odd.is-new{ animation:odd-new .6s var(--ease) 1; }
-@keyframes odd-new{ 0%,35%{ background:var(--paper-3); } 100%{ background:var(--field); } }
+@keyframes odd-new{ 0%,35%{ background:var(--paper-3); } 100%{ background:var(--paper-2); } }
 .odd.is-new[aria-pressed="true"]{ animation:none; }
 
 @media (hover:hover){
@@ -179,7 +181,8 @@ html[data-game="cs2"] .scene[data-scene="cs2"],html[data-game="dota"] .scene[dat
   .acc-go:hover span{ text-decoration:underline; text-underline-offset:3px; }
   .balance:hover{ background:var(--night-2); }
   .gtab:hover:not([aria-pressed="true"]){ background:var(--night-2); color:var(--on-night); }
-  .odd:not([disabled]):not([aria-pressed="true"]):hover{ box-shadow:inset 0 0 0 2px var(--ink); }
+  .odd:not([disabled]):not([aria-pressed="true"]):hover{ background:var(--paper-3); }
+  .pk:not([aria-pressed="true"]):hover{ background:#FFFFFF; }
   .more:hover,.motd-m:hover,.foot a:hover{ text-decoration:underline; text-underline-offset:3px; }
   .x:hover,.clear:hover{ color:var(--ink); }
   .slip-h .clear:hover{ color:var(--paper); }
@@ -196,9 +199,12 @@ html[data-game="cs2"] .scene[data-scene="cs2"],html[data-game="dota"] .scene[dat
 .dot{ flex:none; width:8px; height:8px; border-radius:50%; background:var(--accent); }
 .live .rd{ display:flex; align-items:center; gap:var(--s2); color:var(--ink); font-weight:var(--w-b); }
 .res-h{ display:flex; align-items:baseline; justify-content:space-between; padding-bottom:var(--s2); border-bottom:2px solid var(--ink); }
-.rrow{ grid-template-areas:"t a s s s b mk"; min-height:52px; padding:var(--s2) 0; }
+.rrow{ grid-template-areas:"t a s b mk"; min-height:52px; padding:var(--s2) 0; }
 .rd{ grid-area:t; }
 .rm{ display:contents; }
+.ra,.rb{ display:flex; align-items:center; gap:var(--s3); }
+.rm .logo{ width:28px; height:28px; opacity:.5; }
+.rm .w .logo{ opacity:1; }
 .ra{ grid-area:a; justify-self:end; text-align:right; }
 .rs{ grid-area:s; justify-self:center; }
 .rb{ grid-area:b; }
@@ -206,13 +212,13 @@ html[data-game="cs2"] .scene[data-scene="cs2"],html[data-game="dota"] .scene[dat
 .rd{ font-size:var(--t-xs); color:var(--ink-3); }
 .rrow{ color:var(--ink-2); }
 .rrow .w{ color:var(--ink); font-weight:var(--w-b); }
-.rs{ font:var(--w-b) var(--t-s)/1 var(--f-display); color:var(--ink); }
+.rs{ font:var(--w-x) var(--t-m)/1 var(--f-display); color:var(--ink); }
 .rme{ grid-area:mk; justify-self:end; font-size:var(--t-xs); color:var(--ink-3); text-align:right; }
 .pos{ color:var(--win); font-weight:var(--w-b); }
 
 /* ---------- купон ---------- */
 .rail{ position:sticky; top:calc(var(--top-h) + var(--s4)); }
-.slip{ display:flex; flex-direction:column; max-height:calc(100dvh - var(--top-h) - 32px); border:3px solid var(--ink); background:var(--paper); }
+.slip{ position:relative; display:flex; flex-direction:column; max-height:calc(100dvh - var(--top-h) - 32px); border:3px solid var(--ink); background:var(--paper); }
 .slip-h{ display:flex; align-items:center; gap:var(--s3); height:56px; padding:0 var(--s2) 0 var(--s5); background:var(--ink); color:var(--paper); flex:none; }
 .slip-tt{ display:flex; align-items:center; gap:var(--s2); font:var(--w-b) var(--t-m)/1 var(--f-display); }
 .cnt{ display:inline-grid; place-items:center; min-width:24px; height:24px; padding:0 6px; background:var(--accent); color:var(--on-accent); font:var(--w-b) var(--t-xs)/1 var(--f-display); }
@@ -294,6 +300,12 @@ html[data-game="cs2"] .scene[data-scene="cs2"],html[data-game="dota"] .scene[dat
 .btn--line{ box-shadow:inset 0 0 0 2px var(--ink); }
 .btn--ink{ background:var(--ink); color:var(--paper); }
 
+/* принтер билета */
+.mouth{ position:relative; flex:none; display:flex; align-items:flex-end; justify-content:center; height:44px; padding-bottom:8px; background:var(--ink); color:var(--on-night-2); font-size:var(--t-xs); line-height:1; }
+.mouth i{ position:absolute; left:10px; right:10px; top:8px; height:6px; background:#000; box-shadow:inset 0 2px 2px rgba(255,255,255,.08), 0 1px 0 rgba(243,240,234,.28); }
+.slip.is-printing .mouth i{ box-shadow:inset 0 2px 2px rgba(255,255,255,.08), 0 2px 0 var(--accent); }
+.slip.is-printing .slip-scroll,.slip.is-printing .slip-foot,.slip.is-printing .slip-h .clear{ pointer-events:none; }
+
 /* ---------- подвал ---------- */
 .foot{ padding:0 0 var(--s8); font-size:var(--t-xs); color:var(--ink-2); }
 .foot::before{ content:""; display:block; height:3px; margin-bottom:var(--s6); background:var(--ink); }
@@ -316,12 +328,13 @@ html[data-game="cs2"] .scene[data-scene="cs2"],html[data-game="dota"] .scene[dat
 @media (min-width:1101px) and (max-width:1360px){
   :root{ --side:344px; }
   .body{ gap:var(--s5); }
-  .grp-h,.row,.rrow{ grid-template-columns:104px minmax(0,1fr) 96px 36px 96px minmax(0,1fr) 120px; column-gap:var(--s2); }
+  .row{ grid-template-columns:116px minmax(0,1fr) 36px minmax(0,1fr) 44px; }
+  .rrow{ grid-template-columns:92px minmax(0,1fr) 88px minmax(0,1fr) 120px; }
   .row .more-w{ display:none; }
-  .team{ gap:var(--s2); }
-  .scene{ width:950px; }
-  .poster-ui{ gap:var(--s6); }
-  .motd{ width:256px; }
+  .odd{ padding-right:22px; gap:var(--s2); } .odd--b{ padding-right:var(--s3); padding-left:22px; }
+  .odd .nm{ gap:var(--s2); font-size:1rem; } .odd .nm .logo{ width:30px; height:30px; }
+  .gtabs,.motd{ width:560px; }
+  .motd-t b{ font-size:1.25rem; }
 }
 
 /* ---------- широкий экран: пока низ купона за краем, над краем стоит плашка с итогом, клик подводит купон ---------- */
@@ -332,10 +345,12 @@ html[data-game="cs2"] .scene[data-scene="cs2"],html[data-game="dota"] .scene[dat
 
 /* ---------- до 1100: купон шторкой, внизу плашка с итогом ---------- */
 @media (max-width:1100px){
-  :root{ --poster-h:340px; }
+  :root{ --poster-h:400px; }
   .body{ grid-template-columns:minmax(0,1fr); }
-  .scene{ width:860px; }
-  .gtab:not([aria-pressed="true"]){ background:var(--night); }
+  .poster{ clip-path:none; }
+  .poster-ui{ height:100%; padding:0; align-content:end; }
+  .gtabs{ gap:0; width:100%; }
+  .gtab{ background:var(--night); clip-path:none; }
   body.sheet-open{ overflow:hidden; }
   .rail{ position:static; }
   .slip{ position:fixed; left:auto; right:0; bottom:0; width:min(100%,440px); z-index:60; max-height:calc(100dvh - 40px); border:0; border-top:3px solid var(--ink); transform:translateY(100%); visibility:hidden; transition:transform 280ms var(--ease), visibility 0s linear 280ms; }
@@ -353,21 +368,16 @@ html[data-game="cs2"] .scene[data-scene="cs2"],html[data-game="dota"] .scene[dat
 
 /* ---------- до 900: строка матча в две кнопки с названиями команд ---------- */
 @media (max-width:900px){
-  .grp-h{ grid-template-columns:auto minmax(0,1fr); grid-template-areas:"n n"; min-height:32px; }
-  .cl{ display:none; }
   .row{ height:auto; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-areas:"t mk" "oa ob"; column-gap:var(--s2); row-gap:2px; padding:var(--s1) 0 var(--s4); }
   .t{ display:flex; align-items:baseline; gap:6px; min-width:0; font-size:var(--t-xs); white-space:nowrap; }
   .t > *{ flex:none; }
   .t b{ font-size:var(--t-s); }
   .t-bo{ display:inline; color:var(--ink-2); }
-  .t-bo::before,.t small::before{ content:"· "; color:var(--ink-3); }
-  .team,.bo{ display:none; }
-  .odd{ justify-content:space-between; gap:6px; padding:0 10px; }
-  .odd .nm{ display:flex; align-items:center; gap:6px; min-width:0; font-size:15px; font-weight:var(--w-b); }
-  .odd .nm span:not(.mono){ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .odd .nm .mono{ display:none; }
-  .odd .nm .logo{ width:18px; height:18px; }
-  .odd[disabled] .nm{ color:var(--ink-2); }
+  .t-bo,.t small{ margin-left:6px; }
+  .bo{ display:none; }
+  .odd{ height:52px; gap:6px; padding:0 18px 0 10px; } .odd--b{ padding:0 10px 0 18px; }
+  .odd .nm{ gap:7px; font-size:1rem; }
+  .odd .nm .logo{ width:24px; height:24px; }
   .mks{ padding-top:0; }
   .rrow{ grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"m me" "d me"; row-gap:2px; padding:var(--s2) 0; }
   .rm{ grid-area:m; display:flex; align-items:center; gap:var(--s2); }
@@ -378,19 +388,22 @@ html[data-game="cs2"] .scene[data-scene="cs2"],html[data-game="dota"] .scene[dat
 
 /* ---------- телефон ---------- */
 @media (max-width:700px){
-  :root{ --edge:16px; --top-h:56px; --poster-h:232px; }
+  :root{ --edge:16px; --top-h:56px; --poster-h:272px; }
   .nav,.acct{ display:none; }
   .brand{ font-size:1.25rem; }
   .balance{ padding:0 20px 0 18px; }
   .acc-menu{ top:calc(100% + 9px); }
 
-  .scene{ width:520px; right:-10px; }
-  .poster-ui{ align-items:flex-end; padding:0; }
-  .gtabs{ grid-template-columns:repeat(3,minmax(0,1fr)); gap:0; width:100%; }
-  .gtab{ grid-template-columns:auto auto; justify-content:center; gap:6px; height:48px; padding:0 4px; box-shadow:none; background:var(--night); }
+  .poster-ui{ padding:0; }
+  .gtab{ grid-template-columns:auto auto; grid-template-areas:"n c"; justify-content:center; column-gap:6px; height:52px; padding:0 4px; }
   .gtab .gmark,.gtab-w{ display:none; }
-  .gtab b{ font-size:var(--t-xs); }
-  .gtab[aria-pressed="true"]{ clip-path:none; }
+  .gtab b,.gtab small{ align-self:center; } .gtab b{ font-size:1rem; }
+  .snd{ margin-right:-8px; }
+  .odd{ padding:0 15px 0 7px; } .odd--b{ padding:0 7px 0 15px; }
+  .odd b{ font-size:1rem; }
+  .odd .nm{ gap:6px; font-size:.9375rem; } .odd .nm .logo{ width:22px; height:22px; }
+  .rm .logo{ width:22px; height:22px; }
+  .ra,.rb{ gap:6px; }
 
   .body{ gap:0; padding-top:var(--s5); padding-bottom:var(--s6); }
   .h2{ font-size:var(--t-m); }

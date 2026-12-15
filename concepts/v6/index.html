@@ -12,7 +12,7 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;600;900&display=swap">
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;600;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;600;900&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="v6.css?v=20261215k">
+<link rel="stylesheet" href="v6.css?v=20261215p">
 </head>
 <!-- Состояния купона: ?state=empty|two|changed|placed. Счёт: ?acc=demo|usdt. Игра: ?game=cs2|dota|lol. Шторка на телефоне: ?sheet=1 -->
 <body data-page="bets">
@@ -26,6 +26,7 @@
       <a href="../v5/wallet.html">Кошелёк</a>
     </nav>
     <div class="top-r">
+      <button class="snd" type="button" data-sound-toggle aria-pressed="true" aria-label="Звук"></button>
       <div class="acc" data-acc><button class="balance" type="button" data-acc-btn aria-haspopup="menu" aria-expanded="false"><b class="num" data-balance>9&#8239;500</b><span data-cur>DEMO</span></button></div>
       <a class="acct" href="../v5/bets.html#acct" data-acct>kirill_s</a>
     </div>
@@ -34,11 +35,7 @@
 
 <main>
   <section class="poster" id="poster" aria-labelledby="poster-h">
-    <div class="poster-stage" aria-hidden="true">
-      <img class="scene" data-scene="cs2" src="../../art/v6-scenes/cs2.webp" alt="" width="2560" height="1086">
-      <img class="scene" data-scene="dota" src="../../art/v6-scenes/dota.webp" alt="" width="2560" height="1086">
-      <img class="scene" data-scene="lol" src="../../art/v6-scenes/lol.webp" alt="" width="2560" height="1086">
-    </div>
+    <div class="poster-stage" id="poster-stage" aria-hidden="true"></div>
     <div class="wrap poster-ui">
       <h1 class="sr" id="poster-h">Ставки на CS2, Dota 2 и League of Legends</h1>
       <div class="gtabs" id="gtabs" role="group" aria-label="Игра"></div>
@@ -76,8 +73,11 @@
 <nav class="mnav" aria-label="Разделы" id="mnav"></nav>
 
 <script src="../v5/icons.js"></script>
-<script src="../v5/core.js?v=20261215k"></script>
-<script src="data.js?v=20261215k"></script>
-<script src="v6.js?v=20261215k"></script>
+<script src="../v5/core.js?v=20261215p"></script>
+<script src="data.js?v=20261215p"></script>
+<script src="v6.js?v=20261215p"></script>
+<script src="../../lab/v6/hero.js?v=20261215p"></script>
+<script src="scene.js?v=20261215p"></script>
+<script src="../../lab/v6/fx.js?v=20261215p"></script>
 </body>
 </html>

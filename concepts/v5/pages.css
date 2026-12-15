@@ -213,13 +213,11 @@
 .mb-stats{ display:grid; grid-template-columns:minmax(0,1.2fr) repeat(2, minmax(0,1fr)); margin-top:var(--s5); border-top:1px solid var(--night-rule); }
 .ms{ display:grid; align-content:start; gap:var(--s2); padding:var(--s4) var(--s5) 0; border-left:1px solid var(--night-rule); }
 .ms:first-child{ padding-left:0; border-left:0; }
-.ms dt{ font-size:var(--t-xs); font-weight:var(--w-b); color:var(--on-night-2); }
+.ms dt{ font-size:1rem; font-weight:var(--w-b); color:var(--on-night-2); }
 .ms dd{ display:flex; flex-wrap:wrap; align-items:center; gap:6px var(--s4); }
-.ms dd > b{ font:var(--w-b) var(--t-l)/1 var(--f-display); font-variant-numeric:tabular-nums; white-space:nowrap; }
-.ms dd > span{ font-size:var(--t-xs); color:var(--on-night-2); line-height:1.4; }
-.ms--net dd{ align-items:baseline; gap:var(--s3); }
-.ms--net .ms-big{ font:var(--w-dot) 3.5rem/.75 var(--f-dot); color:var(--accent); }
-.ms--net dd > span{ font:var(--w-b) var(--t-m)/1 var(--f-display); color:var(--on-night); }
+.ms dd > b{ font:var(--w-b) 1.75rem/1.1 var(--f-display); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.ms dd > span{ font-size:1rem; color:var(--on-night-2); line-height:1.4; }
+.ms-up{ color:#7EDC9F; }
 .ms-sq{ display:flex; flex-wrap:wrap; gap:4px; }
 .ms-sq i{ width:14px; height:14px; background:var(--night-2); box-shadow:inset 0 0 0 1px var(--night-rule); }
 .ms-sq i.w{ background:var(--accent); box-shadow:none; }
@@ -232,69 +230,55 @@
 .mb-day:first-child{ margin-top:var(--s5); }
 .mb-day-h{ display:flex; align-items:baseline; gap:var(--s3); padding-bottom:var(--s2); margin-bottom:var(--s4); border-bottom:2px solid var(--ink); font:var(--w-x) var(--t-m)/1.2 var(--f-display); text-transform:uppercase; }
 .mb-day-h span{ font:var(--w-m) var(--t-xs)/1 var(--f-text); text-transform:none; color:var(--ink-3); }
-/* экспресс занимает столько колонок, сколько в нём исходов: исходы встают рядом, и все чеки в ряду одной высоты без пустот */
-.mb-grid{ display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); grid-auto-flow:dense; gap:var(--s5) var(--s4); align-items:stretch; }
-.tk--w2{ grid-column:span 2; }
-.tk--w3{ grid-column:1 / -1; }
+.mb-grid{ display:grid; gap:var(--s4); }
 
-/* чек ставки: белая бумага, зубцы сверху, итог в чёрном блоке прижат к низу */
-.tk{ position:relative; display:flex; flex-direction:column; min-width:0; background:#FFFFFF; color:var(--ink); font:var(--w-m) .875rem/1.35 var(--f-text);
-  -webkit-mask:radial-gradient(circle 4px at 6px 0, transparent 98%, #000) 0 0 / 12px 100% repeat-x; mask:radial-gradient(circle 4px at 6px 0, transparent 98%, #000) 0 0 / 12px 100% repeat-x; }
-.tk-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:var(--s3); padding:20px 20px 12px; }
-.tk-top b{ font:var(--w-b) var(--t-s)/1.2 var(--f-display); }
-.tk-top span{ color:var(--ink-2); text-align:right; font-variant-numeric:tabular-nums; }
-.tk-legs{ flex:1; display:grid; align-content:start; column-gap:var(--s5); list-style:none; padding:0 20px; }
-.tk--w2 .tk-legs{ grid-template-columns:repeat(2, minmax(0,1fr)); }
-.tk--w3 .tk-legs{ grid-template-columns:repeat(3, minmax(0,1fr)); }
-.tk-leg{ min-width:0; padding:12px 0 16px; border-top:1.5px dashed rgba(14,13,12,.35); }
-.tk-g{ display:flex; align-items:center; gap:var(--s2); color:var(--ink-2); }
-.tk-g span{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.tk-n{ flex:none; display:grid; place-items:center; width:24px; height:24px; background:var(--ink); color:#FFFFFF; font:var(--w-b) var(--t-xs)/1 var(--f-display); font-style:normal; }
-.tk-chip{ flex:none; display:inline-flex; align-items:center; gap:5px; height:24px; padding:0 8px; background:var(--g); color:var(--ink); font:var(--w-b) var(--t-xs)/1 var(--f-display); text-transform:uppercase; }
-.tk-chip .gmark{ width:14px; height:14px; }
-.tk-m{ display:flex; justify-content:space-between; align-items:baseline; gap:var(--s3); margin-top:var(--s2); }
-.tk-m b{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:var(--w-b) var(--t-s)/1.25 var(--f-text); }
-.tk-when{ flex:none; color:var(--ink-2); white-space:nowrap; }
-.tk-when--live{ color:var(--ink); font-weight:var(--w-b); }
-.tk-p{ display:grid; grid-template-columns:minmax(0,1fr) auto 22px; align-items:center; gap:var(--s3); min-height:44px; margin-top:var(--s2); padding:var(--s2) var(--s3); background:var(--paper); }
-.tk-p span{ font-weight:var(--w-b); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.tk-p b{ font:var(--w-b) var(--t-s)/1 var(--f-display); }
-.tk-mk{ display:grid; place-items:center; width:22px; height:22px; font-style:normal; color:var(--ink-3); }
-.tk-mk .ic{ width:14px; height:14px; stroke-width:3; }
-.tk-leg--won .tk-mk{ background:var(--win); color:#FFFFFF; }
-.tk-leg--lost .tk-mk{ box-shadow:inset 0 0 0 2px var(--ink-3); color:var(--ink-3); }
-.tk-leg--lost .tk-p span{ text-decoration:line-through; text-decoration-thickness:2px; color:var(--ink-3); }
-.tk-leg--lost .tk-p b{ color:var(--ink-3); }
-.tk-leg--void .tk-mk{ box-shadow:inset 0 0 0 2px var(--ink); color:var(--ink); }
-.tk-leg--live .tk-mk{ color:var(--ink); }
+/* билет: белая бумага слева, чёрный корешок с деньгами справа, между ними перфорация */
+.tk{ display:grid; grid-template-columns:minmax(0,1fr) 520px; min-width:0; color:var(--ink); }
+.tk p{ margin:0; }
+.tk-legs{ list-style:none; display:grid; padding:0 var(--s6); background:#FFFFFF;
+  -webkit-mask:radial-gradient(circle 4px at 0 6px, transparent 98%, #000) 0 0 / 100% 12px repeat-y; mask:radial-gradient(circle 4px at 0 6px, transparent 98%, #000) 0 0 / 100% 12px repeat-y; }
+.tk-leg{ display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:var(--s5); align-items:center; min-width:0; padding:22px 0; }
+.tk-leg + .tk-leg{ border-top:2px dashed var(--rule-2, rgba(14,13,12,.28)); }
+.tk-match,.tk-pick{ display:grid; gap:10px; min-width:0; }
+.tk-m{ display:flex; flex-wrap:wrap; align-items:center; gap:6px var(--s3); font:var(--w-b) 1.25rem/1.2 var(--f-text); }
+.tk-m i{ font-style:normal; font-weight:var(--w-m); font-size:1rem; color:var(--ink-3); }
+.tk-t{ display:inline-flex; align-items:center; gap:10px; white-space:nowrap; }
+.tk-t .logo{ width:32px; height:32px; object-fit:contain; filter:brightness(0); }
+.tk-t--o{ font-weight:var(--w-m); color:var(--ink-2); }
+.tk-g{ display:flex; align-items:center; gap:var(--s3); font-size:1rem; line-height:1.3; color:var(--ink-2); }
+.tk-chip{ flex:none; display:inline-flex; align-items:center; gap:6px; height:26px; padding:0 10px; background:var(--g); color:var(--ink); font:var(--w-b) .875rem/1 var(--f-display); text-transform:uppercase; }
+.tk-chip .gmark{ width:15px; height:15px; }
+.tk-p{ display:flex; align-items:baseline; justify-content:space-between; gap:var(--s4); padding-left:var(--s3); border-left:5px solid var(--g); font-size:1.125rem; line-height:1.3; }
+.tk-p b{ min-width:0; font-weight:var(--w-b); }
+.tk-p span{ font:var(--w-b) 1.375rem/1 var(--f-display); }
+.tk-when{ display:flex; align-items:center; gap:var(--s2); padding-left:17px; font-size:1rem; line-height:1.3; color:var(--ink-2); }
+.tk-when .ic{ flex:none; width:18px; height:18px; stroke-width:2.5; }
+.tk-leg--live .tk-when{ color:var(--ink); font-weight:var(--w-b); }
+.tk-leg--won .tk-when{ color:var(--win); font-weight:var(--w-b); }
+.tk-leg--lost .tk-when{ color:#B3261E; font-weight:var(--w-b); }
 
-.tk-sum{ display:grid; gap:2px; margin-top:auto; padding:14px 20px 16px; background:var(--ink); color:var(--on-night); }
-.tk-row{ display:flex; justify-content:space-between; gap:var(--s3); color:var(--on-night-2); }
-.tk-row b{ font-weight:var(--w-b); color:var(--on-night); }
-/* широкий чек: значение стоит рядом с подписью, а не на другом краю */
-.tk--w2 .tk-row, .tk--w3 .tk-row{ justify-content:flex-start; }
-.tk--w2 .tk-row span, .tk--w3 .tk-row span{ width:112px; }
-.tk-res{ display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:var(--s3); row-gap:4px; align-items:end; margin-top:var(--s2); padding-top:10px; border-top:1px solid var(--night-rule); }
-.tk-res > span:first-child{ grid-column:1; color:var(--on-night-2); }
-.tk-win{ grid-column:1 / -1; font:var(--w-b) var(--t-m)/1.2 var(--f-display); font-variant-numeric:tabular-nums; white-space:nowrap; color:#7EDC9F; }
-.tk-win--lost{ color:var(--on-night-3); }
-.tk-win--void, .tk-win--wait{ color:var(--on-night); }
-/* штамп только там, где деньги вернулись: «Выиграла» и «Возврат». «Ждёт» и «Проиграла» обычным текстом */
-.tk-stamp{ grid-column:2; grid-row:1; margin:-18px 0 2px; padding:5px 8px; background:#FFFFFF; border:3px solid currentColor; font:var(--w-x) var(--t-xs)/1 var(--f-display); text-transform:uppercase; transform:rotate(-5deg); }
-.tk-stamp--won{ color:var(--win); }
-.tk-stamp--void{ color:var(--ink); }
-.tk-word{ grid-column:2; grid-row:1; font-weight:var(--w-b); color:var(--on-night); }
+.tk-sum{ display:grid; align-content:center; gap:var(--s3); padding:20px var(--s5) 18px; background:var(--ink); color:var(--on-night);
+  -webkit-mask:radial-gradient(circle 4px at 0 6px, transparent 98%, #000) 0 0 / 100% 12px repeat-y; mask:radial-gradient(circle 4px at 0 6px, transparent 98%, #000) 0 0 / 100% 12px repeat-y; }
+.tk-st{ display:flex; align-items:center; gap:var(--s3); font-size:1rem; color:var(--on-night-2); }
+.tk-st b{ padding:7px 14px 7px 12px; background:var(--on-night); color:var(--ink); clip-path:polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); font:var(--w-x) .875rem/1 var(--f-display); text-transform:uppercase; }
+.tk--won .tk-st b{ background:#7EDC9F; }
+.tk--lost .tk-st b{ background:var(--night-2); color:var(--on-night-2); }
+.tk-money{ display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1.3fr); gap:var(--s5); margin:0; }
+.tk-money dt{ margin-bottom:6px; font-size:1rem; line-height:1.2; color:var(--on-night-2); white-space:nowrap; }
+.tk-money dd{ margin:0; font:var(--w-b) 1.25rem/1.1 var(--f-display); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.tk-money small{ font:var(--w-b) .875rem/1 var(--f-text); color:var(--on-night-2); }
+.tk-win dd{ font-size:1.5rem; line-height:.92; }
+.tk--won .tk-win dd{ color:#7EDC9F; }
+.tk--lost .tk-win dd{ color:var(--on-night-2); }
+.tk-no{ font-size:.875rem; line-height:1.2; color:var(--on-night-2); }
 
 .mb-empty{ display:grid; justify-items:start; gap:var(--s4); max-width:520px; margin-top:var(--s7); }
 .mb-empty p{ color:var(--ink-2); }
 .mb-empty p b{ color:var(--ink); }
 .mb-empty .auth-go{ max-width:320px; }
 
-@media (max-width:1380px){ .mb-grid{ grid-template-columns:repeat(3, minmax(0,1fr)); } }
-@media (max-width:1100px){
-  .mb-grid{ grid-template-columns:repeat(2, minmax(0,1fr)); }
-  .tk--w3 .tk-legs{ grid-template-columns:repeat(2, minmax(0,1fr)); }
-}
+@media (max-width:1240px){ .tk{ grid-template-columns:minmax(0,1fr) 400px; } .tk-legs{ padding:0 var(--s5); } .tk-leg{ grid-template-columns:minmax(0,1fr); gap:var(--s4); } .tk-money{ gap:var(--s4); } .tk-money dd{ font-size:1.125rem; } .tk-win dd{ font-size:1.25rem; } }
+@media (max-width:900px){ .tk{ grid-template-columns:minmax(0,1fr); } .tk-sum,.tk-legs{ -webkit-mask:none; mask:none; } }
 @media (max-width:760px){
   .mb-band{ clip-path:polygon(0 0, 100% 0, 100% calc(100% - 28px), 0 100%); }
   .mb-band-in{ padding-top:20px; padding-bottom:52px; }
@@ -302,11 +286,10 @@
   .mb-head{ flex-direction:column; align-items:stretch; gap:var(--s3); }
   .mb-acct{ justify-content:space-between; gap:var(--s3); }
   /* сводка: одна строка из трёх чисел, пояснения остаются на ПК */
-  .mb-stats{ grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr); margin-top:var(--s3); }
-  .ms{ gap:6px; padding:var(--s3) 0 0 var(--s3); }
-  .ms dd > b, .ms--net .ms-big{ font:var(--w-b) var(--t-s)/1.2 var(--f-display); }
-  .ms dd > span, .ms--net dd > span{ display:none; }
-  .ms .th{ width:.25em; }
+  .mb-stats{ grid-template-columns:minmax(0,1fr); margin-top:var(--s3); }
+  .ms{ grid-template-columns:88px minmax(0,1fr); align-items:baseline; gap:var(--s3); padding:var(--s3) 0; border-left:0; border-bottom:1px solid var(--night-rule); }
+  .ms dd > b{ font-size:1.125rem; }
+  .ms dd{ gap:2px var(--s3); }
   .mb-body{ padding-top:var(--s2); padding-bottom:var(--s7); }
   .mb-bar{ flex-direction:column; align-items:stretch; gap:var(--s2); }
   .mb-bar .stabs{ width:calc(100% + var(--edge) * 2); margin:0 calc(var(--edge) * -1); padding:0 var(--edge); overflow-x:auto; scrollbar-width:none; gap:var(--s4); }
@@ -318,14 +301,13 @@
   .mb-day{ margin-top:var(--s6); }
   .mb-day:first-child{ margin-top:20px; }
   .mb-day-h{ margin-bottom:var(--s3); font-size:var(--t-s); }
-  .mb-grid, .tk--w2 .tk-legs, .tk--w3 .tk-legs{ grid-template-columns:minmax(0,1fr); }
-  .mb-grid{ gap:var(--s4); }
-  .tk--w2, .tk--w3{ grid-column:auto; }
-  .tk--w2 .tk-row, .tk--w3 .tk-row{ justify-content:space-between; }
-  .tk--w2 .tk-row span, .tk--w3 .tk-row span{ width:auto; }
-  .tk-top{ padding:18px var(--s4) 12px; }
   .tk-legs{ padding:0 var(--s4); }
-  .tk-sum{ padding:14px var(--s4) 16px; }
+  .tk-leg{ padding:var(--s4) 0; }
+  .tk-m{ font-size:1.125rem; }
+  .tk-t .logo{ width:26px; height:26px; }
+  .tk-sum{ padding:var(--s4) var(--s4) 18px; }
+  .tk-st{ justify-content:space-between; }
+  .tk-money{ gap:var(--s3); }
 }
 
 /* короткая страница: подвал у нижнего края окна */
