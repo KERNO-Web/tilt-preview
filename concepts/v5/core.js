@@ -12,7 +12,7 @@
   const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* приватный режим: живём без памяти */ } };
   const fmt = new Intl.NumberFormat('ru-RU');
-  const money = (n) => fmt.format(Math.round(n)).replace(/\s/g, '\u202F');
+  const money = (n) => fmt.format(Math.round(n)).replace(/\s/g, '\u00A0');
   const I = (n, c = 'ic') => `<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${(window.TILT_ICONS || {})[n] || ''}</svg>`;
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

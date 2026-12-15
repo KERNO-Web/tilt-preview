@@ -95,7 +95,9 @@
         [-1000, 640, 300, -100, 24, 'solid'], [-820, 860, 820, 0, 80, 'dots'],
         [-80, 900, 1050, 300, 14, 'solid'], [-1050, 360, -40, -170, 46, 'dots'],
       ],
-      fig: { src: 'dota-duo', cx: 20, top: 30, h: 760, fade: { r: 0.03 } },
+      fig: { src: 'dota-duo', cx: 20, top: 30, h: 760, fade: { r: 0.03 },
+        // рисунок остаётся как нарисован (серые тени, родной красный), точки только в широких тенях и не на лицах [x1, y1, x2, y2]
+        keep: { clean: [[410, 20, 800, 400], [1130, 50, 1380, 360]], cov: 0.8, size: 0.8 } },
       narrow: { focus: 170, dx: 0, word: { cx: 120, cy: 150 } },
     },
     {
@@ -157,8 +159,8 @@
         const mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = (mx - mn) / 255;
         const L = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
         if (sat < 0.11) {
-          if (L > 0.25 && L < 0.72) {                 // тень → чёрное ложе + тон для точек
-            B8[i] = INK[0]; B8[i + 1] = INK[1]; B8[i + 2] = INK[2]; B8[i + 3] = a;
+          if (L > 0.25 && L < 0.72) {                 // тень → чёрное ложе (или родной серый) + тон для точек
+            B8[i] = keepColor ? r : INK[0]; B8[i + 1] = keepColor ? g : INK[1]; B8[i + 2] = keepColor ? b : INK[2]; B8[i + 3] = a;
             gray[p] = 1 + Math.round(L * 254);
           } else {                                    // чёрное и белое — плоско, как есть
             K8[i] = r; K8[i + 1] = g; K8[i + 2] = b; K8[i + 3] = a;
@@ -205,7 +207,7 @@
 
   /* Полутон тени: ровная сетка под 45°, ближайший сосед на расстоянии step (px картинки).
      Радиус — от доли тени в окрестности (точки мельчают к краю тени) и от тона. */
-  function buildDots(pl, step) {
+  function buildDots(pl, step, keep) {
     const { w, h, gray, alpha } = pl;
     const s = step / Math.SQRT2;
     const xs = [], ys = [], rs = [];
@@ -227,8 +229,9 @@
           if (g) { cov += alpha[q] / 255; tone += (g - 1) / 254; nt++; }
         }
         cov /= 25; if (!nt) continue;
+        if (keep && (cov < keep.cov || keep.clean.some((c) => x > c[0] && x < c[2] && y > c[1] && y < c[3]))) continue;
         const L = tone / nt;
-        const r = 0.5 * step * 0.96 * Math.sqrt(cov) * (0.78 + 0.22 * clamp((L - 0.3) / 0.3, 0, 1));
+        const r = (keep ? keep.size : 1) * 0.5 * step * 0.96 * Math.sqrt(cov) * (0.78 + 0.22 * clamp((L - 0.3) / 0.3, 0, 1));
         if (r < step * 0.1) continue;
         xs.push(x); ys.push(y); rs.push(r);
       }
@@ -381,7 +384,7 @@
         f.lvA = zs.map((z) => figA(f, z));
         f.lvs = f.lvA.map((a) => {
           const step = Math.round((DOT_STEP / a) * 4) / 4;
-          if (!f.levels.has(step)) f.levels.set(step, buildDots(f.pl, step));
+          if (!f.levels.has(step)) f.levels.set(step, buildDots(f.pl, step, f.spec.keep));
           return f.levels.get(step);
         });
       }
@@ -857,9 +860,9 @@
         if (wm) jobs.push({ zone: zn, layer: 'mask', spec: wm });
         jobs.push({ zone: zn, layer: 'fig', spec: zn.fig });
       });
-      const imgs = await Promise.all(jobs.map((j) => loadImg(ART + j.spec.src + '.webp')));
+      const imgs = await Promise.all(jobs.map((j) => loadImg(ART + j.spec.src + '.webp?v=20261215r')));
       jobs.forEach((j, i) => {
-        figs.push({ zone: j.zone, layer: j.layer, spec: j.spec, spec0: Object.assign({}, j.spec), pl: makePlates(imgs[i], j.zone.accent, j.zone.gold, j.spec.fade || {}, j.zone.keepColor), levels: new Map(), lv: null, g: null });
+        figs.push({ zone: j.zone, layer: j.layer, spec: j.spec, spec0: Object.assign({}, j.spec), pl: makePlates(imgs[i], j.zone.accent, j.zone.gold, j.spec.fade || {}, j.zone.keepColor || !!j.spec.keep), levels: new Map(), lv: null, g: null });
       });
       // порядок рисования: дальний план всех зон (лицо), затем персонажи
       figs.sort((a, b) => (a.layer === b.layer ? 0 : a.layer === 'mask' ? -1 : 1));
