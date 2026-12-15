@@ -41,7 +41,8 @@
     { no: '481877', d: 1, time: '10:03', amount: 1000, legs: [['r7', 1, 1.62]] },
     { no: '481655', d: 2, time: '19:30', amount: 700, legs: [['r10', 0, 1.52], ['r9', 0, 1.78]] },
     { no: '481610', d: 2, time: '15:15', amount: 1500, legs: [['r8', 0, 1.74]] },
-    { no: '481598', d: 2, time: '11:20', amount: 400, legs: [['r11', 0, 2.05]] },
+    { no: '481598', d: 2, time: '11:20', amount: 475, legs: [['r11', 0, 2.05]] },
+    { no: '481544', d: 2, time: '10:05', amount: 7.5, cur: 'USDT', legs: [['r8', 0, 1.74]] },
   ];
 
   const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -66,13 +67,18 @@
     if (legs.some((l) => l.st === 'lost')) st = 'lost';
     else if (legs.every((l) => l.st === 'void')) st = 'void';
     else if (legs.every((l) => l.st === 'won' || l.st === 'void')) st = 'won';
-    const day = own ? today.getTime() : today.getTime() - raw.d * DAY;
+    const at = own && raw.at ? new Date(C.demoTime(raw.at)) : null, day = own ? (at ? new Date(at).setHours(0, 0, 0, 0) : today.getTime()) : today.getTime() - raw.d * DAY;
     const cur = raw.cur === 'USDT' ? 'USDT' : 'DEMO', R = cur === 'USDT' ? (x) => Math.round(x * 100) / 100 : Math.round;
-    return { no: raw.no, day, time: raw.time, amount: raw.amount, cur, legs, odds, st, own: !!own,
+    const time = at ? `${at.getHours()}:${String(at.getMinutes()).padStart(2, '0')}` : raw.time;
+    const [hh, mm] = time.split(':');
+    return { no: raw.no, day, time, ts: at ? +at : day + (hh * 60 + +mm) * 6e4, fresh: own && (!at || Date.now() - raw.at < 5 * 6e4), amount: raw.amount, cur, legs, odds, st, own: !!own,
       games: [...new Set(legs.map((l) => MT[l.m].g))],
       pay: st === 'won' ? R(raw.amount * odds) : st === 'void' ? raw.amount : st === 'wait' ? R(raw.amount * odds) : 0 };
   }
-  const ALL = [...C.bets().map((b) => build(b, true)), ...SEED.map((b) => build(b))].filter(Boolean);
+  const ALL = [...C.bets().map((b) => build(b, true)), ...(C.isDemo() ? SEED.map((b) => build(b)) : [])].filter(Boolean);
+  C.betTitle = (b) => { const l = b.legs[0], m = MT[l.m]; return b.legs.length > 1 ? `Экспресс из ${b.legs.length}` : `${C.tshort(m.a)} vs ${C.tshort(m.b)}`; };
+  C.myBets = ALL;                          // профиль и рейтинг считают по этим же ставкам
+  if (!$('#mb-list')) return;
 
   /* ---------- шапка полосы: игрок или гость ---------- */
   function acct() {
@@ -80,13 +86,12 @@
     if (u) {
       const since = u.since ? new Date(u.since) : null;
       box.innerHTML = `<div class="mb-who">${I('user')}<span><b>${esc(u.login)}</b>${since ? `на TILT с ${since.getDate()} ${MONTHS[since.getMonth()]}` : 'игрок TILT'}</span></div>
-        <button class="mb-out" type="button" data-out>${I('log-out')}<span>Выйти</span></button>`;
+        <a class="mb-out" href="profile.html">${I('user')}<span>Профиль</span></a>`;
     } else {
-      box.innerHTML = `<p class="mb-guest">Ты не вошёл: ниже демо-ставки этого браузера. Войди, чтобы они сохранились за тобой.</p>
+      box.innerHTML = `<p class="mb-guest">Войди, чтобы видеть свои ставки</p>
         <a class="mb-in" href="login.html">${I('log-in')}<span>Войти</span></a>`;
     }
   }
-  document.addEventListener('click', (e) => { if (e.target.closest('[data-out]')) { C.signOut(); acct(); } });
 
   /* ---------- сводка ---------- */
   function stats() {
@@ -145,7 +150,7 @@
           <div><dt>Коэф.</dt><dd>${b.odds.toFixed(2)}</dd></div>
           <div class="tk-win"><dt>${rl}</dt><dd>${A(rv)}</dd></div>
         </dl>
-        <p class="tk-no">№ ${b.no}, ${b.own ? 'только что' : `${b.st === 'wait' ? dayShort(b.day) + ' ' : ''}в ${b.time}`}</p>
+        <p class="tk-no">№ ${b.no}, ${b.fresh ? 'только что' : `${b.st === 'wait' ? dayShort(b.day) + ' ' : ''}в ${b.time}`}</p>
       </div>
     </article>`;
   }
@@ -167,7 +172,7 @@
     const rows = mine().filter((b) => byGame(b) && (F.st === 'all' || b.st === F.st));
     if (!rows.length) {
       const t = { wait: 'Сейчас ничего не ждёт расчёта', won: 'Выигрышей пока нет', lost: 'Проигрышей нет', void: 'Возвратов не было', all: `Ставок со счёта ${C.account()} пока нет` }[F.st];
-      $('#mb-list').innerHTML = `<div class="mb-empty"><p><b>${t}${F.g !== 'all' ? ` в ${C.GAME[F.g]}` : ''}.</b> Нажми на коэффициент в линии, и чек появится здесь.</p><a class="auth-go" href="${C.HOME}"><span>К матчам</span></a></div>`;
+      $('#mb-list').innerHTML = `<div class="mb-empty"><p><b>${t}${F.g !== 'all' ? ` в ${C.GAME[F.g]}` : ''}.</b> Нажми на коэффициент в линии, и чек появится здесь</p><a class="auth-go" href="${C.HOME}"><span>К матчам</span></a></div>`;
       return;
     }
     const live = rows.filter((b) => b.st === 'wait'), days = [];

@@ -11,7 +11,7 @@
   /* ---------- ячейка коэффициента ---------- */
   function oddCell(o, m, t) {
     if (!editable(m)) return `<span class="oddc"><span class="mute n">${odds(o.odds)}</span></span>`;
-    return `<span class="oddc"><button type="button" class="odd${o.manual ? ' odd--man' : ''}" data-odd="${o.id}" aria-label="${esc(side(o.side) + ', ' + t.short)}: ${odds(o.odds)}${o.manual ? ', выставлен вручную' : ''}. Изменить">${odds(o.odds)}</button>${o.manual ? `<span class="man">вручную · <button type="button" data-reset="${o.id}" aria-label="Вернуть коэффициент из API: ${odds(o.apiOdds)}">к API ${odds(o.apiOdds)}</button></span>` : ''}</span>`;
+    return `<span class="oddc"><button type="button" class="odd${o.manual ? ' odd--man' : ''}" data-odd="${o.id}" aria-label="${esc(side(o.side) + ', ' + t.short)}: ${odds(o.odds)}${o.manual ? ', выставлен вручную' : ''}. Изменить">${odds(o.odds)}</button>${o.manual ? `<span class="man">вручную, <button type="button" data-reset="${o.id}" aria-label="Вернуть коэффициент из API: ${odds(o.apiOdds)}">к API ${odds(o.apiOdds)}</button></span>` : ''}</span>`;
   }
   function riskCell(m) {
     const [o1, o2] = m.markets[0].outcomes;
@@ -29,7 +29,7 @@
     const cls = [open ? 'is-open' : '', !m.visible ? 'is-off' : ''].filter(Boolean).join(' ');
     return `<tr data-id="${m.id}"${cls ? ` class="${cls}"` : ''}>
       <td class="min"><b class="n">${tf.format(d)}</b><span class="sub">${when(m.startTime, 'day')}</span></td>
-      <td><div class="tm">${gmark(m.game)}${team2(m).replace('<div class="tm">', '').replace(/<\/div>$/, '')}</div><span class="sub">${esc(m.tournament.name)}${m.stage ? ', ' + esc(m.stage) : ''} · BO${m.bestOf}</span></td>
+      <td><div class="tm">${gmark(m.game)}${team2(m).replace('<div class="tm">', '').replace(/<\/div>$/, '')}</div><span class="sub">${esc(m.tournament.name)}${m.stage ? ', ' + esc(m.stage) : ''}, BO${m.bestOf}</span></td>
       <td class="min">${m.settleIncomplete ? chip(`${I('triangle-alert')}Расчёт не завершён`, 'alarm') : ST.match(m)}${m.score ? ` <b class="n">${m.score.team1}:${m.score.team2}</b>` : ''}${m.resultAlarm ? `<span class="sub">${chip(`${I('triangle-alert')}Итог оспорен`, 'alarm')}</span>` : ''}<span class="sub">${m.top ? 'в топе' : ''}${m.top && !m.visible ? ', ' : ''}${!m.visible ? 'скрыт' : ''}</span></td>
       <td class="min">${SRC[m.source] || esc(m.source)}</td>
       <td class="r">${oddCell(o1, m, m.team1)}</td><td class="r">${oddCell(o2, m, m.team2)}</td>
@@ -45,20 +45,20 @@
   function expand(m) {
     const can = editable(m);
     const riskT = (cur) => m.markets[0].outcomes.map((o) => `${side(o.side)} ${amt(o.risk[cur], { whole: true })}`).join(', ');
-    const alarm = m.settleIncomplete || m.resultAlarm ? `<div class="warn warn--bad xp-al" role="note">${m.settleIncomplete ? `<b>Ручной расчёт начат и не завершён.</b><span>Часть ставок могла остаться без выплаты. Повтор тем же результатом безопасен: уже рассчитанные ставки не изменятся.</span>` : ''}${m.resultAlarm ? `<b>Провайдер статистики спорит с итогом.</b><span>${esc(m.resultAlarm)}. Карты не изменены. Сверь с официальным источником: ручной расчёт или перерасчёт снимет тревогу.</span>` : ''}</div>` : '';
+    const alarm = m.settleIncomplete || m.resultAlarm ? `<div class="warn warn--bad xp-al" role="note">${m.settleIncomplete ? `<b>Ручной расчёт начат и не завершён.</b><span>Часть ставок могла остаться без выплаты. Повтор тем же результатом безопасен: уже рассчитанные ставки не изменятся</span>` : ''}${m.resultAlarm ? `<b>Провайдер статистики спорит с итогом.</b><span>${esc(m.resultAlarm)}. Карты не изменены. Сверь с официальным источником: ручной расчёт или перерасчёт снимет тревогу</span>` : ''}</div>` : '';
     return `<div class="xp">${alarm}
       <div class="xp-b"><b>Рынки и коэффициенты</b>
         <table class="mk-t"><thead><tr><th scope="col">Рынок</th><th scope="col" class="r">П1 ${esc(m.team1.short)}</th><th scope="col" class="r">П2 ${esc(m.team2.short)}</th><th scope="col" class="r">Ставок</th></tr></thead><tbody>
         ${m.markets.map((mk) => `<tr><td>${mkName(mk)}${!mk.open && can ? ' <span class="chip chip--mute">закрыт</span>' : ''}</td><td class="r">${oddCell(mk.outcomes[0], m, m.team1)}</td><td class="r">${oddCell(mk.outcomes[1], m, m.team2)}</td><td class="r n">${mk.outcomes[0].bets + mk.outcomes[1].bets}</td></tr>`).join('')}
         </tbody></table>
-        <p>${can ? 'Кэф правится кликом по числу. Ручной кэф воркер не перезаписывает, пока не вернёшь его к API.' : 'Матч не принимает ставки, коэффициенты только для истории.'}</p></div>
+        <p>${can ? 'Кэф правится кликом по числу. Ручной кэф воркер не перезаписывает, пока не вернёшь его к API.' : 'Матч не принимает ставки, коэффициенты только для истории'}</p></div>
       <div class="xp-b"><b>Ставки и риск</b><dl class="kv">
-        <dt>Ставок</dt><dd><b>${m.betsCount}</b>, ждут расчёта ${m.pendingBets} · <a class="lnk" href="#bets?match=${m.id}">все ставки</a></dd>
+        <dt>Ставок</dt><dd><b>${m.betsCount}</b>, ждут расчёта ${m.pendingBets}, <a class="lnk" href="#bets?match=${m.id}">все ставки</a></dd>
         <dt>Риск USDT</dt><dd>${riskT('USDT')}</dd><dt>Риск DEMO</dt><dd>${riskT('DEMO')}</dd>
-        <dt>Источник</dt><dd>${SRC[m.source] || esc(m.source)} · <span class="hash">${esc(m.apiId)}</span></dd>
-        <dt>Начало</dt><dd>${when(m.startTime)}${m.actualStartTime ? ` · фактически ${when(m.actualStartTime)}` : ''}</dd>
-        ${m.settled ? `<dt>Итог</dt><dd>победа ${side(m.settled.winnerSide)} ${esc(m.settled.winnerSide === 'TEAM1' ? m.team1.short : m.team2.short)}${m.settled.n > 1 ? `, перерасчёт №${m.settled.n - 1}` : ''} · ${when(m.settled.at)}${m.settled.comment ? ` · «${esc(m.settled.comment)}»` : ''}</dd>` : ''}
-        ${m.cancelled ? `<dt>Отмена</dt><dd>${esc(m.cancelled.reason)} · ${when(m.cancelled.at)}</dd>` : ''}
+        <dt>Источник</dt><dd>${SRC[m.source] || esc(m.source)}, <span class="hash">${esc(m.apiId)}</span></dd>
+        <dt>Начало</dt><dd>${when(m.startTime)}${m.actualStartTime ? `, фактически ${when(m.actualStartTime)}` : ''}</dd>
+        ${m.settled ? `<dt>Итог</dt><dd>победа ${side(m.settled.winnerSide)} ${esc(m.settled.winnerSide === 'TEAM1' ? m.team1.short : m.team2.short)}${m.settled.n > 1 ? `, перерасчёт №${m.settled.n - 1}` : ''}, ${when(m.settled.at)}${m.settled.comment ? `, «${esc(m.settled.comment)}»` : ''}</dd>` : ''}
+        ${m.cancelled ? `<dt>Отмена</dt><dd>${esc(m.cancelled.reason)}, ${when(m.cancelled.at)}</dd>` : ''}
         <dt>Трансляция</dt><dd>${m.streamUrl ? `<a class="lnk" href="${esc(m.streamUrl)}" target="_blank" rel="noopener">${esc(m.streamUrl.replace(/^https:\/\//, ''))}</a>` : '<span class="mute">нет</span>'}</dd></dl></div>
       <div class="xp-b"><b>Действия</b><div class="xp-acts">
         <button class="b" type="button" data-stream>${I('link')}${m.streamUrl ? 'Сменить трансляцию' : 'Добавить трансляцию'}</button>
@@ -86,7 +86,7 @@
       const box = $('#m-list', main);
       let items = [], open = new Set(), tmr;
       const statusOpts = (fc) => [['', 'Все статусы', fc && fc.all], ['NEED_SETTLE', 'Ждут расчёта', fc && fc.NEED_SETTLE], ['ALARM', 'С тревогой', fc && fc.ALARM], ['LIVE', 'Лайв', fc && fc.LIVE], ['SCHEDULED', 'Скоро', fc && fc.SCHEDULED], ['FINISHED', 'Завершены', fc && fc.FINISHED], ['CANCELLED', 'Отменены', fc && fc.CANCELLED], ['HIDDEN', 'Скрытые', fc && fc.HIDDEN]]
-        .map(([v, t, n]) => `<option value="${v}"${f.status === v ? ' selected' : ''}>${t}${n != null ? ` · ${n}` : ''}</option>`).join('');
+        .map(([v, t, n]) => `<option value="${v}"${f.status === v ? ' selected' : ''}>${t}${n != null ? `, ${n}` : ''}</option>`).join('');
       $('#m-s', main).innerHTML = statusOpts();
       $('#m-q', main).addEventListener('input', (e) => { clearTimeout(tmr); tmr = setTimeout(() => { f.q = e.target.value.trim(); load(); }, 260); });
       $('#m-s', main).addEventListener('change', (e) => { f.status = e.target.value; load(); });
@@ -108,7 +108,7 @@
       function draw(focusSel) {
         done(box);
         if (!items.length) {
-          box.innerHTML = empty({ n: 0, title: f.q ? `Нет матчей по запросу «${esc(f.q)}»` : 'Матчей нет', text: 'Поменяй фильтры или добавь матч вручную.', action: `<button class="b" type="button" data-clear>Сбросить фильтры</button>` });
+          box.innerHTML = empty({ n: 0, title: f.q ? `Нет матчей по запросу «${esc(f.q)}»` : 'Матчей нет', text: 'Поменяй фильтры или добавь матч вручную', action: `<button class="b" type="button" data-clear>Сбросить фильтры</button>` });
           $('[data-clear]', box).addEventListener('click', () => A.go('matches'));
           return;
         }
@@ -205,8 +205,8 @@
     if (m.settled) { (m.settled.maps || []).forEach((x) => (st.maps[x.map] = x.winner)); }
     const mapRows = m.bestOf > 1 ? Array.from({ length: m.bestOf }, (_, i) => i + 1) : [];
     const body = `
-      ${re ? `<div class="warn warn--bad" role="note"><b>Матч уже рассчитан: победа ${side(m.settled.winnerSide)} ${esc(m.settled.winnerSide === 'TEAM1' ? m.team1.short : m.team2.short)}, ${when(m.settled.at)}.</b><span>Перерасчёт меняет выплаты. По каждой затронутой ставке будет компенсирующая корректировка баланса. Если игрок уже вывел выигрыш, баланс может уйти в ноль.</span></div>` : ''}
-      <p><b>${esc(m.team1.name)} — ${esc(m.team2.name)}</b>, ${esc(m.tournament.name)}, BO${m.bestOf}. Ставок на матч: ${m.betsCount}, ждут расчёта: ${m.pendingBets}.</p>
+      ${re ? `<div class="warn warn--bad" role="note"><b>Матч уже рассчитан: победа ${side(m.settled.winnerSide)} ${esc(m.settled.winnerSide === 'TEAM1' ? m.team1.short : m.team2.short)}, ${when(m.settled.at)}.</b><span>Перерасчёт меняет выплаты. По каждой затронутой ставке будет компенсирующая корректировка баланса. Если игрок уже вывел выигрыш, баланс может уйти в ноль</span></div>` : ''}
+      <p><b>${esc(m.team1.name)} — ${esc(m.team2.name)}</b>, ${esc(m.tournament.name)}, BO${m.bestOf}. Ставок на матч: ${m.betsCount}, ждут расчёта: ${m.pendingBets}</p>
       <div class="fld" data-f="winnerSide"><span class="lbl" id="sw-l">Победитель матча</span>
         <div class="win-p" role="group" aria-labelledby="sw-l">${['TEAM1', 'TEAM2'].map((s) => { const t = s === 'TEAM1' ? m.team1 : m.team2; return `<button type="button" data-w="${s}" aria-pressed="false">${logo(t, 32)}<span>${esc(t.name)}<small>${side(s)}</small></span></button>`; }).join('')}</div>
         <span class="fld-e" aria-live="polite"></span></div>
@@ -255,7 +255,7 @@
       title: 'Повторить расчёт?',
       body: `<p><b>${esc(m.team1.name)} — ${esc(m.team2.name)}</b>, ${esc(m.tournament.name)}</p>
         <div class="sum-l"><div><span>Результат</span><b>победа ${side(s.winnerSide)} ${esc(wn.short)}${(s.maps || []).length ? `, по картам ${s.maps.filter((x) => x.winner === 'TEAM1').length}:${s.maps.filter((x) => x.winner === 'TEAM2').length}` : ''}</b></div><div><span>Начат</span><b>${when(s.at)}, ${esc(s.by)}</b></div>${s.comment ? `<div><span>Комментарий</span><b>${esc(s.comment)}</b></div>` : ''}</div>
-        <p>Результат не меняется. Ставки, которые уже рассчитаны, не пересчитываются.</p>`,
+        <p>Результат не меняется. Ставки, которые уже рассчитаны, не пересчитываются</p>`,
       actions: [{ label: 'Отмена', value: null }, { label: 'Повторить расчёт', kind: 'ink', onClick: async () => {
         try { return await call('POST', `/api/admin/matches/${m.id}/settle`, { winnerSide: s.winnerSide, maps: s.maps || [], comment: 'Повтор незавершённого расчёта' + (s.comment ? ': ' + s.comment : '') }); }
         catch (e) { fail(e, 'Расчёт не завершён'); return false; }
@@ -275,7 +275,7 @@
     const res = await dialog({
       title: 'Матч начался раньше линии?',
       body: `<p><b>${esc(m.team1.name)} — ${esc(m.team2.name)}</b>, по линии ${when(m.startTime)}</p>
-        <div class="warn" role="note"><b>Ставки, сделанные в этот момент и позже, вернутся игрокам.</b><span>Одиночные целиком, в экспрессах событие засчитается с кэфом 1.00. Ставки до старта остаются в силе. Новые ставки на матч закроются.</span></div>
+        <div class="warn" role="note"><b>Ставки, сделанные в этот момент и позже, вернутся игрокам.</b><span>Одиночные целиком, в экспрессах событие засчитается с кэфом 1.00. Ставки до старта остаются в силе. Новые ставки на матч закроются</span></div>
         ${fld('at', 'Фактический старт', `<input class="in" type="datetime-local" name="at" value="${local(def)}" max="${local(now < line ? now : line)}">`, 'По трансляции или официальному источнику. Не позже времени в линии и не в будущем')}
         ${fld('rule', 'Пункт правил', '<input class="in" name="rule" maxlength="32" autocomplete="off" placeholder="например 5.4">')}
         ${fld('text', 'Откуда время', '<textarea class="ta" name="text" rows="2" placeholder="Например: старт по трансляции HLTV в 18:42"></textarea>')}`,
@@ -302,7 +302,7 @@
     const res = await dialog({
       title: 'Отменить матч?',
       body: `<p><b>${esc(m.team1.name)} — ${esc(m.team2.name)}</b>, ${when(m.startTime)}</p>
-        <div class="warn warn--bad" role="note"><b>Ставки вернутся игрокам: ${m.pendingBets} из ${m.betsCount}.</b><span>Одиночные возвращаются целиком, в экспрессах событие засчитывается с кэфом 1.00. Отменить отмену нельзя.</span></div>
+        <div class="warn warn--bad" role="note"><b>Ставки вернутся игрокам: ${m.pendingBets} из ${m.betsCount}.</b><span>Одиночные возвращаются целиком, в экспрессах событие засчитывается с кэфом 1.00. Отменить отмену нельзя</span></div>
         <div class="fld" data-f="reason"><span class="lbl" id="cr-l">Причина</span><div class="rd" role="radiogroup" aria-labelledby="cr-l">${R.map((r, i) => `<label><input type="radio" name="r" value="${esc(r)}"${i === 0 ? '' : ''}>${esc(r)}</label>`).join('')}<label><input type="radio" name="r" value="other">Другое</label></div><span class="fld-e" aria-live="polite"></span></div>
         ${fld('text', 'Подробности', '<textarea class="ta" name="text" rows="2" placeholder="Что случилось. Видно в журнале"></textarea>')}`,
       actions: [{ label: 'Не отменять', value: null }, { label: 'Отменить и вернуть ставки', kind: 'bad-fill', onClick: async (root) => {
@@ -371,7 +371,7 @@
       $('[data-pv]', body).innerHTML = `${S.top ? '<span class="pv-top">Топ</span>' : ''}<div class="grp-h">${gmark(S.game)}<span>${esc(tourName)}${S.stage ? ', ' + esc(S.stage) : ''}</span><em>BO${S.bo}</em></div>
         <div class="row" aria-hidden="true"><div class="st"><span class="st-time">${ok ? tf.format(d) : '--:--'}</span><span>${ok ? when(d.toISOString(), 'day') : 'время?'}</span></div>${tb(0)}<div class="c"><b>vs</b><small>BO${S.bo}</small></div>${tb(1)}</div>
         ${S.maps && S.bo > 1 ? `<div class="pv-maps" aria-hidden="true">${Object.entries(S.mo).filter(([k]) => +k <= S.bo).map(([k, v]) => `<span>К${k}: ${esc(v[0])} / ${esc(v[1])}</span>`).join('')}</div>` : ''}`;
-      $('[data-pv-note]', body).textContent = `${GN[S.game]}, ${tourName}. ${S.t[0] ? S.t[0].name : 'Команда 1'} против ${S.t[1] ? S.t[1].name : 'команды 2'}${ok ? ', ' + when(d.toISOString()) : ''}. Источник «Вручную».`;
+      $('[data-pv-note]', body).textContent = `${GN[S.game]}, ${tourName}. ${S.t[0] ? S.t[0].name : 'Команда 1'} против ${S.t[1] ? S.t[1].name : 'команды 2'}${ok ? ', ' + when(d.toISOString()) : ''}. Источник «Вручную»`;
       void tn;
     }
     /* выбор команды: поиск по справочнику и псевдонимам, или новая */
@@ -492,7 +492,7 @@
   function provCard(p) {
     if (!p.configured) return `<article class="pc pc--off" data-p="${p.name}"><div class="pc-h"><h3>${esc(p.title)}</h3>${chip('Не подключён', 'mute')}</div><p>${esc(p.gives)}</p>
       <div class="env"><span class="fld-h">Чтобы подключить, добавь в .env на сервере:</span>${p.env.map((k) => `<code>${esc(k)}=…</code>`).join('')}</div>
-      <p class="pc-how">${p.how ? esc(p.how) + '. ' : ''}Потом перезапусти воркер: провайдер появится здесь выключенным, включишь сам.</p></article>`;
+      <p class="pc-how">${p.how ? esc(p.how) + '. ' : ''}Потом перезапусти воркер: провайдер появится здесь выключенным, включишь сам</p></article>`;
     const r = p.monthBudget ? p.monthUsed / p.monthBudget : 0;
     return `<article class="pc${p.enabled ? '' : ' pc--dis'}" data-p="${p.name}">
       <div class="pc-h"><h3 id="pc-${p.name}">${esc(p.title)}</h3>${p.builtin ? chip('Встроенный', 'mute') : `<span class="sw"><button type="button" role="switch" aria-checked="${p.enabled}" aria-labelledby="pc-${p.name}" data-toggle></button></span>`}</div>
@@ -504,7 +504,7 @@
         ${p.monthBudget ? `<dt>За месяц</dt><dd>${num(p.monthUsed)} из ${num(p.monthBudget)} ${esc(p.unit || '')}</dd>` : ''}
       </dl>
       ${p.monthBudget ? `<div class="bar${r >= 0.95 ? ' full' : r >= 0.8 ? ' warn' : ''}" role="meter" aria-valuemin="0" aria-valuemax="${p.monthBudget}" aria-valuenow="${p.monthUsed}" aria-label="Бюджет ${esc(p.title)}: ${Math.round(r * 100)}%"><i style="width:${Math.min(100, r * 100)}%"></i></div>` : ''}
-      ${p.lastError ? `<div class="pc-err" role="status"><b>${esc(p.lastError.code)}</b> · ${ago(p.lastError.at)}<br>${esc(p.lastError.message)}</div>` : ''}
+      ${p.lastError ? `<div class="pc-err" role="status"><b>${esc(p.lastError.code)}</b>, ${ago(p.lastError.at)}<br>${esc(p.lastError.message)}</div>` : ''}
       ${p.builtin ? '' : `<div class="pc-f"><small>${p.enabled ? (r >= 0.95 ? 'Бюджет почти исчерпан' : '') : 'Выключен: воркер его не опрашивает'}</small>${p.enabled ? `<button class="b b--ink b--s" type="button" data-run>${I('refresh-cw')}Опросить сейчас</button>` : ''}</div>`}
     </article>`;
   }
@@ -542,7 +542,7 @@
         if (e.target.closest('[data-toggle]')) {
           const b = e.target.closest('[data-toggle]'), on = !p.enabled;
           if (!on && (p.kind === 'odds' || p.kind === 'payments')) {
-            const ok = await dialog({ title: `Выключить ${esc(p.title)}?`, body: `<p>${p.kind === 'odds' ? 'Коэффициенты перестанут обновляться. Рынки матчей из этого источника закроются при следующем проходе воркера.' : 'Игроки не смогут получить адрес для депозита через этот провайдер.'}</p>`,
+            const ok = await dialog({ title: `Выключить ${esc(p.title)}?`, body: `<p>${p.kind === 'odds' ? 'Коэффициенты перестанут обновляться. Рынки матчей из этого источника закроются при следующем проходе воркера' : 'Игроки не смогут получить адрес для депозита через этот провайдер'}</p>`,
               actions: [{ label: 'Оставить включённым', value: null }, { label: 'Выключить', kind: 'bad-fill', value: true }] });
             if (!ok) return;
           }
@@ -559,14 +559,14 @@
       }
       function drawUm(list) {
         done(ub);
-        if (!list.length) { ub.innerHTML = empty({ sm: true, title: 'Всё сопоставлено', text: 'Каждый матч статистики привязан к матчу с коэффициентами.' }); return; }
+        if (!list.length) { ub.innerHTML = empty({ sm: true, title: 'Всё сопоставлено', text: 'Каждый матч статистики привязан к матчу с коэффициентами' }); return; }
         ub.innerHTML = `<div class="tw"><table class="t"><thead><tr><th scope="col">Провайдер</th><th scope="col">Как пришло</th><th scope="col">Начало</th><th scope="col">Привязать к матчу</th><th scope="col"><span class="sr">Действие</span></th></tr></thead><tbody>
           ${list.map((u) => `<tr data-u="${u.id}"><td class="min"><b>${esc(u.provider)}</b><span class="sub hash">${esc(u.externalId)}</span></td>
             <td><div class="tm">${gmark(u.game)}<b>${esc(u.team1)}</b><span class="vs">—</span><b>${esc(u.team2)}</b></div><span class="sub">${esc(u.tournament)}</span></td>
             <td class="min">${when(u.startTime)}</td>
-            <td><label class="sr" for="um-${u.id}">Матч для ${esc(u.team1 + ' — ' + u.team2)}</label><select class="sel" id="um-${u.id}" style="min-width:260px"><option value="">${u.candidates.length ? 'Выбери матч' : 'Похожих матчей нет'}</option>${u.candidates.map((c, i) => `<option value="${c.matchId}"${i === 0 && c.score >= 80 ? ' selected' : ''}>${esc(c.title)} · ${when(c.startTime)} (±${c.timeDiffMin} мин)</option>`).join('')}</select></td>
+            <td><label class="sr" for="um-${u.id}">Матч для ${esc(u.team1 + ' — ' + u.team2)}</label><select class="sel" id="um-${u.id}" style="min-width:260px"><option value="">${u.candidates.length ? 'Выбери матч' : 'Похожих матчей нет'}</option>${u.candidates.map((c, i) => `<option value="${c.matchId}"${i === 0 && c.score >= 80 ? ' selected' : ''}>${esc(c.title)}, ${when(c.startTime)} (±${c.timeDiffMin} мин)</option>`).join('')}</select></td>
             <td class="act"><button class="b b--s b--ink" type="button" data-link>${I('link')}Привязать</button></td></tr>`).join('')}
-          </tbody></table></div><p class="fld-h" style="margin-top:8px">Первым в списке стоит самый похожий матч: те же команды и время ±3 часа. После привязки название команды из провайдера попадёт в её псевдонимы, и следующий матч сопоставится сам.</p>`;
+          </tbody></table></div><p class="fld-h" style="margin-top:8px">Первым в списке стоит самый похожий матч: те же команды и время ±3 часа. После привязки название команды из провайдера попадёт в её псевдонимы, и следующий матч сопоставится сам</p>`;
         ub.querySelectorAll('[data-link]').forEach((b) => b.addEventListener('click', async () => {
           const tr = b.closest('tr'), sel = $('select', tr);
           if (!sel.value) { toast('Сначала выбери матч', { kind: 'err' }); sel.focus(); return; }

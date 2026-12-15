@@ -80,11 +80,7 @@
 
   /* ---------- игры и команды ---------- */
   const GK = { CS2: 'cs2', DOTA2: 'dota', LOL: 'lol' }, GN = { CS2: 'CS2', DOTA2: 'Dota 2', LOL: 'LoL' };
-  const GICON = {
-    cs2: 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM8.2 10.4a3.8 3.8 0 0 1 7.6 0v.6H8.2zM8.6 12h6.8v1.3c0 1.3-1.5 2.1-3.4 2.1s-3.4-.8-3.4-2.1zM5.6 19.3c.9-2.2 3-3.3 6.4-3.3s5.5 1.1 6.4 3.3a10 10 0 0 1-12.8 0z',
-    dota: 'M3 3h18v18H3zM5 15.6 15.6 5H19v3.4L8.4 19H5zM5 5h4.4L5 9.4zM19 19h-4.4l4.4-4.4z',
-    lol: 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM12 4a8 8 0 1 1 0 16a8 8 0 1 1 0-16zM8.6 6h3v9.3h4.9L15 18H8.6z',
-  };
+  const GICON = window.TILT_GICON;
   const gmark = (g) => `<svg class="gmark" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${GICON[GK[g] || g]}"/></svg>`;
   const gchip = (g) => `<span class="gchip gchip--${GK[g]}">${gmark(g)}${GN[g]}</span>`;
   const logo = (t, s = 20) => (t && t.logo ? `<img class="logo" src="logos/${esc(t.logo)}.png" alt="" width="${s}" height="${s}" loading="lazy">` : `<span class="mono" style="width:${s}px;height:${s}px" aria-hidden="true">${esc((t && (t.mono || (t.short || t.name || '?').slice(0, 2).toUpperCase())) || '?')}</span>`);
@@ -210,7 +206,7 @@
   function errorBox(el, e, retry) {
     if (!el) return;
     el.removeAttribute('aria-busy');
-    el.innerHTML = `<div class="st-box st-box--err" role="alert"><h2>Не загрузилось</h2><p>${esc(e && e.message || 'Сервер не ответил.')}</p>${e && e.code ? `<code>${esc(e.code)}</code>` : ''}<button class="b b--ink" type="button" data-retry>${I('refresh-cw')}Повторить</button></div>`;
+    el.innerHTML = `<div class="st-box st-box--err" role="alert"><h2>Не загрузилось</h2><p>${esc(e && e.message || 'Сервер не ответил')}</p>${e && e.code ? `<code>${esc(e.code)}</code>` : ''}<button class="b b--ink" type="button" data-retry>${I('refresh-cw')}Повторить</button></div>`;
     el.querySelector('[data-retry]').addEventListener('click', retry);
   }
   const empty = (o) => `<div class="st-box${o.sm ? ' st-box--sm' : ''}">${o.n != null ? `<span class="st-n" aria-hidden="true">${o.n}</span>` : ''}<h2>${o.title}</h2>${o.text ? `<p>${o.text}</p>` : ''}${o.action || ''}</div>`;
@@ -236,7 +232,7 @@
     route: () => route(),
     head(title, sub, actions) { return `<div class="ph"><div class="ph-t"><h1 tabindex="-1" data-h>${title}</h1>${sub ? `<p data-sub>${sub}</p>` : ''}</div>${actions ? `<div class="ph-a">${actions}</div>` : ''}</div>`; },
     dialogOpen: () => dlg.open,
-    copy: async (text, what) => { try { await navigator.clipboard.writeText(text); toast((what || 'Текст') + ' скопирован'); } catch (e) { toast('Не скопировалось', { kind: 'err', text: 'Браузер не дал доступ к буферу. Выдели и скопируй вручную.' }); } },
+    copy: async (text, what) => { try { await navigator.clipboard.writeText(text); toast((what || 'Текст') + ' скопирован'); } catch (e) { toast('Не скопировалось', { kind: 'err', text: 'Браузер не дал доступ к буферу. Выдели и скопируй вручную' }); } },
     badges,
   };
   window.ADM = A;
@@ -266,7 +262,7 @@
 
   function renderNav() {
     $('#adm-nav').innerHTML = `<ul>${NAV.map(([id, t, ic]) => `<li><a href="#${id}" data-v="${id}">${I(ic)}<span>${t}</span><span class="q" data-q="${id}" hidden></span></a></li>`).join('')}</ul>
-      <div class="adm-nav-foot">${api.mode === 'mock' ? `Данные: <b>mock</b>, хранятся в этом браузере. Ответы приходят с задержкой ${api.latency[0]}–${api.latency[1]} мс.` : 'Данные: <b>сервер</b>'}</div>`;
+      <div class="adm-nav-foot">${api.mode === 'mock' ? `Данные: <b>mock</b>, хранятся в этом браузере. Ответы приходят с задержкой ${api.latency[0]}–${api.latency[1]} мс` : 'Данные: <b>сервер</b>'}</div>`;
     $('#api-mode').innerHTML = api.mode === 'mock' ? '<b>mock</b>' : '<b>live</b>';
   }
   async function badges() {
@@ -323,7 +319,7 @@
               <div class="ov-grid">
                 <dl class="ov-ggr"><dt>GGR: ставки минус выплаты</dt>
                   <dd><span class="big${ggr < 0 ? ' big--neg' : ''}">${bigNum(d.ggr.amount)}</span><span class="big-c">USDT</span></dd>
-                  <small>${[d.marginActual != null ? `Фактическая маржа ${String(d.marginActual).replace('.', ',')}%` : '', Number(d.prev.ggr.amount) ? delta(ggr, Number(d.prev.ggr.amount)).replace(/<[^>]+>/g, '') : '', `DEMO-оборот ${M(d.demoTurnover, { whole: true })}`].filter(Boolean).join(' · ')}</small></dl>
+                  <small>${[d.marginActual != null ? `Фактическая маржа ${String(d.marginActual).replace('.', ',')}%` : '', Number(d.prev.ggr.amount) ? delta(ggr, Number(d.prev.ggr.amount)).replace(/<[^>]+>/g, '') : '', `DEMO-оборот ${M(d.demoTurnover, { whole: true })}`].filter(Boolean).join(', ')}</small></dl>
                 <div><div class="dots" role="img" aria-label="Оборот USDT по отрезкам: ${esc(desc)}">${d.series.map((s, i) => `<i${i === d.series.length - 1 ? ' class="last"' : ''} style="height:${Math.max(3, (Number(s.turnover) / max) * 100)}%"></i>`).join('')}</div>
                   <div class="dots-cap"><span>${cap[0]}</span><span>оборот по ${period === 'day' ? 'часам' : 'дням'}</span><span>${cap[1]}</span></div></div>
               </div>
@@ -335,7 +331,7 @@
               </dl>
             </section>
             <section aria-labelledby="ov-a"><div class="sec-h"><h2 class="h3" id="ov-a">Тревоги</h2>${al.length ? `<span>${al.length} ${plural(al.length, 'пункт', 'пункта', 'пунктов')}, сверху самое срочное</span>` : ''}</div>
-              ${al.length ? `<div class="als">${al.map(([n, t, href, cta]) => `<a class="al" href="${href}"><b>${n}</b><span>${t}</span><em>${cta}${I('arrow-right')}</em></a>`).join('')}</div>` : empty({ sm: true, title: 'Тревог нет', text: 'Расчёты, выплаты и вебхуки сходятся.' })}</section>
+              ${al.length ? `<div class="als">${al.map(([n, t, href, cta]) => `<a class="al" href="${href}"><b>${n}</b><span>${t}</span><em>${cta}${I('arrow-right')}</em></a>`).join('')}</div>` : empty({ sm: true, title: 'Тревог нет', text: 'Расчёты, выплаты и вебхуки сходятся' })}</section>
             <div class="ov-row">
               <section aria-labelledby="ov-q"><div class="sec-h"><h2 class="h3" id="ov-q">Очереди</h2><span>то, что ждёт человека</span></div>
                 <div class="qs">
@@ -351,7 +347,7 @@
                   ${p.lastError ? `<small class="err">${esc(p.lastError.message)}</small>` : r >= 0.8 ? `<small>Осталось ${num(p.monthBudget - p.monthUsed)} ${esc(p.unit || '')}</small>` : ''}</div>`; }).join('') : empty({ sm: true, title: 'Нет провайдеров с бюджетом' })}</div></section>
             </div>
             <section aria-labelledby="ov-e"><div class="sec-h"><h2 class="h3" id="ov-e">Последние ошибки воркера</h2><span>${d.workerErrors.length ? 'новые сверху' : ''}</span></div>
-              ${d.workerErrors.length ? `<div class="errs">${d.workerErrors.map((e) => `<div class="err-r"><time datetime="${e.at}">${when(e.at)}</time><b>${esc(e.provider)}</b><span><code>${esc(e.code)}</code>${esc(e.message)}</span></div>`).join('')}</div>` : empty({ sm: true, title: 'Ошибок нет', text: 'Воркер отработал без сбоев.' })}</section>
+              ${d.workerErrors.length ? `<div class="errs">${d.workerErrors.map((e) => `<div class="err-r"><time datetime="${e.at}">${when(e.at)}</time><b>${esc(e.provider)}</b><span><code>${esc(e.code)}</code>${esc(e.message)}</span></div>`).join('')}</div>` : empty({ sm: true, title: 'Ошибок нет', text: 'Воркер отработал без сбоев' })}</section>
           </div>`;
         $$('[data-p]', box).forEach((b) => b.addEventListener('click', () => { period = b.dataset.p; history.replaceState(null, '', '#overview?period=' + period); load(); }));
       }
@@ -362,7 +358,7 @@
   /* ================= СТАВКИ ================= */
   A.betLegs = (b) => `<div class="legs-x">${b.selections.map((s, i) => `<div class="leg-x${s.status === 'LOST' ? ' lost' : ''}" style="--g:${{ CS2: '#FF7A2A', DOTA2: '#F0444B', LOL: '#9C7FF0' }[s.game] || '#0E0D0C'}">
       <span class="n">${i + 1}</span><span class="m"><b>${esc(s.team1)} — ${esc(s.team2)}</b><small>${s.game ? gchip(s.game) : ''}${esc(s.tournament || '')}</small></span>
-      <span class="p">${s.market === 'MAP_WINNER' ? `Карта ${s.map}: ` : ''}победа ${side(s.side)} · ${ST.leg(s.status)}</span><span class="k">${odds(s.odds)}</span>
+      <span class="p">${s.market === 'MAP_WINNER' ? `Карта ${s.map}: ` : ''}победа ${side(s.side)}, ${ST.leg(s.status)}</span><span class="k">${odds(s.odds)}</span>
       ${s.voidReason || s.late ? `<span class="leg-why">${s.late ? chip('после старта', s.voidReason ? 'mute' : 'bad') + ' ' : ''}${s.voidReason ? esc(s.voidReason.replace(/^admin: /, 'Аннулировано, ')) : 'Ставка сделана после фактического старта матча, ещё не возвращена'}</span>` : ''}</div>`).join('')}
     ${b.selections.some((s) => !s.voidReason) ? `<div class="legs-act"><button class="b" type="button" data-void="${esc(b.id)}">${I('ban')}Аннулировать${b.kind === 'EXPRESS' ? ' ставку или событие' : ' ставку'}</button></div>` : ''}</div>`;
   /* аннулировать ставку целиком или одно событие экспресса: коэффициент 1.00, обязательны пункт правил и причина */
@@ -373,8 +369,8 @@
     const paid = b.status === 'WON' || b.status === 'LOST';
     return dialog({
       title: `Аннулировать ставку №${esc(b.id.replace(/^b/, ''))}?`,
-      body: `<p>${M(b.stake)} · кэф ${odds(b.odds)} · ${ST.bet(b.status)}</p>
-        <div class="warn" role="note"><b>Событие считается с кэфом 1.00.</b><span>${paid ? 'Ставка уже рассчитана: разницу с тем, что начислено, проведём одной корректировкой. Баланс игрока может уйти в минус.' : scope ? 'Вся ставка — сумма вернётся игроку. Одно событие — экспресс доиграет на остальных.' : 'Сумма вернётся игроку целиком.'} Отменить аннулирование нельзя.</span></div>
+      body: `<p>${M(b.stake)}, кэф ${odds(b.odds)}, ${ST.bet(b.status)}</p>
+        <div class="warn" role="note"><b>Событие считается с кэфом 1.00.</b><span>${paid ? 'Ставка уже рассчитана: разницу с тем, что начислено, проведём одной корректировкой. Баланс игрока может уйти в минус' : scope ? 'Вся ставка — сумма вернётся игроку. Одно событие — экспресс доиграет на остальных' : 'Сумма вернётся игроку целиком'} Отменить аннулирование нельзя</span></div>
         ${scope}
         <div class="fld" data-f="pick"><span class="lbl" id="vr-l">Причина</span><div class="rd" role="radiogroup" aria-labelledby="vr-l">${VOIDR.map((x) => `<label><input type="radio" name="p" value="${esc(x)}">${esc(x)}</label>`).join('')}<label><input type="radio" name="p" value="">Другое</label></div><span class="fld-e" aria-live="polite"></span></div>
         ${fld('rule', 'Пункт правил', '<input class="in" name="rule" maxlength="32" autocomplete="off" placeholder="например 5.3">', 'Без пункта правил решение не сохранится: игрок должен видеть, на что ссылаемся')}
@@ -394,7 +390,7 @@
   const RK = { DEVICE: 'устройство', WALLET: 'кошелёк', IP: 'IP' };
   const rvRow = (kind, title, text, extra) => `<div class="rv-r rv-r--${kind}">${I({ ok: 'circle-check', bad: 'triangle-alert', unk: 'circle-help', inf: 'circle-alert' }[kind])}<b>${title}</b>${text ? `<p>${text}</p>` : ''}${extra || ''}</div>`;
   /** связанные аккаунты: сильные (устройство, кошелёк) и слабые (только IP) */
-  A.linksList = (links) => `<div class="rv-l">${links.map((l) => `<div><a class="lnk" href="#players/${esc(l.userId)}">${esc(l.login)}</a>${l.reasons.map((r) => chip(r.weak ? `${RK[r.kind]} · слабый` : RK[r.kind], r.weak ? 'mute' : 'bad')).join(' ')}${l.blocked ? chip(I('lock') + 'заблокирован', 'bad') : ''}${l.riskFlag ? chip(I('flag') + 'риск', 'acc') : ''}${l.opposingBets ? `<span>встречных ставок: <b>${l.opposingBets}</b></span>` : l.sharedMatches ? `<span>общих матчей: ${l.sharedMatches}</span>` : ''}</div>`).join('')}</div>`;
+  A.linksList = (links) => `<div class="rv-l">${links.map((l) => `<div><a class="lnk" href="#players/${esc(l.userId)}">${esc(l.login)}</a>${l.reasons.map((r) => chip(r.weak ? `${RK[r.kind]}, слабый` : RK[r.kind], r.weak ? 'mute' : 'bad')).join(' ')}${l.blocked ? chip(I('lock') + 'заблокирован', 'bad') : ''}${l.riskFlag ? chip(I('flag') + 'риск', 'acc') : ''}${l.opposingBets ? `<span>встречных ставок: <b>${l.opposingBets}</b></span>` : l.sharedMatches ? `<span>общих матчей: ${l.sharedMatches}</span>` : ''}</div>`).join('')}</div>`;
   A.linksRow = (links) => {
     if (!links || !links.length) return rvRow('ok', 'Связанных аккаунтов нет', 'Устройство, IP и кошельки ни с кем не совпадают');
     const strong = links.filter((l) => l.strong);
@@ -406,7 +402,7 @@
     if (Number(wg.deposited.amount) === 0) return rvRow('unk', 'Депозитов нет', 'Деньги на балансе не из пополнений: проверь корректировки и бонусы');
     const pct = Math.min(100, Math.round((Number(wg.wagered.amount) / Number(wg.deposited.amount)) * 100));
     const bar = `<span class="rv-bar" role="img" aria-label="Проставлено ${pct}%"><i style="width:${pct}%"></i></span>`;
-    const pend = Number(wg.pending.amount) ? ` Ещё ${M(wg.pending)} стоит в ставках без результата.` : '';
+    const pend = Number(wg.pending.amount) ? ` Ещё ${M(wg.pending)} стоит в ставках без результата` : '';
     return wg.done
       ? rvRow('ok', 'Депозит проставлен x1', `Поставлено ${M(wg.wagered)} при депозитах ${M(wg.deposited)}.${pend}`, bar)
       : rvRow('bad', `Депозит не проставлен: осталось ${M(wg.left)}`, `Поставлено ${M(wg.wagered)} из ${M(wg.deposited)}. Не конфисковать: предложить доиграть или вывести с удержанием, как написано в правилах.${pend}`, bar);
@@ -436,7 +432,7 @@
     return `<tr data-id="${b.id}"${opt.open ? ' class="is-open"' : ''}>
       <td class="min"><b class="n">№${esc(b.id.replace(/^b/, ''))}</b><span class="sub">${when(b.createdAt)}</span></td>
       ${opt.noUser ? '' : `<td><a class="lnk" href="#players/${esc(b.user.id)}">${esc(b.user.login)}</a></td>`}
-      <td><div class="ev"><b>${esc(s.team1)} — ${esc(s.team2)}</b><small>${gmark(s.game)}${s.market === 'MAP_WINNER' ? `карта ${s.map}, ` : ''}победа ${side(s.side)}${b.kind === 'EXPRESS' ? ` · ещё ${b.selections.length - 1}` : ''}</small></div></td>
+      <td><div class="ev"><b>${esc(s.team1)} — ${esc(s.team2)}</b><small>${gmark(s.game)}${s.market === 'MAP_WINNER' ? `карта ${s.map}, ` : ''}победа ${side(s.side)}${b.kind === 'EXPRESS' ? `, ещё ${b.selections.length - 1}` : ''}</small></div></td>
       <td class="min">${b.kind === 'EXPRESS' ? `Экспресс ×${b.selections.length}` : 'Одиночная'}</td>
       <td class="r">${M(b.stake)}</td><td class="r">${odds(b.odds)}</td><td class="r">${pay}</td><td class="min">${ST.bet(b.status)}</td>
       <td class="act"><button class="ib" type="button" data-x aria-expanded="${!!opt.open}" aria-label="События ставки №${esc(b.id.replace(/^b/, ''))}">${I(opt.open ? 'chevron-up' : 'chevron-down')}</button></td></tr>
@@ -477,7 +473,7 @@
           <div class="unit" style="width:150px"><label class="sr" for="b-m">Сумма от</label><input class="in num" id="b-m" inputmode="decimal" placeholder="Сумма от" autocomplete="off"><span>от</span></div>
           <span class="fbar-r" data-total aria-live="polite"></span>
         </div>
-        ${f.user || f.match ? `<p class="fld-h" style="margin:-8px 0 12px">Отбор: ${f.user ? `игрок ${esc(f.user)}` : ''}${f.match ? ` матч ${esc(f.match)}` : ''} · <a class="lnk" href="#bets">снять</a></p>` : ''}
+        ${f.user || f.match ? `<p class="fld-h" style="margin:-8px 0 12px">Отбор: ${f.user ? `игрок ${esc(f.user)}` : ''}${f.match ? ` матч ${esc(f.match)}` : ''}, <a class="lnk" href="#bets">снять</a></p>` : ''}
         <div id="b-list"></div>`;
       const box = $('#b-list', main);
       let items = [], cursor = null, total = 0;
@@ -495,13 +491,13 @@
           const d = await call('GET', '/api/admin/bets' + qs({ ...f, cursor: more ? cursor : '', limit: 40 }));
           if (A.stale(t)) return;
           items = more ? items.concat(d.items) : d.items; cursor = d.nextCursor; total = d.total;
-          $('[data-total]', main).textContent = `${num(total)} ${plural(total, 'ставка', 'ставки', 'ставок')} · ${amt(d.stakeSum.USDT, { whole: true })} USDT, ${amt(d.stakeSum.DEMO, { whole: true })} DEMO`;
+          $('[data-total]', main).textContent = `${num(total)} ${plural(total, 'ставка', 'ставки', 'ставок')}, ${amt(d.stakeSum.USDT, { whole: true })} USDT, ${amt(d.stakeSum.DEMO, { whole: true })} DEMO`;
           draw();
         } catch (e) { if (!A.stale(t)) errorBox(box, e, () => load(more)); }
       }
       function draw() {
         done(box);
-        if (!items.length) { box.innerHTML = empty({ n: 0, title: 'Ставок не нашлось', text: 'Под эти фильтры ничего не подходит.', action: '<a class="b" href="#bets" data-reset>Сбросить фильтры</a>' }); const r = $('[data-reset]', box); r.addEventListener('click', (e) => { e.preventDefault(); A.route(); }); return; }
+        if (!items.length) { box.innerHTML = empty({ n: 0, title: 'Ставок не нашлось', text: 'Под эти фильтры ничего не подходит', action: '<a class="b" href="#bets" data-reset>Сбросить фильтры</a>' }); const r = $('[data-reset]', box); r.addEventListener('click', (e) => { e.preventDefault(); A.route(); }); return; }
         box.innerHTML = `<div class="tw"><table class="t">${A.betHead()}<tbody></tbody></table></div>${cursor ? `<div class="more-row"><button class="b" type="button" data-more>Показать ещё 40</button></div>` : ''}`;
         const tb = $('tbody', box);
         tb.innerHTML = items.map((b) => A.betRow(b)).join('');
@@ -558,7 +554,7 @@
           ${SF.map((s) => `<fieldset class="fs"><legend>${s.t}</legend>${s.p ? `<p>${s.p}</p>` : ''}<div class="fs-g">${s.f.map(control).join('')}</div></fieldset>`).join('')}
           <fieldset class="fs fs--wide"><legend>Монеты и сети</legend><p>Выключенная сеть пропадает из кошелька игрока. Суммы в USDT</p>
             <div class="tw"><table class="t nt"><thead><tr><th scope="col">Сеть</th><th scope="col">Вкл</th><th scope="col">Депозит от</th><th scope="col">Вывод от</th><th scope="col">Комиссия вывода</th><th scope="col">Подтверждений</th></tr></thead><tbody>
-            ${draft.networks.map((n, i) => `<tr data-row="${i}"><td><b>${esc(n.coin)}</b> <span class="mute">${esc(n.name)}</span></td>
+            ${draft.networks.map((n, i) => `<tr data-row="${i}"><td>${window.TILT_COIN(n.coin, 20)}<b>${esc(n.coin)}</b> <span class="mute">${esc(n.name)}</span></td>
               <td><button type="button" class="sw-b" role="switch" aria-checked="${n.enabled}" data-sw="networks.${i}.enabled" aria-label="${esc(n.coin + ' ' + n.name)}: сеть включена"></button></td>
               ${['minDeposit', 'minWithdraw', 'withdrawFee'].map((k) => `<td><label class="sr" for="n${i}${k}">${esc(n.coin + ' ' + n.name)}, ${{ minDeposit: 'депозит от', minWithdraw: 'вывод от', withdrawFee: 'комиссия' }[k]}</label><input class="in num" id="n${i}${k}" data-in="networks.${i}.${k}" data-k="money" inputmode="decimal" value="${esc(show(n[k], 'money'))}" autocomplete="off"></td>`).join('')}
               <td><label class="sr" for="n${i}c">${esc(n.coin + ' ' + n.name)}, подтверждений</label><input class="in num" id="n${i}c" data-in="networks.${i}.confirmations" data-k="int" inputmode="numeric" value="${n.confirmations}" autocomplete="off"></td></tr>`).join('')}
@@ -587,7 +583,7 @@
         $('[data-undo]', form).addEventListener('click', () => { draft = JSON.parse(JSON.stringify(orig)); draw(); toast('Изменения отменены'); });
         const rs = $('[data-reset]', form);
         if (rs) rs.addEventListener('click', async () => {
-          const ok = await dialog({ title: 'Засеять демо-данные заново?', body: '<p>Матчи, игроки, ставки, платежи и журнал вернутся к исходным. Всё, что ты сделал в админке, пропадёт. Заявка и платежи игрока этого браузера останутся.</p>',
+          const ok = await dialog({ title: 'Засеять демо-данные заново?', body: '<p>Матчи, игроки, ставки, платежи и журнал вернутся к исходным. Всё, что ты сделал в админке, пропадёт. Заявка и платежи игрока этого браузера останутся</p>',
             actions: [{ label: 'Отмена', value: null }, { label: 'Засеять заново', kind: 'bad-fill', onClick: async () => { try { await call('POST', '/api/admin/reset'); return true; } catch (e) { fail(e); return false; } } }] });
           if (ok) { toast('Демо-данные засеяны заново'); badges(); load(); }
         });
@@ -597,7 +593,7 @@
           const ch = changes(); if (!ch.length) return;
           const ok = await dialog({
             title: `Сохранить ${ch.length} ${plural(ch.length, 'изменение', 'изменения', 'изменений')}?`,
-            body: `<p>Проверь, что меняется. Новые значения начнут работать сразу.</p><div class="diff">${ch.map((c) => `<div class="diff-r"><span>${esc(netLabel(draft, c.path))}</span><s>${esc(pretty(c.path, c.before))}</s><b>${esc(pretty(c.path, c.after))}</b></div>`).join('')}</div>`,
+            body: `<p>Проверь, что меняется. Новые значения начнут работать сразу</p><div class="diff">${ch.map((c) => `<div class="diff-r"><span>${esc(netLabel(draft, c.path))}</span><s>${esc(pretty(c.path, c.before))}</s><b>${esc(pretty(c.path, c.after))}</b></div>`).join('')}</div>`,
             actions: [{ label: 'Вернуться', value: null }, { label: 'Сохранить', kind: 'acc', onClick: async () => {
               try { const r = await call('PATCH', '/api/admin/settings', draft); orig = r.settings; draft = JSON.parse(JSON.stringify(r.settings)); return r; }
               catch (err) { fail(err, 'Не сохранилось'); if (err.field) { const p = err.field; if (!fieldErr(form, p, err.message) && p === 'networks') $('[data-net-err]', form).textContent = err.message; } return false; }
@@ -659,7 +655,7 @@
           items = more ? items.concat(d.items) : d.items; cursor = d.nextCursor;
           $('[data-total]', main).textContent = `${num(d.total)} ${plural(d.total, 'запись', 'записи', 'записей')}`;
           done(box);
-          if (!items.length) { box.innerHTML = empty({ n: 0, title: 'Записей нет', text: 'Под эти фильтры ничего не подходит.' }); return; }
+          if (!items.length) { box.innerHTML = empty({ n: 0, title: 'Записей нет', text: 'Под эти фильтры ничего не подходит' }); return; }
           box.innerHTML = `<div class="tw"><table class="t"><thead><tr><th scope="col">Когда</th><th scope="col">Кто</th><th scope="col">Действие</th><th scope="col">Объект</th><th scope="col">Было → стало</th><th scope="col">IP</th></tr></thead><tbody>${A.auditRows(items)}</tbody></table></div>${cursor ? '<div class="more-row"><button class="b" type="button" data-more>Показать ещё 50</button></div>' : ''}`;
           const mb = $('[data-more]', box); if (mb) mb.addEventListener('click', (e) => busy(e.currentTarget, () => load(true)));
         } catch (e) { if (!A.stale(t)) errorBox(box, e, () => load(more)); }

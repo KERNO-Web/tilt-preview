@@ -63,7 +63,7 @@ fieldset{ border:0; min-width:0; }
 .acc-menu[hidden]{ display:none; }
 .acc-h{ padding:var(--s4) var(--s4) var(--s2); font-size:var(--t-xs); color:var(--on-night-2); }
 .acc-opt{ display:grid; grid-template-columns:auto minmax(0,1fr) 20px; grid-template-areas:"c v k" "s s k"; align-items:center; column-gap:var(--s3); row-gap:4px; width:100%; min-height:64px; padding:var(--s3) var(--s4); }
-.acc-opt b{ grid-area:c; font:var(--w-b) var(--t-s)/1 var(--f-display); }
+.acc-opt b{ grid-area:c; display:flex; align-items:center; gap:8px; font:var(--w-b) var(--t-s)/1 var(--f-display); }
 .acc-v{ grid-area:v; justify-self:end; font-weight:var(--w-b); }
 .acc-opt small{ grid-area:s; font-size:var(--t-xs); color:var(--on-night-2); }
 .acc-ok{ grid-area:k; color:var(--accent); visibility:hidden; }
@@ -396,8 +396,8 @@ fieldset{ border:0; min-width:0; }
   .acc-menu{ top:calc(100% + 9px); }
 
   .poster-ui{ padding:0; }
-  .gtab{ grid-template-columns:auto auto; grid-template-areas:"n c"; justify-content:center; column-gap:6px; height:52px; padding:0 4px; }
-  .gtab .gmark,.gtab-w{ display:none; }
+  .gtab{ grid-template-columns:auto auto auto; grid-template-areas:"i n c"; justify-content:center; column-gap:6px; height:52px; padding:0 4px; }
+  .gtab-w{ display:none; } .gtab .gmark{ width:17px; height:17px; }
   .gtab b,.gtab small{ align-self:center; } .gtab b{ font-size:1rem; }
   .snd{ margin-right:-8px; }
   .odd{ padding:0 15px 0 7px; } .odd--b{ padding:0 7px 0 15px; }
@@ -444,3 +444,11 @@ fieldset{ border:0; min-width:0; }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{ animation:none !important; transition:none !important; }
 }
+
+/* гость: вместо баланса и счётчика только «Войти» */
+.is-out .top [data-acc],.is-out .nav .n{ display:none; }
+.acc-o .coin{ margin-right:6px; vertical-align:-.3em; border-radius:50%; }
+.coin{ flex:none; display:inline-block; border-radius:50%; }
+
+/* планшет: четыре раздела меню и счёт в одну строку */
+@media (min-width:701px) and (max-width:960px){ .top-in{ gap:20px; } .nav{ gap:16px; } .top-r{ gap:8px; } .acct--in span{ display:none; } .acct--in{ min-width:44px; justify-content:center; } }

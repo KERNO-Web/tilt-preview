@@ -18,7 +18,7 @@
   const K = { pay: 'tilt:payments', usdt: 'tilt:balance:USDT', demo: 'tilt:balance', kyc: 'tilt:kyc', user: 'tilt:user', idem: 'tilt:wallet-idem', addr: 'tilt:wallet-addr' };
   const q = new URLSearchParams(location.search);
   const failOnce = new Set((q.get('mockfail') || '').split(',').filter(Boolean));
-  const maybeFail = (what) => { if (failOnce.has(what)) { failOnce.delete(what); api.fail('PROVIDER_ERROR', 'Платёжный провайдер не ответил. Попробуй ещё раз через минуту.'); } };
+  const maybeFail = (what) => { if (failOnce.has(what)) { failOnce.delete(what); api.fail('PROVIDER_ERROR', 'Платёжный провайдер не ответил. Попробуй ещё раз через минуту'); } };
 
   const M = (usdt) => ({ amount: String(Math.round(usdt * 100)), currency: 'USDT' });
   const RX = {
@@ -49,7 +49,7 @@
     withdrawDailyLimit: M(5000),
     mock: true,                       // только mock: экран показывает, что адреса демо
   };
-  const MANUAL_OVER = 100000;         // вывод больше 1 000 USDT (в минимальных единицах) ждёт админку
+  const MANUAL_OVER = 50000;          // вывод больше 500 USDT (в минимальных единицах) ждёт админку
   const DEP_TTL = 60 * 60e3;          // адрес живёт час
   const T = { wait: 3500, conf: 1100, approve: 7000, send: 3500, done: 6000 };
   const DEMO_DEPOSIT = 10000;         // демо-перевод: 100 USDT в монете сети
@@ -95,7 +95,7 @@
   const pub = (p) => Object.fromEntries(Object.entries(p).filter(([k]) => k[0] !== '_'));
   const now = () => Date.now(), iso = (t) => new Date(t == null ? now() : t).toISOString();
   const user = () => S.get(K.user, null);
-  const needUser = () => { if (!user()) api.fail('UNAUTHORIZED', 'Войди, чтобы пользоваться кошельком.'); };
+  const needUser = () => { if (!user()) api.fail('UNAUTHORIZED', 'Войди, чтобы пользоваться кошельком'); };
   const kyc = () => S.get(K.kyc, null) || { status: 'NONE', level: 0, documents: [] };
   const coinAmount = (coin, minor) => { const r = Number(CONFIG.rates[coin] || 1); const v = minor / 100 / r; return coin === 'USDT' ? v.toFixed(2) : String(+v.toFixed(coin === 'BTC' ? 8 : 6)); };
   const dayKey = (t) => new Date(t).toDateString();
@@ -175,7 +175,7 @@
   api.route('POST', '/api/wallet/deposits', ({ body }) => {
     needUser(); maybeFail('deposit');
     const f = find(body && body.coin, body && body.network);
-    if (!f) api.fail('VALIDATION', 'Эта монета или сеть сейчас не принимается.', 'network');
+    if (!f) api.fail('VALIDATION', 'Эта монета или сеть сейчас не принимается', 'network');
     const all = tick();
     const active = all.find((p) => p.type === 'deposit' && p.coin === f.c.code && p.network === f.n.code && p.status === 'WAITING');
     if (active) return pub(active);
@@ -192,7 +192,7 @@
   api.route('GET', '/api/wallet/deposits/:id', ({ params }) => {
     needUser();
     const d = tick().find((p) => p.type === 'deposit' && p.id === params.id);
-    if (!d) api.fail('NOT_FOUND', 'Такого пополнения нет.');
+    if (!d) api.fail('NOT_FOUND', 'Такого пополнения нет');
     return pub(d);
   });
 
@@ -200,30 +200,30 @@
     needUser(); maybeFail('withdraw');
     const b = body || {};
     const cfgKyc = CONFIG.kycForWithdraw && kyc().status !== 'VERIFIED';
-    if (cfgKyc) api.fail('KYC_REQUIRED', 'Сначала пройди верификацию: без неё вывод закрыт.');
+    if (cfgKyc) api.fail('KYC_REQUIRED', 'Сначала пройди верификацию: без неё вывод закрыт');
     const f = find(b.coin, b.network);
-    if (!f) api.fail('VALIDATION', 'Выбери монету и сеть.', 'network');
+    if (!f) api.fail('VALIDATION', 'Выбери монету и сеть', 'network');
     const address = String(b.address || '').trim();
     if (!new RegExp(f.n.addressRegex).test(address)) {
       const g = guessNetwork(address);
-      api.fail('VALIDATION', g ? `Это похоже на адрес ${g}, а выбрана сеть ${f.n.name}.` : `Это не адрес сети ${f.n.name}. Проверь, что скопировал его целиком.`, 'address');
+      api.fail('VALIDATION', g ? `Это похоже на адрес ${g}, а выбрана сеть ${f.n.name}` : `Это не адрес сети ${f.n.name}. Проверь, что скопировал его целиком`, 'address');
     }
-    if (f.n.memoRequired && !String(b.memo || '').trim()) api.fail('VALIDATION', 'Для этой сети нужен memo. Возьми его там же, где адрес.', 'memo');
+    if (f.n.memoRequired && !String(b.memo || '').trim()) api.fail('VALIDATION', 'Для этой сети нужен memo. Возьми его там же, где адрес', 'memo');
     const amount = minorOf(b.amount);
-    if (!Number.isFinite(amount) || amount <= 0) api.fail('VALIDATION', 'Введи сумму.', 'amount');
-    if (amount < Number(f.n.minWithdraw.amount)) api.fail('VALIDATION', `Минимум для вывода ${api.money.fmt(f.n.minWithdraw.amount, 'USDT')}.`, 'amount');
-    if (amount <= Number(f.n.withdrawFee.amount)) api.fail('VALIDATION', 'Сумма меньше комиссии сети.', 'amount');
+    if (!Number.isFinite(amount) || amount <= 0) api.fail('VALIDATION', 'Введи сумму', 'amount');
+    if (amount < Number(f.n.minWithdraw.amount)) api.fail('VALIDATION', `Минимум для вывода ${api.money.fmt(f.n.minWithdraw.amount, 'USDT')}`, 'amount');
+    if (amount <= Number(f.n.withdrawFee.amount)) api.fail('VALIDATION', 'Сумма меньше комиссии сети', 'amount');
 
     /* повтор: тот же ключ и то же тело — та же заявка */
     const sig = JSON.stringify([f.c.code, f.n.code, address, b.memo || '', amount]);
     const idem = S.get(K.idem, {});
     if (b.idempotencyKey && idem[b.idempotencyKey]) {
-      if (idem[b.idempotencyKey].sig !== sig) api.fail('IDEMPOTENCY_MISMATCH', 'Эта заявка уже отправлена с другими данными. Обнови страницу.');
+      if (idem[b.idempotencyKey].sig !== sig) api.fail('IDEMPOTENCY_MISMATCH', 'Эта заявка уже отправлена с другими данными. Обнови страницу');
       const was = tick().find((p) => p.id === idem[b.idempotencyKey].id); if (was) return pub(was);
     }
     tick();
-    if (amount > usdt()) api.fail('INSUFFICIENT_FUNDS', `На счёте ${api.money.fmt(usdt(), 'USDT')}. Это меньше суммы вывода.`, 'amount');
-    if (amount > dailyLeft()) api.fail('LIMIT', `Сегодня можно вывести ещё ${api.money.fmt(dailyLeft(), 'USDT')}. Лимит обновится завтра.`, 'amount');
+    if (amount > usdt()) api.fail('INSUFFICIENT_FUNDS', `На счёте ${api.money.fmt(usdt(), 'USDT')}. Это меньше суммы вывода`, 'amount');
+    if (amount > dailyLeft()) api.fail('LIMIT', `Сегодня можно вывести ещё ${api.money.fmt(dailyLeft(), 'USDT')}. Лимит обновится завтра`, 'amount');
 
     const fee = Number(f.n.withdrawFee.amount), t = now();
     const w = { id: 'wd_' + t.toString(36) + rnd(HEX, 4), type: 'withdrawal', coin: f.c.code, network: f.n.code, address,
@@ -239,8 +239,8 @@
   api.route('POST', '/api/wallet/withdrawals/:id/cancel', ({ params }) => {
     needUser();
     const all = tick(), w = all.find((p) => p.type === 'withdrawal' && p.id === params.id);
-    if (!w) api.fail('NOT_FOUND', 'Такой заявки нет.');
-    if (w.status !== 'REQUESTED') api.fail('CONFLICT', 'Заявку уже проверили, отменить её нельзя.');
+    if (!w) api.fail('NOT_FOUND', 'Такой заявки нет');
+    if (w.status !== 'REQUESTED') api.fail('CONFLICT', 'Заявку уже проверили, отменить её нельзя');
     w.status = 'CANCELLED'; w.updatedAt = iso(); save(all);
     return pub(tick().find((p) => p.id === w.id));
   });
@@ -257,7 +257,7 @@
   /* только при mock-провайдере (как в контракте админки) */
   api.route('POST', '/api/admin/deposits/:id/simulate', ({ params, body }) => {
     const all = tick(), d = all.find((p) => p.type === 'deposit' && p.id === params.id);
-    if (!d) api.fail('NOT_FOUND', 'Такого пополнения нет.');
+    if (!d) api.fail('NOT_FOUND', 'Такого пополнения нет');
     const step = body && body.step;
     if (step === 'confirm' && (d.status === 'WAITING' || d.status === 'CONFIRMING')) { d.status = 'CONFIRMING'; d.confirmations.have = Math.min(d.confirmations.need, d.confirmations.have + 1); d._sentAt = d._sentAt || now(); }
     else if (step === 'credit' && d.status !== 'CREDITED') { d.status = 'CREDITED'; d._sentAt = d._sentAt || now(); }

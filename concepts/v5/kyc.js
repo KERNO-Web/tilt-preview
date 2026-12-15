@@ -221,7 +221,7 @@
     let html = '';
     if (ui.step === 1) {
       const t = docType();
-      html = `${head(1, 'Какой документ покажешь', 'Подойдёт любой действующий документ с фото.')}
+      html = `${head(1, 'Какой документ покажешь', 'Подойдёт любой действующий документ с фото')}
         <fieldset class="docs"><legend class="sr">Документ</legend>
           ${Object.entries(DOCS).map(([k, d]) => `<label class="doc${t === k ? ' is-on' : ''}"><input type="radio" name="doc" value="${k}"${t === k ? ' checked' : ''}><span class="doc-art">${docArt(k, 'ID_FRONT')}</span><b>${d.name}</b><span class="doc-sub">${d.sub}</span></label>`).join('')}
         </fieldset>
@@ -231,9 +231,9 @@
       const kind = ui.step === 4 ? 'SELFIE' : ui.side, t = docType();
       const n = DOCS[t].sides.length, idx = DOCS[t].sides.indexOf(kind);
       const title = ui.step === 4 ? 'Селфи с документом' : kindName(kind, t);
-      const sub = ui.step === 4 ? 'Держи документ рядом с лицом, фото на документе должно быть видно.'
-        : t === 'PASSPORT' ? 'Разверни паспорт на странице с фото. В кадре обе страницы целиком.'
-        : kind === 'ID_FRONT' ? `Сторона с фото. ${n > 1 ? 'Потом снимем оборот.' : ''}` : 'Сторона без фото, с кодом или таблицей.';
+      const sub = ui.step === 4 ? 'Держи документ рядом с лицом, фото на документе должно быть видно'
+        : t === 'PASSPORT' ? 'Разверни паспорт на странице с фото. В кадре обе страницы целиком'
+        : kind === 'ID_FRONT' ? `Сторона с фото. ${n > 1 ? 'Потом снимем оборот' : ''}` : 'Сторона без фото, с кодом или таблицей';
       html = `${head(ui.step, title, sub)}
         ${ui.step === 3 && n > 1 ? `<p class="side-k">${DOCS[t].name}: сторона ${idx + 1} из ${n}</p>` : ''}
         ${banner()}
@@ -242,7 +242,7 @@
         ${nav(true)}`;
     } else if (ui.step === 2) {
       const f = ui.form, e = ui.errs;
-      html = `${head(2, 'Данные как в документе', 'Проверяющий сверит их с фото документа. Из-за ошибки в букве заявку вернут.')}
+      html = `${head(2, 'Данные как в документе', 'Проверяющий сверит их с фото документа. Из-за ошибки в букве заявку вернут')}
         <form class="kform" data-kform novalidate>
           <div class="kfld${e.fullName ? ' is-err' : ''}"><label for="k-name">Фамилия, имя и отчество</label>
             <input id="k-name" name="fullName" autocomplete="name" value="${esc(f.fullName)}" aria-describedby="k-name-h"${e.fullName ? ' aria-invalid="true"' : ''}>
@@ -262,7 +262,7 @@
         </form>`;
     } else {
       const t = docType(), kinds = needKinds(t), f = ui.form;
-      html = `${head(5, 'Проверь и отправь', 'Если всё читается и данные совпадают с документом, отправляй.')}
+      html = `${head(5, 'Проверь и отправь', 'Если всё читается и данные совпадают с документом, отправляй')}
         ${banner()}
         <form class="review" data-review novalidate>
           <div class="review-prints">${kinds.map((k) => print(k, docOf(k), { action: `<button type="button" class="klink" data-redo="${k}">Переснять</button>` })).join('')}</div>
@@ -273,7 +273,7 @@
             <div><dt>Страна</dt><dd>${esc(f.country)}</dd><dd><button type="button" class="klink" data-go="2">Изменить</button></dd></div>
             <div><dt>Связь</dt><dd>${esc(f.contact)}</dd><dd><button type="button" class="klink" data-go="2">Изменить</button></dd></div>
           </dl>
-          <p class="review-legal">Отправляя заявку, ты соглашаешься на обработку персональных данных для проверки. Файлы видит только проверяющий.</p>
+          <p class="review-legal">Отправляя заявку, ты соглашаешься на обработку персональных данных для проверки. Файлы видит только проверяющий</p>
           <p class="stp-err" data-err hidden role="alert"></p>
           ${nav(true, 'submit')}
         </form>`;
@@ -423,7 +423,7 @@
       html = `<div class="kst kst--wait">
         <p class="kst-k">Заявка отправлена ${when}</p>
         <h2 class="kst-h" tabindex="-1" data-focus>На проверке</h2>
-        <p class="kst-eta">Ответ ${REVIEW_ETA}. Статус обновится на этой странице сам.</p>
+        <p class="kst-eta">Ответ ${REVIEW_ETA}. Статус обновится на этой странице сам</p>
         <ol class="kst-next">
           <li><b>1</b><span>Проверяющий сверит фото с данными</span></li>
           <li><b>2</b><span>Если всё сходится, откроется вывод USDT</span></li>
@@ -436,7 +436,7 @@
       html = `<div class="kst kst--ok">
         <p class="kst-k">${K.reviewedAt ? 'Проверено ' + dmy(K.reviewedAt) : 'Верификация пройдена'}</p>
         <h2 class="kst-h" tabindex="-1" data-focus>Ты проверен</h2>
-        <p class="kst-eta">Документы больше не понадобятся.</p>
+        <p class="kst-eta">Документы больше не понадобятся</p>
         <ul class="kst-open"><li>${I('check')}<span>Вывод USDT на свой кошелёк</span></li><li>${I('check')}<span>Лимиты вывода по уровню ${K.level || 2}</span></li></ul>
         <div class="kst-acts"><a class="kbtn" href="wallet.html"><span>Открыть кошелёк</span>${I('chevron-right')}</a><a class="kbtn kbtn--ghost" href="../v6/index.html"><span>К матчам</span></a></div>
       </div>`;
@@ -450,8 +450,8 @@
       html = `<div class="kst kst--no">
         <p class="kst-k">${K.reviewedAt ? 'Проверено ' + dmy(K.reviewedAt) : 'Заявка проверена'}</p>
         <h2 class="kst-h" tabindex="-1" data-focus>${st === 'REJECTED' ? 'Заявка отклонена' : 'Нужно переснять'}</h2>
-        <div class="kyc-note kyc-note--big"><b>Причина от проверяющего</b><p>${esc(K.reason || 'Причина не указана. Напиши в поддержку.')}</p></div>
-        ${what.length ? `<p class="kst-eta">${st === 'REJECTED' ? `Исправь и подай заявку заново: ${what.join(', ')}.` : `Переснять: ${what.join(', ')}. Остальное уже принято.`}</p>` : ''}
+        <div class="kyc-note kyc-note--big"><b>Причина от проверяющего</b><p>${esc(K.reason || 'Причина не указана. Напиши в поддержку')}</p></div>
+        ${what.length ? `<p class="kst-eta">${st === 'REJECTED' ? `Исправь и подай заявку заново: ${what.join(', ')}` : `Переснять: ${what.join(', ')}. Остальное уже принято`}</p>` : ''}
         <div class="kst-acts"><button type="button" class="kbtn" data-again><span>${label}</span>${I('chevron-right')}</button></div>
       </div>`;
     }
@@ -554,7 +554,7 @@
     if (!C.user()) {
       body.classList.add('is-wide');
       stepsEl.innerHTML = '';
-      main.innerHTML = `<div class="kst kst--gate"><h2 class="kst-h" tabindex="-1">Сначала войди</h2><p class="kst-eta">Верификация привязана к аккаунту. Войди или зарегистрируйся, потом вернёшься сюда.</p>
+      main.innerHTML = `<div class="kst kst--gate"><h2 class="kst-h" tabindex="-1">Сначала войди</h2><p class="kst-eta">Верификация привязана к аккаунту. Войди или зарегистрируйся, потом вернёшься сюда</p>
         <div class="kst-acts"><a class="kbtn" href="login.html?tab=in&amp;next=kyc"><span>Войти</span>${I('chevron-right')}</a><a class="kbtn kbtn--ghost" href="login.html?next=kyc"><span>Регистрация</span></a></div></div>`;
       proof.innerHTML = '';
       return;

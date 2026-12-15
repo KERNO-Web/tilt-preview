@@ -22,7 +22,7 @@
   /* шрифты: заголовки, текст, крупные кэфы */
   --f-display:"Unbounded","Onest",system-ui,sans-serif;
   --f-text:"Onest",system-ui,sans-serif;
-  --f-dot:"Doto",ui-monospace,monospace;
+  --f-dot:var(--f-display);   /* точечный Doto убран 16.12 по отзыву заказчика */
   /* шкала текста интерфейса */
   --t-xs:.8125rem;  /* 13 мета, подписи, турнир */
   --t-s:1rem;       /* 16 текст, имена, время */
@@ -32,7 +32,7 @@
   --n-s:1.75rem; --n-m:2.25rem; --n-l:3rem; --d-xl:4.5rem;
   --t-word:clamp(8rem, 25vw, 26rem); /* гигантское слово сцены */
   /* веса; --w-x — Unbounded 900, плакатный */
-  --w-r:400; --w-m:500; --w-b:600; --w-dot:800; --w-x:900;
+  --w-r:400; --w-m:500; --w-b:600; --w-dot:900; --w-x:900;
   /* косой срез и полутон акцента */
   --slash:polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
   --ht-acc:radial-gradient(circle, var(--accent) 1.6px, transparent 2px) 0 0 / 6px 6px;

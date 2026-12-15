@@ -860,7 +860,7 @@
         if (wm) jobs.push({ zone: zn, layer: 'mask', spec: wm });
         jobs.push({ zone: zn, layer: 'fig', spec: zn.fig });
       });
-      const imgs = await Promise.all(jobs.map((j) => loadImg(ART + j.spec.src + '.webp?v=20261215r')));
+      const imgs = await Promise.all(jobs.map((j) => loadImg(ART + j.spec.src + '.webp?v=20261216a')));
       jobs.forEach((j, i) => {
         figs.push({ zone: j.zone, layer: j.layer, spec: j.spec, spec0: Object.assign({}, j.spec), pl: makePlates(imgs[i], j.zone.accent, j.zone.gold, j.spec.fade || {}, j.zone.keepColor || !!j.spec.keep), levels: new Map(), lv: null, g: null });
       });

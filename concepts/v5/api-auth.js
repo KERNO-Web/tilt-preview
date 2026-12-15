@@ -47,7 +47,7 @@
   const hits = [];
   api.route('POST', '/api/auth/check-login', ({ body }) => {
     const now = Date.now(); while (hits.length && now - hits[0] > 60000) hits.shift();
-    if (hits.length >= 20) api.fail('RATE_LIMIT', 'Слишком часто. Подожди минуту и проверь снова.');
+    if (hits.length >= 20) api.fail('RATE_LIMIT', 'Слишком часто. Подожди минуту и проверь снова');
     hits.push(now);
     const login = String((body && body.login) || '').trim();
     if (!RE_LOGIN.test(login)) api.fail('VALIDATION', 'Логин: 3–16 знаков, латиница, цифры и подчёркивание', 'login');
@@ -59,7 +59,7 @@
     if (!RE_LOGIN.test(login)) api.fail('VALIDATION', 'Логин: 3–16 знаков, латиница, цифры и подчёркивание', 'login');
     if (taken(login)) api.fail('VALIDATION', `Логин ${login} уже занят`, 'login_taken');
     if (!RE_MAIL.test(email)) api.fail('VALIDATION', 'Нужен адрес вида name@mail.ru', 'email');
-    if (accounts().some((a) => a.email === email)) api.fail('VALIDATION', 'На эту почту уже есть аккаунт. Войди или восстанови пароль.', 'email_taken');
+    if (accounts().some((a) => a.email === email)) api.fail('VALIDATION', 'На эту почту уже есть аккаунт. Войди или восстанови пароль', 'email_taken');
     if (pass.length < 8) api.fail('VALIDATION', 'Пароль от 8 знаков', 'weak_password');
     if (b.ageConfirmed !== true) api.fail('VALIDATION', 'Подтверди, что тебе есть 18', 'ageConfirmed');
     const s = salt();
@@ -74,6 +74,17 @@
     // не выдаём, что именно не так: логин или пароль
     if (!a || (await hash(pass, a.salt)) !== a.hash) api.fail('UNAUTHORIZED', 'Логин или пароль не подходят', 'password');
     return me(a);
+  });
+
+  /* смена пароля: у готового игрока kirill_s пароля в макете нет, принимаем любой текущий */
+  api.route('POST', '/api/auth/password', async ({ body }) => {
+    const u = api.store.get('tilt:user', null), b = body || {}; if (!u) api.fail('UNAUTHORIZED', 'Сначала войди');
+    const all = accounts(), a = all.find((x) => x.login === u.login), next = String(b.next || '');
+    if (a && (await hash(String(b.current || ''), a.salt)) !== a.hash) api.fail('VALIDATION', 'Текущий пароль не подходит', 'current');
+    if (next.length < 8) api.fail('VALIDATION', 'Пароль от 8 знаков', 'next');
+    if (next === b.current) api.fail('VALIDATION', 'Новый пароль совпадает с текущим', 'next');
+    if (a) { a.salt = salt(); a.hash = await hash(next, a.salt); api.store.set(K, all); }
+    return {};
   });
 
   api.route('POST', '/api/auth/logout', () => ({}));

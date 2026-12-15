@@ -239,7 +239,7 @@ kbd{ display:inline-grid; place-items:center; min-width:20px; height:20px; paddi
 .st-box{ display:grid; justify-items:start; gap:var(--s3); max-width:560px; padding:var(--s6) 0; }
 .st-box h2{ font:var(--w-x) var(--t-m)/1.15 var(--f-display); text-transform:uppercase; }
 .st-box p{ color:var(--ink-2); font-size:var(--t-a); line-height:1.5; }
-.st-n{ font:var(--w-dot) 5rem/.8 var(--f-dot); font-variation-settings:"ROND" 100; color:var(--accent); }
+.st-n{ font:var(--w-dot) 3.25rem/1 var(--f-dot); font-variation-settings:"ROND" 100; color:var(--accent); }
 .st-box--err{ padding:var(--s5) var(--s5) var(--s5) var(--s5); max-width:none; background:var(--paper); box-shadow:inset 6px 0 0 var(--bad); border:2px solid var(--ink); }
 .st-box--err h2{ color:var(--bad); }
 .st-box--err code{ font-size:var(--t-xs); color:var(--ink-3); }
@@ -265,7 +265,7 @@ kbd{ display:inline-grid; place-items:center; min-width:20px; height:20px; paddi
 .ov-grid{ display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:var(--s6); align-items:end; }
 .ov-ggr dt{ font-size:var(--t-xs); font-weight:var(--w-b); color:var(--on-night-2); }
 .ov-ggr dd{ display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--s3); margin-top:var(--s2); }
-.big{ font:var(--w-dot) clamp(3.25rem, 5.4vw, 5rem)/.85 var(--f-dot); font-variation-settings:"ROND" 100; color:var(--accent); white-space:nowrap; }
+.big{ font:var(--w-dot) clamp(2.25rem, 3.6vw, 3.25rem)/1 var(--f-dot); font-variation-settings:"ROND" 100; color:var(--accent); white-space:nowrap; }
 .big--neg{ color:var(--on-night-2); }
 .big-c{ font:var(--w-x) var(--t-m)/1 var(--f-display); }
 .ov-ggr small{ display:block; margin-top:var(--s3); font-size:var(--t-xs); color:var(--on-night-3); font-weight:var(--w-m); }
@@ -707,3 +707,5 @@ kbd{ display:inline-grid; place-items:center; min-width:20px; height:20px; paddi
   .toast{ animation:none; }
 }
 .stabs button[aria-selected="true"]{ color:var(--ink); border-bottom-color:var(--accent); }
+
+.coin{ display:inline-block; margin-right:7px; border-radius:50%; vertical-align:-.25em; }

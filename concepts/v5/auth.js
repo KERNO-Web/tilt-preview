@@ -62,7 +62,7 @@
     return !msg;
   }
   const RULES = {
-    'reg:login': (v) => !v ? 'Придумай логин' : v.length < 3 ? 'Логин короче 3 знаков' : !RE_LOGIN.test(v) ? 'Только латиница, цифры и подчёркивание' : lc.value === v.toLowerCase() && lc.available === false ? `Логин ${v} занят.` : '',
+    'reg:login': (v) => !v ? 'Придумай логин' : v.length < 3 ? 'Логин короче 3 знаков' : !RE_LOGIN.test(v) ? 'Только латиница, цифры и подчёркивание' : lc.value === v.toLowerCase() && lc.available === false ? `Логин ${v} занят` : '',
     'reg:mail': (v) => !v ? 'Укажи почту' : !RE_MAIL.test(v) ? 'Похоже на опечатку: нужен адрес вида name@mail.ru' : '',
     'reg:pass': (v) => !v ? 'Придумай пароль' : v.length < 8 ? `Ещё ${8 - v.length} ${C.plural(8 - v.length, 'знак', 'знака', 'знаков')} до 8` : '',
     'in:login': (v) => (!v ? 'Введи логин или почту' : ''),
@@ -109,7 +109,7 @@
       if (seq !== lc.seq) return;
       lc.pending = null;
       if (r.ok) { const res = { available: !!r.data.available, suggestion: r.data.suggestion || '' }; lc.cache.set(key, res); Object.assign(lc, res); }
-      else { lc.available = null; lc.note = r.error.code === 'RATE_LIMIT' ? r.error.message : 'Не получилось проверить логин. Проверим при создании аккаунта.'; }
+      else { lc.available = null; lc.note = r.error.code === 'RATE_LIMIT' ? r.error.message : 'Не получилось проверить логин. Проверим при создании аккаунта'; }
       const inp = $('#r-login');
       if (inp.getAttribute('aria-invalid') === 'true' || (r.ok && !r.data.available && inp.value.trim().toLowerCase() === key && document.activeElement !== inp)) check(forms.reg, inp);
       paintLogin();
@@ -171,7 +171,7 @@
     }
     if (f === forms.reg && /^email/.test(field)) {
       const inp = $('#r-mail');
-      setErr(inp, field === 'email_taken' ? 'На эту почту уже есть аккаунт.' : err.message, field === 'email_taken' ? ' <button type="button" class="sug" data-tab="in">Войти</button>' : '');
+      setErr(inp, field === 'email_taken' ? 'На эту почту уже есть аккаунт' : err.message, field === 'email_taken' ? ' <button type="button" class="sug" data-tab="in">Войти</button>' : '');
       inp.focus(); return;
     }
     if (f === forms.reg && field === 'weak_password') { const inp = $('#r-pass'); setErr(inp, err.message); inp.focus(); return; }
@@ -181,7 +181,7 @@
       f.elements.pass.select(); f.elements.pass.focus();
       return;
     }
-    formErr(f, esc(err.message || 'Не получилось. Попробуй ещё раз.'));
+    formErr(f, esc(err.message || 'Не получилось. Попробуй ещё раз'));
   }
 
   /* ---------- итог ---------- */
@@ -208,12 +208,13 @@
          ${go}
          <p class="auth-alt"><a href="bets.html">Мои ставки</a></p>`
       : `<span class="badge-day">Письмо отправлено</span>
-         <p class="done-txt">Если на <b>${esc(who)}</b> есть аккаунт, ссылка придёт в течение пары минут. Если письма нет, проверь «Спам».</p>
+         <p class="done-txt">Если на <b>${esc(who)}</b> есть аккаунт, ссылка придёт в течение пары минут. Если письма нет, проверь «Спам»</p>
          <button class="auth-go" type="button" data-tab="in"><span>Ко входу</span></button>`;
     done.hidden = false; done.focus({ preventScroll: true });
     if (matchMedia('(max-width: 860px)').matches) done.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' });
     if (kind === 'reg') countUp($('[data-count]', done), C.START_BALANCE);
   }
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-demo]')) { C.enterDemo(); finish('in', C.DEMO_LOGIN); } });
   function countUp(el, to) {
     if (reduced()) { el.innerHTML = dot(to); return; }
     const t0 = performance.now(), D = 800;

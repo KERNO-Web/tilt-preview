@@ -8,7 +8,7 @@
   'use strict';
   const api = window.TILT_API;
   if (!api) return;
-  const KEY = 'tilt:admin:state', VER = 6;
+  const KEY = 'tilt:admin:state', VER = 7;
   const MIN = 6e4, H = 36e5, D = 864e5;
   const Q = new URLSearchParams(location.search);
   const FAIL = Q.get('fail'), EMPTY = Q.get('empty');
@@ -71,23 +71,26 @@
   const SUR = ['Смирнов', 'Кузнецов', 'Попов', 'Волков', 'Соколов', 'Лебедев', 'Козлов', 'Новиков', 'Морозов', 'Петров', 'Орлов', 'Белов', 'Захаров', 'Гусев', 'Фролов'];
   const PATR = ['Андреевич', 'Сергеевич', 'Игоревич', 'Олегович', 'Викторович', 'Алексеевич'];
   const COUNTRIES = ['Россия', 'Россия', 'Россия', 'Казахстан', 'Беларусь', 'Армения', 'Узбекистан', 'Грузия', 'Сербия', 'Кыргызстан'];
-  const NETS = [
-    { coin: 'USDT', network: 'TRC20', name: 'Tron (TRC-20)', minDeposit: '500', minWithdraw: '1000', withdrawFee: '100', confirmations: 20, enabled: true },
-    { coin: 'USDT', network: 'TON', name: 'TON', minDeposit: '500', minWithdraw: '1000', withdrawFee: '50', confirmations: 1, enabled: true },
-    { coin: 'USDT', network: 'ERC20', name: 'Ethereum (ERC-20)', minDeposit: '2000', minWithdraw: '3000', withdrawFee: '400', confirmations: 12, enabled: false },
-    { coin: 'BTC', network: 'BTC', name: 'Bitcoin', minDeposit: '2000', minWithdraw: '3000', withdrawFee: '300', confirmations: 2, enabled: true },
-    { coin: 'ETH', network: 'ERC20', name: 'Ethereum', minDeposit: '2000', minWithdraw: '3000', withdrawFee: '350', confirmations: 12, enabled: true },
+  const NETS = [   // те же сети и суммы, что в кошельке игрока (api-wallet.js)
+    { coin: 'USDT', network: 'TRC20', name: 'Tron (TRC-20)', minDeposit: '1000', minWithdraw: '1000', withdrawFee: '100', confirmations: 20, enabled: true },
+    { coin: 'USDT', network: 'ERC20', name: 'Ethereum (ERC-20)', minDeposit: '2000', minWithdraw: '2000', withdrawFee: '500', confirmations: 12, enabled: true },
+    { coin: 'USDT', network: 'TON', name: 'TON', minDeposit: '500', minWithdraw: '500', withdrawFee: '50', confirmations: 1, enabled: true },
+    { coin: 'USDT', network: 'BEP20', name: 'BNB Chain (BEP-20)', minDeposit: '1000', minWithdraw: '1000', withdrawFee: '80', confirmations: 15, enabled: true },
+    { coin: 'BTC', network: 'BTC', name: 'Bitcoin', minDeposit: '2000', minWithdraw: '2000', withdrawFee: '600', confirmations: 2, enabled: true },
+    { coin: 'ETH', network: 'ERC20', name: 'Ethereum', minDeposit: '2000', minWithdraw: '2000', withdrawFee: '500', confirmations: 12, enabled: true },
+    { coin: 'TON', network: 'TON', name: 'TON', minDeposit: '500', minWithdraw: '500', withdrawFee: '50', confirmations: 1, enabled: true },
+    { coin: 'LTC', network: 'LTC', name: 'Litecoin', minDeposit: '1000', minWithdraw: '1000', withdrawFee: '30', confirmations: 6, enabled: true },
   ];
-  const RATES = { USDT: '1.00', BTC: '97000.00', ETH: '3600.00', TON: '5.40' };
+  const RATES = { USDT: '1.00', BTC: '97000.00', ETH: '3600.00', TON: '5.50', LTC: '105.00' };
   const addr = (net) => (net === 'TRC20' ? 'T' + rs(33, B58) : net === 'TON' ? 'UQ' + rs(46, B58 + '-_') : net === 'BTC' ? 'bc1q' + rs(38, '023456789acdefghjklmnpqrstuvwxyz') : '0x' + rs(40, HEX));
   const tx = (net) => (net === 'BTC' || net === 'ERC20' ? rs(64, HEX) : net === 'TON' ? rs(44, B58) : rs(64, HEX));
   const explorer = (net, h) => (net === 'TRC20' ? 'https://tronscan.org/#/transaction/' + h : net === 'TON' ? 'https://tonviewer.com/transaction/' + h : net === 'BTC' ? 'https://mempool.space/tx/' + h : 'https://etherscan.io/tx/' + h);
 
   const DEFAULT_SETTINGS = () => ({
     margin: { CS2: 6, DOTA2: 6.5, LOL: 7 },
-    betLimits: { minDEMO: '1000', maxDEMO: '2000000', minUSDT: '100', maxUSDT: '50000', maxPayoutUSDT: '500000', maxLegs: 10, dailyWinUSDT: '0' },
+    betLimits: { minDEMO: '1000', maxDEMO: '500000', minUSDT: '100', maxUSDT: '50000', maxPayoutUSDT: '500000', maxLegs: 10, dailyWinUSDT: '0' },
     bonuses: { registrationDEMO: '1000000', firstDepositPercent: 0, firstDepositMaxUSDT: '0' },
-    withdraw: { manualAboveUSDT: '50000', firstAlwaysManual: true, riskAlwaysManual: true, dailyLimitUSDT: '200000' },
+    withdraw: { manualAboveUSDT: '50000', firstAlwaysManual: true, riskAlwaysManual: true, dailyLimitUSDT: '500000' },
     networks: NETS.map((n) => ({ ...n })),
   });
 
@@ -255,7 +258,7 @@
     st.payments = [];
     const payers = st.users.filter((u) => Number(u.balances.USDT) > 0 || u.kyc.status === 'VERIFIED');
     for (let i = 0; i < 34; i++) {
-      const u = pick(payers); const n = pick(NETS.filter((x) => x.enabled)); const created = now - ri(10, 60 * 24 * 28) * MIN;
+      const u = pick(payers); const n = pick(NETS.filter((x) => (x.coin === 'USDT' && /TRC20|^TON/.test(x.network)) || x.coin === 'BTC' || x.coin === 'ETH')); const created = now - ri(10, 60 * 24 * 28) * MIN;
       const usd = ri(10, 600) * 100;
       const rate = Number(RATES[n.coin]);
       const status = i < 2 ? 'WAITING' : i < 4 ? 'CONFIRMING' : i === 4 ? 'EXPIRED' : 'CREDITED';
@@ -512,7 +515,7 @@
     } else {
       const isId = u.kyc && u.kyc.docType === 'ID_CARD';
       inner = `<rect width="${w}" height="${h}" rx="${isId ? 18 : 6}" fill="#EDE6D6"/><rect width="${w}" height="${h}" rx="${isId ? 18 : 6}" fill="url(#g)"/>
-        <rect x="0" y="0" width="${w}" height="64" fill="#7B2D2A"/><text x="30" y="42" ${F} font-size="26" font-weight="900" fill="#F3F0EA" letter-spacing="3">${isId ? 'ID-КАРТА' : 'ПАСПОРТ'} · ${isId ? 'IDENTITY CARD' : 'PASSPORT'}</text>
+        <rect x="0" y="0" width="${w}" height="64" fill="#7B2D2A"/><text x="30" y="42" ${F} font-size="26" font-weight="900" fill="#F3F0EA" letter-spacing="3">${isId ? 'ID-КАРТА' : 'ПАСПОРТ'}, ${isId ? 'IDENTITY CARD' : 'PASSPORT'}</text>
         <rect x="30" y="92" width="170" height="216" fill="#C9C2B4"/><circle cx="115" cy="170" r="44" fill="#9C9486"/><path d="M48 308c6-60 32-86 67-86s61 26 67 86z" fill="#9C9486"/>
         <g ${F} fill="#2B2420"><text x="230" y="110" font-size="15" fill="#6E665A">Фамилия / Surname</text><text x="230" y="136" font-size="26" font-weight="700">${xe((sur || '').toUpperCase())}</text>
         <text x="230" y="170" font-size="15" fill="#6E665A">Имя, отчество / Given names</text><text x="230" y="196" font-size="24" font-weight="700">${xe(((first || '') + ' ' + (patr || '')).toUpperCase())}</text>
@@ -547,7 +550,7 @@
   function reg(method, path, fn) {
     api.route(method, P + path, (ctx) => {
       if (!S) S = load();
-      if (FAIL && method === 'GET' && path.includes(FAIL)) api.fail('INTERNAL', 'Сервер не ответил. Попробуй ещё раз.');
+      if (FAIL && method === 'GET' && path.includes(FAIL)) api.fail('INTERNAL', 'Сервер не ответил. Попробуй ещё раз');
       const out = fn(ctx);
       if (method !== 'GET') save();
       if (EMPTY && method === 'GET' && path.includes(EMPTY) && out && Array.isArray(out.items)) return { ...out, items: [] };

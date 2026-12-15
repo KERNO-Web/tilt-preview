@@ -47,7 +47,7 @@
           items = more ? items.concat(d.items) : d.items; cursor = d.nextCursor;
           $('[data-total]', main).textContent = `${num(d.total)} ${plural(d.total, 'игрок', 'игрока', 'игроков')}`;
           done(box);
-          if (!items.length) { box.innerHTML = empty({ n: 0, title: 'Игроков не нашлось', text: f.q ? `По запросу «${esc(f.q)}» никого нет.` : 'Под эти фильтры никто не подходит.' }); return; }
+          if (!items.length) { box.innerHTML = empty({ n: 0, title: 'Игроков не нашлось', text: f.q ? `По запросу «${esc(f.q)}» никого нет` : 'Под эти фильтры никто не подходит' }); return; }
           box.innerHTML = `<div class="tw"><table class="t"><thead><tr><th scope="col">Игрок</th><th scope="col">С нами</th><th scope="col">Верификация</th><th scope="col" class="r">DEMO</th><th scope="col" class="r">USDT</th><th scope="col" class="r">Ставок</th><th scope="col" class="r">Оборот USDT</th><th scope="col">Отметки</th><th scope="col">Был</th></tr></thead><tbody>
             ${items.map((u) => `<tr${u.blocked ? ' class="is-off"' : ''}><td><a class="lnk" href="#players/${esc(u.id)}">${esc(u.login)}</a>${u.isCurrent ? ' ' + chip('этот браузер', 'ink') : ''}<span class="sub">${esc(u.email)}</span></td>
               <td class="min">${dateLong(u.createdAt)}</td><td class="min">${ST.kyc(u.kyc.status)}</td>
@@ -68,7 +68,7 @@
     async function load() {
       const t = A.tok(); if (!u) loading(box, 'panel');
       try { u = await call('GET', '/api/admin/users/' + encodeURIComponent(id)); if (A.stale(t)) return; draw(); }
-      catch (e) { if (!A.stale(t)) { if (e.code === 'NOT_FOUND') { done(box); box.innerHTML = empty({ title: 'Игрок не найден', text: `Нет игрока с id ${esc(id)}.`, action: '<a class="b" href="#players">К списку игроков</a>' }); } else errorBox(box, e, load); } }
+      catch (e) { if (!A.stale(t)) { if (e.code === 'NOT_FOUND') { done(box); box.innerHTML = empty({ title: 'Игрок не найден', text: `Нет игрока с id ${esc(id)}`, action: '<a class="b" href="#players">К списку игроков</a>' }); } else errorBox(box, e, load); } }
     }
     function tabBody() {
       if (tab === 'bets') return u.bets.length ? `<div class="tw"><table class="t">${A.betHead(true)}<tbody data-bets>${u.bets.map((b) => A.betRow(b, { noUser: true })).join('')}</tbody></table></div>` : empty({ sm: true, title: 'Ставок нет' });
@@ -76,7 +76,7 @@
           ${u.payments.map((p) => `<tr><td class="min">${when(p.createdAt)}</td><td class="min">${p.type === 'deposit' ? 'Депозит' : 'Вывод'}</td><td class="r"><b>${p.type === 'deposit' ? (p.credited ? M(p.credited) : '<span class="mute">—</span>') : M(p.amount)}</b></td><td class="min">${esc(p.coin)} ${esc(p.network)}</td><td class="min">${ST.pay(p)}${p.reason ? `<span class="sub">${esc(p.reason)}</span>` : ''}</td><td class="min"><a class="lnk hash" href="#payments/${p.type === 'deposit' ? 'deposits' : 'all'}?q=${esc(p.id)}">${esc(p.id)}</a></td></tr>`).join('')}</tbody></table></div>` : empty({ sm: true, title: 'Платежей нет' });
       if (tab === 'kyc') {
         const k = u.kyc;
-        if (k.status === 'NONE') return empty({ sm: true, title: 'Документы не отправлял', text: 'Без верификации игрок может ставить DEMO и пополнять, но не выводить.' });
+        if (k.status === 'NONE') return empty({ sm: true, title: 'Документы не отправлял', text: 'Без верификации игрок может ставить DEMO и пополнять, но не выводить' });
         return `<div class="box" style="max-width:860px"><div class="box-row"><span>${DOCT[k.docType] || 'Документ'}<small>отправлена ${when(k.submittedAt)}${k.reviewedAt ? `, проверена ${when(k.reviewedAt)}` : ''}</small></span>${ST.kyc(k.status)}</div>
           <dl class="kv"><dt>ФИО</dt><dd>${esc(k.fullName || '—')}</dd><dt>Дата рождения</dt><dd>${k.birthDate ? dateLong(k.birthDate) : '—'}</dd><dt>Страна</dt><dd>${esc(k.country || '—')}</dd>${k.contact ? `<dt>Связь</dt><dd>${esc(k.contact)}</dd>` : ''}${k.reason ? `<dt>Причина</dt><dd>${esc(k.reason)}</dd>` : ''}</dl>
           <div class="thumbs">${k.documents.map((d) => `<img src="${esc(d.previewUrl)}" alt="${esc(DOC[d.kind] || d.kind)}">`).join('')}</div>
@@ -92,7 +92,7 @@
       box.innerHTML = `<div class="pl"><div>
         <section class="cp pl-head" aria-labelledby="pl-h">
           <div class="pl-who"><h1 id="pl-h" tabindex="-1" data-h>${esc(u.login)}</h1>${ST.kyc(u.kyc.status).replace('chip--ht', 'chip--acc')}${u.riskFlag ? chip(I('flag') + 'флаг риска', 'acc') : ''}${u.blocked ? chip(I('lock') + 'заблокирован', 'bad') : ''}${u.isCurrent ? chip('игрок этого браузера') : ''}</div>
-          <p class="pl-meta">${esc(u.email)} · ${esc(u.id)} · с нами с ${dateLong(u.createdAt)}${u.country ? ' · ' + esc(u.country) : ''} · был ${ago(u.lastSeenAt)}</p>
+          <p class="pl-meta">${esc(u.email)}, ${esc(u.id)}, с нами с ${dateLong(u.createdAt)}${u.country ? ', ' + esc(u.country) : ''}, был ${ago(u.lastSeenAt)}</p>
           <dl class="pl-bal"><div><dt>Баланс USDT</dt><dd><span class="big">${bigNum(balOf(u, 'USDT'))}</span></dd></div>
             <div><dt>Баланс DEMO</dt><dd class="mid">${amt(balOf(u, 'DEMO'), { whole: true })}</dd></div>
             <div><button class="b" type="button" data-adjust>${I('pencil')}Корректировка</button></div></dl>
@@ -106,8 +106,8 @@
           <div class="box-row"><span id="sw-risk">Флаг риска<small>выводы только вручную</small></span><span class="sw"><button type="button" role="switch" aria-checked="${u.riskFlag}" aria-labelledby="sw-risk" data-risk></button></span></div>
           <div class="box-row"><span id="sw-blk">Блок<small>нет входа, ставок и выводов</small></span><span class="sw"><button type="button" role="switch" aria-checked="${u.blocked}" aria-labelledby="sw-blk" data-block></button></span></div></div>
         ${u.links ? `<div class="box"><b>Связи и следы</b><div class="rv">${A.linksRow(u.links)}${A.wageringRow(u.wagering)}</div>
-          ${u.signals && u.signals.length ? `<dl class="kv">${u.signals.map((x) => `<dt>${x.kind === 'DEVICE' ? 'Устройство' : 'IP'}</dt><dd><span class="hash">${esc(x.value)}</span> · ${x.count} ${plural(x.count, 'раз', 'раза', 'раз')}</dd>`).join('')}</dl>` : '<p>Устройств и IP пока нет: запишутся при следующем входе или ставке.</p>'}</div>` : ''}
-        <div class="box"><b>Заметка</b><p>Видят только админы.</p>${fld('note', 'Текст заметки', `<textarea class="ta" name="note" rows="4" placeholder="Например: просил вывод на чужой адрес">${esc(u.note || '')}</textarea>`)}<div><button class="b b--ink" type="button" data-note>Сохранить заметку</button></div></div>
+          ${u.signals && u.signals.length ? `<dl class="kv">${u.signals.map((x) => `<dt>${x.kind === 'DEVICE' ? 'Устройство' : 'IP'}</dt><dd><span class="hash">${esc(x.value)}</span>, ${x.count} ${plural(x.count, 'раз', 'раза', 'раз')}</dd>`).join('')}</dl>` : '<p>Устройств и IP пока нет: запишутся при следующем входе или ставке</p>'}</div>` : ''}
+        <div class="box"><b>Заметка</b><p>Видят только админы</p>${fld('note', 'Текст заметки', `<textarea class="ta" name="note" rows="4" placeholder="Например: просил вывод на чужой адрес">${esc(u.note || '')}</textarea>`)}<div><button class="b b--ink" type="button" data-note>Сохранить заметку</button></div></div>
       </aside></div>`;
       const tp = $('[data-tp]', box);
       tabKeys($('.ptabs', box), (k) => { tab = k; $$('[role=tab]', box).forEach((x) => { x.setAttribute('aria-selected', x.dataset.tab === k); x.tabIndex = x.dataset.tab === k ? 0 : -1; }); tp.setAttribute('aria-labelledby', 'tab-' + k); tp.innerHTML = tabBody(); bindTab(); });
@@ -123,7 +123,7 @@
       $('[data-block]', box).addEventListener('click', async (e) => {
         const on = !u.blocked;
         if (on) {
-          const ok = await dialog({ title: `Заблокировать ${esc(u.login)}?`, body: '<p>Игрок не сможет войти, ставить и выводить. Ставки, которые уже приняты, рассчитаются как обычно. Блок можно снять.</p>' + fld('why', 'Почему', '<textarea class="ta" name="why" rows="2" placeholder="Например: мультиаккаунт"></textarea>', 'Попадёт в заметку'),
+          const ok = await dialog({ title: `Заблокировать ${esc(u.login)}?`, body: '<p>Игрок не сможет войти, ставить и выводить. Ставки, которые уже приняты, рассчитаются как обычно. Блок можно снять</p>' + fld('why', 'Почему', '<textarea class="ta" name="why" rows="2" placeholder="Например: мультиаккаунт"></textarea>', 'Попадёт в заметку'),
             actions: [{ label: 'Отмена', value: null }, { label: 'Заблокировать', kind: 'bad-fill', onClick: async (root) => {
               clearErrs(root); const why = root.querySelector('[name=why]').value.trim();
               if (why.length < 3) { fieldErr(root, 'why', 'Напиши причину'); return false; }
@@ -183,7 +183,7 @@
           if (bad.length) { bad.reverse().forEach(([f, m]) => fieldErr(root, f, m)); return false; }
           const cur = Number(balOf(u, st.cur)), delta = st.dir * Math.round(v * 100);
           form.hidden = true; conf.hidden = false;
-          conf.innerHTML = `<div class="warn" role="note"><b>${st.dir > 0 ? 'Начислить' : 'Списать'} ${amt(Math.round(v * 100))} ${st.cur} игроку ${esc(u.login)}?</b><span>Деньги двигаются сразу. Отменить можно только обратной корректировкой.</span></div>
+          conf.innerHTML = `<div class="warn" role="note"><b>${st.dir > 0 ? 'Начислить' : 'Списать'} ${amt(Math.round(v * 100))} ${st.cur} игроку ${esc(u.login)}?</b><span>Деньги двигаются сразу. Отменить можно только обратной корректировкой</span></div>
             <div class="sum-l"><div><span>Было</span><b>${amt(cur)} ${st.cur}</b></div><div><span>${st.dir > 0 ? 'Начисление' : 'Списание'}</span><b>${signed(delta, st.cur)}</b></div><div><span>Станет</span><b>${amt(cur + delta)} ${st.cur}</b></div><div><span>Причина</span><b>${esc((pick ? pick + ': ' : '') + txt)}</b></div></div>
             <button type="button" class="b b--ghost b--s" data-back>${I('arrow-left')}Назад к форме</button>`;
           $('[data-back]', conf).addEventListener('click', () => { st.step = 1; form.hidden = false; conf.hidden = true; btn.textContent = 'Дальше'; btn.className = 'b b--ink'; root.querySelector('[name=amount]').focus(); });
@@ -227,7 +227,7 @@
           const d = await call('GET', '/api/admin/kyc' + qs({ status }));
           if (A.stale(t)) return;
           list = d.items; counts = d.counts || {}; drawTabs(); $(`[data-tab="${status}"]`, tabsBox).tabIndex = 0;
-          if (!list.length) { done(box); app = null; box.innerHTML = status === 'PENDING' ? empty({ n: 0, title: 'Очередь пуста', text: 'Новые заявки появятся здесь. Счётчик в меню обновляется раз в минуту.', action: '<a class="b" href="#kyc?status=VERIFIED">Одобренные заявки</a>' }) : empty({ n: 0, title: 'Здесь пусто', text: 'Заявок с таким статусом нет.' }); return; }
+          if (!list.length) { done(box); app = null; box.innerHTML = status === 'PENDING' ? empty({ n: 0, title: 'Очередь пуста', text: 'Новые заявки появятся здесь. Счётчик в меню обновляется раз в минуту', action: '<a class="b" href="#kyc?status=VERIFIED">Одобренные заявки</a>' }) : empty({ n: 0, title: 'Здесь пусто', text: 'Заявок с таким статусом нет' }); return; }
           if (!cur || !list.some((x) => x.userId === cur)) cur = list[0].userId;
           await open(cur, keep);
         } catch (e) { if (!A.stale(t)) errorBox(box, e, () => loadList()); }
@@ -247,7 +247,7 @@
         const pend = app.status === 'PENDING';
         const young = app.age != null && app.age < 18;
         box.innerHTML = `<div class="kyc">
-          <nav class="kq" aria-label="Очередь заявок">${list.map((x) => `<button type="button" data-u="${esc(x.userId)}" aria-current="${x.userId === cur}"><b>${esc(x.login)}${x.isCurrent ? ' ' + chip('этот браузер', 'acc') : ''}${x.riskFlag ? ' ' + chip('риск', 'acc') : ''}</b><span>${esc(x.fullName || '—')}</span><span class="${status === 'PENDING' && Date.now() - Date.parse(x.submittedAt) > 864e5 ? 'kq-hot' : 'kq-age'}">${status === 'PENDING' ? `ждёт ${waited(x.submittedAt)}` : `проверена ${when(x.reviewedAt)}`} · ${esc(x.country || '')}</span></button>`).join('')}</nav>
+          <nav class="kq" aria-label="Очередь заявок">${list.map((x) => `<button type="button" data-u="${esc(x.userId)}" aria-current="${x.userId === cur}"><b>${esc(x.login)}${x.isCurrent ? ' ' + chip('этот браузер', 'acc') : ''}${x.riskFlag ? ' ' + chip('риск', 'acc') : ''}</b><span>${esc(x.fullName || '—')}</span><span class="${status === 'PENDING' && Date.now() - Date.parse(x.submittedAt) > 864e5 ? 'kq-hot' : 'kq-age'}">${status === 'PENDING' ? `ждёт ${waited(x.submittedAt)}` : `проверена ${when(x.reviewedAt)}`}, ${esc(x.country || '')}</span></button>`).join('')}</nav>
           <section class="kv-doc" data-viewer aria-label="Документы ${esc(app.user.login)}">
             ${docs.length ? `<div class="doc-tabs" role="tablist" aria-label="Документы">${docs.map((x, i) => `<button type="button" role="tab" aria-selected="${i === view.doc}" tabindex="${i === view.doc ? 0 : -1}" data-doc="${i}"><img src="${esc(x.previewUrl)}" alt="">${DOC[x.kind] || x.kind}</button>`).join('')}</div>
             <div class="stage" data-stage tabindex="0" role="img" aria-label="${esc(DOC[d.kind] || d.kind)}, ${esc(app.fullName)}. Колесо мыши меняет масштаб, перетаскивание сдвигает"><img data-img src="${esc(d.previewUrl)}" alt=""><div class="lens" data-lens><div data-lens-in style="position:absolute"><img src="${esc(d.previewUrl)}" alt=""></div></div></div>
@@ -256,7 +256,7 @@
               <button class="ib" type="button" data-fit aria-label="По размеру окна" title="По размеру (0)">${I('maximize')}</button>
               <button class="ib" type="button" data-rot="-90" aria-label="Повернуть влево" title="Повернуть влево">${I('rotate-ccw')}</button><button class="ib" type="button" data-rot="90" aria-label="Повернуть вправо" title="Повернуть вправо">${I('rotate-cw')}</button>
               <button class="ib" type="button" data-lens-t aria-pressed="false" aria-label="Лупа" title="Лупа (L)">${I('search')}</button>
-              <span class="sp"></span><small>${esc(d.name || '')}${d.size ? ` · ${Math.round(d.size / 1024)} КБ` : ''}</small></div>` : empty({ title: 'Документов нет', text: 'Заявка пришла без файлов.' })}
+              <span class="sp"></span><small>${esc(d.name || '')}${d.size ? `, ${Math.round(d.size / 1024)} КБ` : ''}</small></div>` : empty({ title: 'Документов нет', text: 'Заявка пришла без файлов' })}
           </section>
           <div class="kd">
             <div class="box"><b>Заявка</b><dl class="kv">
@@ -325,7 +325,7 @@
         if (kind === 'approve') {
           const miss = CHECKS.length - checks.size, young = app.age != null && app.age < 18;
           if (miss || young) {
-            const ok = await dialog({ title: `Одобрить ${esc(who)}?`, body: `${young ? `<div class="warn warn--bad" role="note"><b>По дате рождения игроку ${app.age} ${plural(app.age, 'год', 'года', 'лет')}.</b><span>Несовершеннолетним ставки запрещены. Проверь дату в документе.</span></div>` : ''}${miss ? `<p>Отмечено ${checks.size} из ${CHECKS.length} пунктов проверки. Не отмечены:</p><ul class="fld-h" style="list-style:disc;padding-left:20px">${CHECKS.filter((_, i) => !checks.has(i)).map((c) => `<li>${c}</li>`).join('')}</ul>` : ''}`,
+            const ok = await dialog({ title: `Одобрить ${esc(who)}?`, body: `${young ? `<div class="warn warn--bad" role="note"><b>По дате рождения игроку ${app.age} ${plural(app.age, 'год', 'года', 'лет')}.</b><span>Несовершеннолетним ставки запрещены. Проверь дату в документе</span></div>` : ''}${miss ? `<p>Отмечено ${checks.size} из ${CHECKS.length} пунктов проверки. Не отмечены:</p><ul class="fld-h" style="list-style:disc;padding-left:20px">${CHECKS.filter((_, i) => !checks.has(i)).map((c) => `<li>${c}</li>`).join('')}</ul>` : ''}`,
               actions: [{ label: 'Вернуться к проверке', value: null }, { label: 'Одобрить всё равно', kind: young ? 'bad-fill' : 'ink', value: true }] });
             if (!ok) return;
           }
@@ -335,7 +335,7 @@
             title: rej ? `Отклонить заявку ${esc(who)}?` : `Запросить документы заново у ${esc(who)}?`,
             body: rej
               ? `<div class="fld" data-f="pick"><span class="lbl" id="rj-l">Причина</span><div class="rd" role="radiogroup" aria-labelledby="rj-l">${REJ.map((x) => `<label><input type="radio" name="p" value="${esc(x)}">${esc(x)}</label>`).join('')}</div><span class="fld-e" aria-live="polite"></span></div>${fld('text', 'Свой текст', '<textarea class="ta" name="text" rows="2" placeholder="Что именно не так. Игрок увидит этот текст"></textarea>', 'Необязательно, если выбрана причина')}`
-              : `<p>Игрок увидит, что именно переснять, и отправит заявку снова.</p><div class="fld" data-f="pick"><span class="lbl">Что переснять</span><div class="chk-l">${app.documents.map((x) => `<label class="ck"><input type="checkbox" name="d" value="${esc(DOC[x.kind] || x.kind)}"><i></i><span>${DOC[x.kind] || x.kind}</span></label>`).join('')}</div><span class="fld-e" aria-live="polite"></span></div>${fld('text', 'Комментарий игроку', '<textarea class="ta" name="text" rows="2" placeholder="Например: на селфи не видно документ"></textarea>')}`,
+              : `<p>Игрок увидит, что именно переснять, и отправит заявку снова</p><div class="fld" data-f="pick"><span class="lbl">Что переснять</span><div class="chk-l">${app.documents.map((x) => `<label class="ck"><input type="checkbox" name="d" value="${esc(DOC[x.kind] || x.kind)}"><i></i><span>${DOC[x.kind] || x.kind}</span></label>`).join('')}</div><span class="fld-e" aria-live="polite"></span></div>${fld('text', 'Комментарий игроку', '<textarea class="ta" name="text" rows="2" placeholder="Например: на селфи не видно документ"></textarea>')}`,
             actions: [{ label: 'Отмена', value: null }, { label: rej ? 'Отклонить' : 'Запросить заново', kind: rej ? 'bad-fill' : 'ink', busy: false, onClick: (root) => {
               clearErrs(root);
               const txt = root.querySelector('[name=text]').value.trim();
@@ -387,7 +387,7 @@
     title: 'Платежи',
     render(main, args, q) {
       const sub = ['all', 'deposits'].includes(args[0]) ? args[0] : 'queue';
-      main.innerHTML = A.head('Платежи', 'Депозиты и выводы USDT, BTC, ETH') + '<div data-tabs></div><div id="tp-pay" role="tabpanel" aria-label="Список платежей" style="margin-top:16px"></div>';
+      main.innerHTML = A.head('Платежи', 'Депозиты и выводы USDT, BTC, ETH, TON, LTC') + '<div data-tabs></div><div id="tp-pay" role="tabpanel" aria-label="Список платежей" style="margin-top:16px"></div>';
       const tb = $('[data-tabs]', main), box = $('#tp-pay', main);
       let qn = null;
       const drawTabs = () => { tb.innerHTML = tabs('pay', 'Платежи', [['queue', 'Выводы на проверку', qn, true], ['all', 'Все выводы'], ['deposits', 'Депозиты']], sub); };
@@ -408,7 +408,7 @@
             if (A.stale(t)) return;
             list = d.items; qn = list.length; drawTabs();
             done(box);
-            if (!list.length) { box.innerHTML = empty({ n: 0, title: 'Выводов на проверку нет', text: 'Новые заявки на вывод появятся здесь.', action: '<a class="b" href="#payments/all">Все выводы</a>' }); return; }
+            if (!list.length) { box.innerHTML = empty({ n: 0, title: 'Выводов на проверку нет', text: 'Новые заявки на вывод появятся здесь', action: '<a class="b" href="#payments/all">Все выводы</a>' }); return; }
             if (!cur || !list.some((x) => x.id === cur)) cur = list[0].id;
             draw();
           } catch (e) { if (!A.stale(t)) errorBox(box, e, () => load()); }
@@ -418,16 +418,16 @@
           const flags = [fl.firstWithdrawal && ['Первый вывод', 'flag'], fl.aboveThreshold && ['Выше порога ручной проверки', 'triangle-alert'], fl.riskFlag && ['Флаг риска у игрока', 'flag'], w.user.isCurrent && ['Игрок этого браузера', 'user']].filter(Boolean);
           const net = Number(p.playerNetUSDT || 0);
           box.innerHTML = `<div class="wq">
-            <nav class="wq-list" aria-label="Очередь выводов">${list.map((x) => `<button type="button" data-w="${x.id}" aria-current="${x.id === cur}"><b>${esc(x.user.login)}</b><strong>${amt(x.amount.amount)}</strong><span>${esc(x.coin)} ${esc(x.network)} · ждёт ${waited(x.createdAt)}${x.flags.firstWithdrawal ? ' · ' + chip('первый', 'acc') : ''}${x.flags.riskFlag ? ' ' + chip('риск', 'acc') : ''}${x.user.isCurrent ? ' ' + chip('этот браузер') : ''}</span></button>`).join('')}</nav>
+            <nav class="wq-list" aria-label="Очередь выводов">${list.map((x) => `<button type="button" data-w="${x.id}" aria-current="${x.id === cur}"><b>${esc(x.user.login)}</b><strong>${amt(x.amount.amount)}</strong><span>${window.TILT_COIN(x.coin, 16)}${esc(x.coin)}${x.network === x.coin ? '' : ' ' + esc(x.network)}, ждёт ${waited(x.createdAt)}${x.flags.firstWithdrawal ? ' ' + chip('первый', 'acc') : ''}${x.flags.riskFlag ? ' ' + chip('риск', 'acc') : ''}${x.user.isCurrent ? ' ' + chip('этот браузер') : ''}</span></button>`).join('')}</nav>
             <div class="wd"><div class="wd-col">
               <section class="cp wd-main" aria-labelledby="wd-h">
                 <dl><dt id="wd-h">К отправке игроку ${esc(w.user.login)}</dt><dd class="wd-amt"><span class="big">${bigNum(w.receive.amount)}</span><span class="big-c">${esc(w.coin === 'USDT' ? 'USDT' : 'USDT')}</span></dd></dl>
                 ${flags.length ? `<div class="wd-flags">${flags.map(([t, ic]) => `<span class="flag">${I(ic)}${t}</span>`).join('')}</div>` : ''}
                 <dl class="wd-kv">
-                  <dt>Сеть</dt><dd>${esc(w.coin)} · ${esc(w.network)}${w.coinAmount ? ` · ${esc(w.coinAmount)} ${esc(w.coin)}` : ''}</dd>
+                  <dt>Сеть</dt><dd>${window.TILT_COIN(w.coin, 20)}${esc(w.coin)}${w.network === w.coin ? '' : ', ' + esc(w.network)}${w.coinAmount ? `, ${esc(w.coinAmount)} ${esc(w.coin)}` : ''}</dd>
                   <dt>Адрес</dt><dd><div class="adr"><code>${esc(w.address)}</code><button class="ib" type="button" data-copy aria-label="Скопировать адрес">${I('copy')}</button></div></dd>
                   <dt>Списано с баланса</dt><dd>${M(w.amount)}, комиссия ${M(w.fee)}</dd>
-                  <dt>Заявка</dt><dd>${when(w.createdAt)} · <span class="hash" style="color:inherit">${esc(w.id)}</span></dd>
+                  <dt>Заявка</dt><dd>${when(w.createdAt)}, <span class="hash" style="color:inherit">${esc(w.id)}</span></dd>
                 </dl>
                 <div class="wd-acts"><button class="b b--acc" type="button" data-ok>Одобрить и отправить</button><button class="b b--bad" type="button" data-no>Отклонить</button></div>
               </section>
@@ -436,7 +436,7 @@
                 <dl class="kv"><dt>Игрок</dt><dd><a class="lnk" href="#players/${esc(w.user.id)}">${esc(w.user.login)}</a></dd><dt>Верификация</dt><dd>${ST.kyc(p.kyc)}</dd><dt>С нами</dt><dd>${dateLong(p.createdAt)}</dd>
                   <dt>Депозиты</dt><dd>${amt(p.depositsUSDT || 0)} USDT</dd><dt>Выведено</dt><dd>${amt(p.withdrawalsUSDT || 0)} USDT, ${p.completedWithdrawals || 0} раз</dd>
                   <dt>Оборот ставок</dt><dd>${amt(p.turnoverUSDT || 0, { whole: true })} USDT</dd><dt>Результат</dt><dd><b>${signed(net, 'USDT')}</b></dd><dt>Баланс</dt><dd>${amt(p.balanceUSDT || 0)} USDT</dd></dl>
-                ${p.recent && p.recent.length ? `<div class="mini" aria-label="Последние платежи">${p.recent.map((x) => `<div class="mini-r"><b>${x.type === 'deposit' && x.status !== 'CREDITED' ? 'депозит не зачислен' : (x.type === 'deposit' ? '+' : '−') + amt(x.amount.amount) + ' USDT'}</b><span>${ST.pay({ ...x, confirmations: null })}</span><span>${x.type === 'deposit' ? 'депозит' : 'вывод'} · ${esc(x.network)}</span><span>${when(x.createdAt, 'day')}</span></div>`).join('')}</div>` : '<p>Других платежей нет.</p>'}
+                ${p.recent && p.recent.length ? `<div class="mini" aria-label="Последние платежи">${p.recent.map((x) => `<div class="mini-r"><b>${x.type === 'deposit' && x.status !== 'CREDITED' ? 'депозит не зачислен' : (x.type === 'deposit' ? '+' : '−') + amt(x.amount.amount) + ' USDT'}</b><span>${ST.pay({ ...x, confirmations: null })}</span><span>${x.type === 'deposit' ? 'депозит' : 'вывод'}, ${esc(x.network)}</span><span>${when(x.createdAt, 'day')}</span></div>`).join('')}</div>` : '<p>Других платежей нет</p>'}
               </aside></div></div>`;
           $$('[data-w]', box).forEach((b) => b.addEventListener('click', () => { cur = b.dataset.w; draw(); const nb = $(`[data-w="${cur}"]`, box); if (nb) nb.focus(); }));
           $('[data-copy]', box).addEventListener('click', () => A.copy(w.address, 'Адрес'));
@@ -462,9 +462,9 @@
             body: `<p>Игрок <b>${esc(w.user.login)}</b>, сеть <b>${esc(w.coin)} ${esc(w.network)}</b>. Адрес:</p><p class="hash" style="font-size:.875rem;overflow-wrap:anywhere;color:var(--ink)">${esc(w.address)}</p>
               ${(() => {
                 const why = [fl.firstWithdrawal && 'это первый вывод игрока', fl.aboveThreshold && 'сумма выше порога', fl.riskFlag && 'у игрока флаг риска', ...(reviews.has(w.id) ? A.reviewRows(reviews.get(w.id)).bad : ['проверка ещё не загрузилась'])].filter(Boolean);
-                return why.length ? `<div class="warn" role="note"><b>Проверь ещё раз:</b><span>${why.join(', ')}.</span></div>` : '';
+                return why.length ? `<div class="warn" role="note"><b>Проверь ещё раз:</b><span>${why.join(', ')}</span></div>` : '';
               })()}
-              <p>Выплата уходит через платёжного провайдера, вернуть её нельзя.</p>`,
+              <p>Выплата уходит через платёжного провайдера, вернуть её нельзя</p>`,
             actions: [{ label: 'Отмена', value: null }, { label: `Отправить ${amt(w.receive.amount)} USDT`, kind: 'acc', onClick: async () => { try { return await call('POST', `/api/admin/withdrawals/${w.id}/decision`, { decision: 'approve' }); } catch (e) { fail(e, 'Вывод не отправлен'); return false; } } }],
           } : rejectW(w));
           if (!res) return;
@@ -481,7 +481,7 @@
       function rejectW(w) {
         return {
           title: `Отклонить вывод ${esc(w.user.login)}?`,
-          body: `<p>${M(w.amount)} вернутся на баланс игрока.</p><div class="fld" data-f="pick"><span class="lbl" id="wr-l">Причина</span><div class="rd" role="radiogroup" aria-labelledby="wr-l">${WREJ.map((x) => `<label><input type="radio" name="p" value="${esc(x)}">${esc(x)}</label>`).join('')}<label><input type="radio" name="p" value="">Другое</label></div><span class="fld-e" aria-live="polite"></span></div>${fld('text', 'Текст для игрока', '<textarea class="ta" name="text" rows="2" placeholder="Что сделать, чтобы вывод прошёл"></textarea>')}`,
+          body: `<p>${M(w.amount)} вернутся на баланс игрока</p><div class="fld" data-f="pick"><span class="lbl" id="wr-l">Причина</span><div class="rd" role="radiogroup" aria-labelledby="wr-l">${WREJ.map((x) => `<label><input type="radio" name="p" value="${esc(x)}">${esc(x)}</label>`).join('')}<label><input type="radio" name="p" value="">Другое</label></div><span class="fld-e" aria-live="polite"></span></div>${fld('text', 'Текст для игрока', '<textarea class="ta" name="text" rows="2" placeholder="Что сделать, чтобы вывод прошёл"></textarea>')}`,
           actions: [{ label: 'Отмена', value: null }, { label: 'Отклонить вывод', kind: 'bad-fill', onClick: async (root) => {
             clearErrs(root); const p = root.querySelector('[name=p]:checked'), txt = root.querySelector('[name=text]').value.trim();
             if (!p) { fieldErr(root, 'pick', 'Выбери причину'); root.querySelector('[name=p]').focus(); return false; }
@@ -517,7 +517,7 @@
         }
         function draw() {
           done(lb);
-          if (!items.length) { lb.innerHTML = empty({ n: 0, title: dep ? 'Депозитов не нашлось' : 'Выводов не нашлось', text: 'Под эти фильтры ничего не подходит.' }); return; }
+          if (!items.length) { lb.innerHTML = empty({ n: 0, title: dep ? 'Депозитов не нашлось' : 'Выводов не нашлось', text: 'Под эти фильтры ничего не подходит' }); return; }
           lb.innerHTML = `<div class="tw"><table class="t"><thead><tr><th scope="col">Когда</th><th scope="col">Игрок</th><th scope="col" class="r">${dep ? 'Сумма' : 'Сумма / к отправке'}</th><th scope="col">Сеть</th><th scope="col">Адрес</th><th scope="col">Статус</th><th scope="col">Транзакция</th>${!dep || api.mode === 'mock' ? '<th scope="col"><span class="sr">Действие</span></th>' : ''}</tr></thead><tbody>
             ${items.map((p) => `<tr data-id="${p.id}"><td class="min">${when(p.createdAt)}<span class="sub hash">${esc(p.id)}</span></td><td class="min"><a class="lnk" href="#players/${esc(p.user.id)}">${esc(p.user.login)}</a>${p.user.isCurrent ? ' ' + chip('этот браузер', 'ink') : ''}</td>
               <td class="r">${dep ? (p.credited ? `<b>${M(p.credited)}</b>` : p.expected ? `<span class="mute">ждём ${M(p.expected)}</span>` : `<span class="mute">от ${M(p.minAmount)}</span>`) : `<b>${M(p.amount)}</b><span class="sub">${M(p.receive)}</span>`}${p.coinAmount ? `<span class="sub">${esc(p.coinAmount)} ${esc(p.coin)}</span>` : ''}</td>
@@ -536,7 +536,7 @@
           const go = (step) => async () => { try { return await call('POST', `/api/admin/deposits/${p.id}/simulate`, { step }); } catch (e) { fail(e); return false; } };
           const r = await dialog({
             title: 'Симулировать депозит',
-            body: `<p>Mock-провайдер: так придёт вебхук от настоящего. Игрок <b>${esc(p.user.login)}</b>, ${esc(p.coin)} ${esc(p.network)}, ${p.expected ? 'ждём ' + M(p.expected) : 'сумма от ' + M(p.minAmount)}.</p>
+            body: `<p>Mock-провайдер: так придёт вебхук от настоящего. Игрок <b>${esc(p.user.login)}</b>, ${esc(p.coin)} ${esc(p.network)}, ${p.expected ? 'ждём ' + M(p.expected) : 'сумма от ' + M(p.minAmount)}</p>
               <div class="sum-l"><div><span>Подтверждения</span><b>сеть видит перевод, ${p.confirmations ? p.confirmations.need : '?'} подтверждений</b></div><div><span>Зачислить</span><b>деньги на баланс игрока</b></div><div><span>Просрочить</span><b>адрес истёк, денег нет</b></div></div>`,
             actions: [{ label: 'Просрочить', kind: 'bad', onClick: go('expire') }, ...(p.status === 'WAITING' ? [{ label: 'Подтверждения', onClick: go('confirm') }] : []), { label: 'Зачислить', kind: 'ink', onClick: go('credit') }],
           });

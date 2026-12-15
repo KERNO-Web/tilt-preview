@@ -20,11 +20,7 @@
     return n.toLocaleString('ru-RU', { minimumFractionDigits: dec, maximumFractionDigits: dec }).replace(/\s/g, NB);
   };
   const k2 = (v) => v.toFixed(2);
-  const GICON = {
-    cs2: 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM8.2 10.4a3.8 3.8 0 0 1 7.6 0v.6H8.2zM8.6 12h6.8v1.3c0 1.3-1.5 2.1-3.4 2.1s-3.4-.8-3.4-2.1zM5.6 19.3c.9-2.2 3-3.3 6.4-3.3s5.5 1.1 6.4 3.3a10 10 0 0 1-12.8 0z',
-    dota: 'M3 3h18v18H3zM5 15.6 15.6 5H19v3.4L8.4 19H5zM5 5h4.4L5 9.4zM19 19h-4.4l4.4-4.4z',
-    lol: 'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zM12 4a8 8 0 1 1 0 16a8 8 0 1 1 0-16zM8.6 6h3v9.3h4.9L15 18H8.6z',
-  };
+  const GICON = window.TILT_GICON;
   const gmark = (g) => `<svg class="gmark" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${GICON[g]}"/></svg>`;
   const tn = (k) => D.T[k][0];
   const logo = (k, s) => (D.T[k][1]
@@ -99,6 +95,10 @@
   if (state0 === 'placed') {
     S.placed = { nos: ['482191'], legs: [makeLeg('c1', 'a', 'win'), makeLeg('c2', 'b', 'win')], mode: 'express', stake: 500, acc: 'DEMO' };
   }
+  /* гость собрал купон и ушёл входить: после входа купон на месте */
+  const KEEP = 'tilt:slip';
+  const keepLegs = () => { try { sessionStorage.setItem(KEEP, JSON.stringify(S.legs.map((l) => [l.id, l.side, l.mk]))); } catch (e) { /* нет памяти */ } };
+  try { const was = JSON.parse(sessionStorage.getItem(KEEP)); if (was && C.user() && !S.legs.length && !S.placed) { S.legs = was.map((l) => makeLeg(...l)); } if (C.user()) sessionStorage.removeItem(KEEP); } catch (e) { /* нет памяти */ }
   document.documentElement.dataset.game = S.game;
 
   /* ---------- расчёт ---------- */
@@ -116,9 +116,12 @@
   const lim = (a) => `От ${money(C.LIMIT[a][0], a)} до ${money(C.LIMIT[a][1], a)} ${a}`;
   function stakeError() {
     const a = S.acc, st = S.stake[a], [lo, hi] = C.LIMIT[a], c = calc();
+    if (C.breakUntil()) { const d = new Date(C.breakUntil()); return `Перерыв до ${d.getDate()}.${String(d.getMonth() + 1).padStart(2, '0')}, ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; }
     if (!st) return 'Укажи сумму';
     if (st < lo) return `Минимум ${money(lo, a)} ${a}`;
     if (st > hi) return `Максимум ${money(hi, a)} ${a}`;
+    const dl = C.dayLimit(a), left = Math.max(0, dl - C.stakedToday(a));
+    if (dl && c.cost > left) return `Твой лимит: осталось ${money(left, a)} ${a}`;
     if (c.cost > bal(a)) return `Не хватает ${money(c.cost - bal(a), a)} ${a}`;
     return '';
   }
@@ -179,7 +182,7 @@
     $('#results').innerHTML = G.results.map(([d, a, sa, sb, b, me]) => `<li class="rrow">
       <span class="rd">${d}</span>
       <span class="rm"><span class="ra${sa > sb ? ' w' : ''}">${tn(a)}${logo(a, 28)}</span><b class="rs num">${sa}&nbsp;:&nbsp;${sb}</b><span class="rb${sb > sa ? ' w' : ''}">${logo(b, 28)}${tn(b)}</span></span>
-      <span class="rme">${me ? (me.win ? `<span class="pos">Выплата ${money(me.win, 'DEMO')} DEMO</span>` : 'Твоя ставка не&nbsp;сыграла') : ''}</span>
+      <span class="rme">${me && C.isDemo() ? (me.win ? `<span class="pos">Выплата ${money(me.win, 'DEMO')} DEMO</span>` : 'Твоя ставка не&nbsp;сыграла') : ''}</span>
     </li>`).join('');
   }
 
@@ -231,7 +234,7 @@
     if (!n) {
       el.innerHTML = head('Купон', 0, false) + `<div class="slip-scroll"><div class="empty">
         <b>Купон пуст</b>
-        <p>Нажми на коэффициент в&nbsp;строке матча, и&nbsp;исход появится здесь.</p>
+        <p>Нажми на коэффициент в&nbsp;строке матча, и&nbsp;исход появится здесь</p>
       </div></div>` + MOUTH;
       return;
     }
@@ -241,7 +244,8 @@
       ${[['express', 'Экспресс'], ['single', 'По отдельности']].map(([v, t]) => `<label class="opt"><input type="radio" name="mode" value="${v}" ${S.mode === v ? 'checked' : ''}><span>${t}</span></label>`).join('')}
       <p class="opt-h">${S.mode === 'express' ? 'Выиграет, если сыграют все исходы' : 'Каждый исход считается своей ставкой'}</p>
     </fieldset>` : '';
-    const acc = ['DEMO', 'USDT'].map((a) => `<button type="button" class="acc-o" data-acc="${a}" aria-pressed="${a === cur}"><span>${a}</span><b class="num">${money(bal(a), a)}</b></button>`).join('');
+    const guest = !C.user();
+    const acc = guest ? '' : ['DEMO', 'USDT'].map((a) => `<button type="button" class="acc-o" data-acc="${a}" aria-pressed="${a === cur}"><span>${a === 'USDT' ? C.coin('USDT', 20) : ''}${a}</span><b class="num">${money(bal(a), a)}</b></button>`).join('');
     const stakeL = S.mode === 'single' && n > 1 ? 'Сумма каждой ставки' : 'Сумма';
     const winL = S.mode === 'single' && n > 1 ? 'Выигрыш, если сыграют все' : 'Возможный выигрыш';
 
@@ -249,7 +253,7 @@
       <ul class="legs">${S.legs.map((l) => legHtml(l, true)).join('')}</ul>
       <div class="slip-in">
         ${modeHtml}
-        <div class="fld"><span class="fld-l">Счёт</span><div class="acc-s" role="group" aria-label="Счёт">${acc}</div></div>
+        ${guest ? '' : `<div class="fld"><span class="fld-l">Счёт</span><div class="acc-s" role="group" aria-label="Счёт">${acc}</div></div>`}
         <div class="fld"><label class="fld-l" for="stake">${stakeL}</label>
           <div class="stake"><input id="stake" class="num" inputmode="decimal" value="${S.stake[cur] ? money(S.stake[cur], cur) : ''}" autocomplete="off" aria-describedby="stake-h"><span>${cur}</span></div>
           <p class="stake-h" id="stake-h" role="status">${lim(cur)}</p>
@@ -274,6 +278,7 @@
     $('.stake').classList.toggle('is-err', !!err && !!S.stake[cur]);
     $$('[data-q]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.q === S.stake[cur]));
     const many = S.mode === 'single' && n > 1;
+    if (!C.user()) { keepLegs(); box.innerHTML = '<a class="cta" href="../v5/login.html"><span>Войти и поставить</span></a>'; return; }
     box.innerHTML = changed() ? '<button class="cta" type="button" data-accept><span>Принять новый коэффициент</span></button>'
       : err ? (/^Не хватает/.test(err) && cur === 'USDT' ? '<a class="cta" href="../v5/wallet.html"><span>Пополнить счёт</span></a>' : `<button class="cta" type="button" disabled><span>${err}</span></button>`)
       : `<button class="cta" type="button" data-place><span>${many ? 'Поставить ' + n + ' ' + plural(n, 'ставку', 'ставки', 'ставок') : n > 1 ? 'Поставить экспресс' : 'Поставить'}</span><span class="cta-sum num">${money(c.cost, cur)} ${cur}</span></button>`;
@@ -366,7 +371,7 @@
 
   /* ставка: сумма проверяется ещё раз, баланс и чек пишутся в общее хранилище (core.js), их видят «Мои ставки» и «Кошелёк» */
   function place() {
-    if (S.busy || !S.legs.length || changed() || stakeError()) { renderSlip(); return; }
+    if (S.busy || !C.user() || !S.legs.length || changed() || stakeError()) { renderSlip(); return; }
     const c = calc(), acc = S.acc, stake = S.stake[acc], mode = S.legs.length > 1 ? S.mode : 'single';
     const groups = mode === 'express' ? [S.legs] : S.legs.map((l) => [l]);
     const nos = groups.map((legs) => {

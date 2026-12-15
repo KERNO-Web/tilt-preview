@@ -14,7 +14,7 @@
   const read = () => { const k = api.store.get(K, null); return k ? { ...blank(), ...k, documents: k.documents || [] } : blank(); };
   function save(k) {
     try { api.store.set(K, k); }
-    catch (e) { api.fail('LIMIT', 'В браузере не хватило места под фото. Удали лишнее или попробуй другой браузер.'); }
+    catch (e) { api.fail('LIMIT', 'В браузере не хватило места под фото. Удали лишнее или попробуй другой браузер'); }
     return k;
   }
   const needUser = () => { if (!api.store.get('tilt:user', null)) api.fail('UNAUTHORIZED', 'Сначала войди в аккаунт'); };

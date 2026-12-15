@@ -30,7 +30,7 @@
       const m = url.pathname.match(r.re), params = {};
       r.keys.forEach((k, i) => (params[k] = decodeURIComponent(m[i + 1])));
       try { return { ok: true, data: await r.handler({ params, query: Object.fromEntries(url.searchParams), body }) }; }
-      catch (e) { if (e && e.code) return { ok: false, error: e }; console.error(e); return { ok: false, error: { code: 'INTERNAL', message: 'Что-то сломалось на нашей стороне. Попробуй ещё раз.' } }; }
+      catch (e) { if (e && e.code) return { ok: false, error: e }; console.error(e); return { ok: false, error: { code: 'INTERNAL', message: 'Что-то сломалось на нашей стороне. Попробуй ещё раз' } }; }
     },
     get: (p) => api.request('GET', p),
     post: (p, b) => api.request('POST', p, b),
@@ -78,7 +78,7 @@
       const res = await fetch(api.base + path, init);
       const j = await res.json().catch(() => null);
       return j && typeof j.ok === 'boolean' ? j : { ok: false, error: { code: 'INTERNAL', message: `Сервер ответил ${res.status}` } };
-    } catch { return { ok: false, error: { code: 'NETWORK', message: 'Нет связи с сервером. Проверь интернет.' } }; }
+    } catch { return { ok: false, error: { code: 'NETWORK', message: 'Нет связи с сервером. Проверь интернет' } }; }
   }
 
   window.TILT_API = api;

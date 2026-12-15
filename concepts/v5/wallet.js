@@ -199,8 +199,8 @@
   const loading = (t) => `<div class="wl-load" role="status">${busyDots}${esc(t)}</div>`;
   const errBox = (msg, retry) => `<div class="wl-errbox" role="alert"><b>Не загрузилось</b><p>${esc(msg)}</p><button type="button" class="wl-ghost" data-retry="${retry}">${I('refresh-cw')}<span>Повторить</span></button></div>`;
   const stepH = (n, t, extra) => `<h3 class="wl-step-h"><i aria-hidden="true">${n}</i><span>${t}</span>${extra || ''}</h3>`;
-  const mockNote = () => (st.cfg && st.cfg.mock ? `<p class="wl-mock">${I('triangle-alert')}<span>Демо-режим: адреса и переводы ненастоящие. Настоящие монеты сюда не отправляй.</span></p>` : '');
-  const loginGate = () => `<div class="wl-gate wl-gate--login"><div><h2 class="wl-gate-h">Войди, чтобы пополнить счёт</h2><p>После входа здесь адрес для пополнения, вывод и&nbsp;история платежей.</p></div><a class="wl-go" href="login.html"><span>Войти или создать аккаунт</span></a></div>`;
+  const mockNote = () => (st.cfg && st.cfg.mock ? `<p class="wl-mock">${I('triangle-alert')}<span>Демо-режим: адреса и переводы ненастоящие. Настоящие монеты сюда не отправляй</span></p>` : '');
+  const loginGate = () => `<div class="wl-gate wl-gate--login"><div><h2 class="wl-gate-h">Войди, чтобы пополнить счёт</h2><p>После входа здесь адрес для пополнения, вывод и&nbsp;история платежей</p></div><a class="wl-go" href="login.html"><span>Войти или создать аккаунт</span></a></div>`;
 
   /* ---------- загрузка ---------- */
   async function loadCfg() {
@@ -251,7 +251,7 @@
     const sig = JSON.stringify([acc, usdt, demo, frozen, hold.length, k]); if (bandSig === sig) return; bandSig = sig;
     const use = (a) => (acc === a ? '<span class="ws-use">Выбран для ставок</span>' : `<button type="button" class="ws-use ws-use--btn" data-use="${a}">Ставить с этого счёта</button>`);
     const usdtBox = `
-      <div class="ws ws--usdt"><dt>Счёт USDT</dt><dd><b class="ws-big" id="ws-usdt" aria-label="${fmt(usdt)}">${dot(usdt)}</b><span class="ws-cur">USDT</span>${use('USDT')}</dd></div>`;
+      <div class="ws ws--usdt"><dt>${C.coin('USDT', 22)}Счёт USDT</dt><dd><b class="ws-big" id="ws-usdt" aria-label="${fmt(usdt)}">${dot(usdt)}</b><span class="ws-cur">USDT</span>${use('USDT')}</dd></div>`;
     const rest = `
       <div class="ws"><dt>Демо-счёт</dt><dd><b>${C.money(demo / 100)}</b><span>DEMO для прогнозов, не выводится</span>${use('DEMO')}</dd></div>
       <div class="ws"><dt>Выводится</dt><dd><b>${fmt(frozen, 'USDT')}</b><span>${hold.length ? `${hold.length} ${plural(hold.length, 'заявка', 'заявки', 'заявок')}, деньги заморожены до отправки` : 'заявок на вывод нет'}</span></dd></div>
@@ -264,13 +264,13 @@
   function coinTiles(side) {
     const s = st[side];
     return `<div class="wl-tiles wl-tiles--coin" role="group" aria-label="Монета">${st.cfg.coins.filter((c) => nets(c.code).length).map((c) =>
-      `<button type="button" class="wl-tile" data-coin="${c.code}" data-side="${side}" aria-pressed="${c.code === s.coin}"><b>${c.code}</b><small>${esc(c.name)}</small></button>`).join('')}</div>`;
+      `<button type="button" class="wl-tile" data-coin="${c.code}" data-side="${side}" aria-pressed="${c.code === s.coin}">${C.coin(c.code, 32)}<b>${c.code}</b><small>${esc(c.name)}</small></button>`).join('')}</div>`;
   }
   function netTiles(side) {
     const s = st[side], list = nets(s.coin);
     return `<div class="wl-tiles wl-tiles--net" role="group" aria-label="Сеть">${list.map((n) => {
       const sub = side === 'dep' ? `от ${fmt(n.minDeposit.amount)}` : `комиссия ${fmt(n.withdrawFee.amount)}`;
-      return `<button type="button" class="wl-tile" data-net="${n.code}" data-side="${side}" aria-pressed="${n.code === s.net}"><b>${SHORT[n.code] || esc(n.code)}</b><small>${esc(n.name.replace(/\s*\(.*\)/, ''))}, ${sub}</small></button>`;
+      return `<button type="button" class="wl-tile" data-net="${n.code}" data-side="${side}" aria-pressed="${n.code === s.net}">${C.coin(n.code, 28)}<b>${SHORT[n.code] || esc(n.code)}</b><small>${esc(n.name.replace(/\s*\(.*\)/, ''))}, ${sub}</small></button>`;
     }).join('')}</div>`;
   }
 
@@ -300,30 +300,30 @@
         ${exp ? `<div><dt>Адрес действует</dt><dd class="num" data-exp="${esc(exp)}">${clock(exp)}</dd></div>` : ''}
       </dl>`;
     if (!d) {
-      el.innerHTML = `<p class="wl-txt">Адрес выдаём под выбранную монету и сеть. Срок действия покажем рядом с ним.</p>${facts()}
+      el.innerHTML = `<p class="wl-txt">Адрес выдаём под выбранную монету и сеть. Срок действия покажем рядом с ним</p>${facts()}
         <p class="wl-err" role="alert">${esc(D.err)}</p>
         <button type="button" class="wl-go" data-get-addr ${D.busy ? 'aria-busy="true" disabled' : ''}>${D.busy ? `${busyDots}<span>Выдаём адрес</span>` : `<span>Получить адрес ${D.coin}, ${SHORT[D.net]}</span>`}</button>`;
       return;
     }
     if (d.status === 'EXPIRED') {
-      el.innerHTML = `<div class="wl-gate wl-gate--in"><h4 class="wl-gate-h">Срок адреса вышел</h4><p>На этот адрес больше не отправляй. Если уже отправил, напиши в поддержку и приложи хэш перевода.</p>
+      el.innerHTML = `<div class="wl-gate wl-gate--in"><h4 class="wl-gate-h">Срок адреса вышел</h4><p>На этот адрес больше не отправляй. Если уже отправил, напиши в поддержку и приложи хэш перевода</p>
         <p class="wl-err" role="alert">${esc(D.err)}</p>
         <button type="button" class="wl-go" data-get-addr ${D.busy ? 'aria-busy="true" disabled' : ''}>${D.busy ? `${busyDots}<span>Выдаём адрес</span>` : '<span>Получить новый адрес</span>'}</button></div>`;
       return;
     }
     const mock = st.cfg.mock;
     el.innerHTML = `
-      <div class="wl-warn">${I('triangle-alert')}<p>Отправляй только <b>${d.coin}</b> в сети <b>${SHORT[d.network]}</b>. Другая монета или сеть сюда не дойдёт, и вернуть её не получится.</p></div>
+      <div class="wl-warn">${I('triangle-alert')}<p>Отправляй только <b>${d.coin}</b> в сети <b>${SHORT[d.network]}</b>. Другая монета или сеть сюда не дойдёт, и вернуть её не получится</p></div>
       <div class="wl-addr">
         <div class="wl-addr-main">
-          <div class="wl-addr-l"><span>Адрес для ${d.coin}, сеть ${SHORT[d.network]}</span>${mock ? '<b class="wl-tag">Демо-адрес</b>' : ''}</div>
+          <div class="wl-addr-l">${C.coin(d.coin, 24)}<span>Адрес для ${d.coin}, сеть ${SHORT[d.network]}</span>${mock ? '<b class="wl-tag">Демо-адрес</b>' : ''}</div>
           <p class="wl-addr-v">${groups(d.address)}</p>
           <button type="button" class="wl-copy" data-copy="${esc(d.address)}" data-copy-what="Адрес">${I('copy')}<span>Скопировать адрес</span></button>
         </div>
         <figure class="wl-qr">${QR.svg(d.qr || d.address, `QR-код адреса ${d.coin} в сети ${SHORT[d.network]}`)}<figcaption>Сканируй кошельком</figcaption></figure>
       </div>
       ${d.memo ? `<div class="wl-memo"><p class="wl-memo-h">${I('triangle-alert')}<span>Без memo перевод потеряется</span></p>
-        <p class="wl-memo-t">Впиши memo в поле «Комментарий» или «Memo» при отправке. Без него мы не поймём, что перевод твой.</p>
+        <p class="wl-memo-t">Впиши memo в поле «Комментарий» или «Memo» при отправке. Без него мы не поймём, что перевод твой</p>
         <div class="wl-memo-row"><code class="wl-memo-v">${esc(d.memo)}</code><button type="button" class="wl-copy wl-copy--ink" data-copy="${esc(d.memo)}" data-copy-what="Memo">${I('copy')}<span>Скопировать memo</span></button></div></div>` : ''}
       ${facts(d.status === 'WAITING' ? d.expiresAt : null)}`;
   }
@@ -348,16 +348,16 @@
     const bar = `<div class="wl-prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Проверка перевода"><i style="--from:${prevPct}%;--to:${pct}%"></i></div>`;
     const tx = d.txHash ? `<p class="wl-tx">${d.explorerUrl ? `<a href="${esc(d.explorerUrl)}" target="_blank" rel="noopener">${I('external-link')}<span>Перевод в эксплорере</span></a>` : ''}<code>${esc(shortHash(d.txHash))}</code>${st.cfg.mock ? '<small>демо-хэш, в эксплорере его нет</small>' : ''}</p>` : '';
     let body = '';
-    if (d.status === 'WAITING') body = `<div class="wl-now"><b>Ищем платёж в сети ${SHORT[d.network]}</b><div class="wl-pct"><span class="num">${pct}%</span>${bar}</div><p>Как только перевод появится в сети, найдём его и сверим сумму. Страницу можно закрыть: зачислим и без неё.</p></div>`;
+    if (d.status === 'WAITING') body = `<div class="wl-now"><b>Ищем платёж в сети ${SHORT[d.network]}</b><div class="wl-pct"><span class="num">${pct}%</span>${bar}</div><p>Как только перевод появится в сети, найдём его и сверим сумму. Страницу можно закрыть: зачислим и без неё</p></div>`;
     else if (d.status === 'CONFIRMING') {
       const sum = d.coinAmount ? ` <b class="num">${esc(String(+d.coinAmount).replace('.', ','))} ${d.coin}</b>` : '';
       const [title, text] = have <= 1
-        ? ['Нашли платёж, сверяем сумму', `Перевод${sum} пришёл. Проверяем, что сумма и сеть совпадают с заявкой.`]
-        : ['Сумма совпала, сеть подтверждает перевод', `Сеть записывает перевод в новые блоки: чем больше блоков, тем надёжнее. На 100% зачислим${sum} на счёт.`];
+        ? ['Нашли платёж, сверяем сумму', `Перевод${sum} пришёл. Проверяем, что сумма и сеть совпадают с заявкой`]
+        : ['Сумма совпала, сеть подтверждает перевод', `Сеть записывает перевод в новые блоки: чем больше блоков, тем надёжнее. На 100% зачислим${sum} на счёт`];
       body = `<div class="wl-now"><b>${title}</b><div class="wl-pct"><span class="num">${pct}%</span>${bar}</div>
       <p>${text}</p><p class="wl-conf">Подтверждений сети: <span class="num">${Math.min(have, need)} из ${need}</span></p>${tx}</div>`;
     }
-    else if (d.status === 'FAILED') body = `<div class="wl-now wl-now--bad"><b>Перевод не прошёл</b><p>Напиши в поддержку и приложи хэш перевода, разберёмся.</p>${tx}</div>`;
+    else if (d.status === 'FAILED') body = `<div class="wl-now wl-now--bad"><b>Перевод не прошёл</b><p>Напиши в поддержку и приложи хэш перевода, разберёмся</p>${tx}</div>`;
     else if (d.status === 'CREDITED') {
       const cr = Number((d.credited || {}).amount || 0), after = bal('USDT');
       body = `<div class="wl-done">
@@ -381,12 +381,12 @@
     /* зачисление: сначала свежий баланс, потом штамп и счётчик от старой суммы к новой */
     if (credNow) loadMe().then(() => depTrack(prev)); else depTrack(prev);
     if (prev && prev.id === d.id && prev.status !== d.status) {
-      if (d.status === 'CONFIRMING') say(`Перевод в сети. Подтверждений ${d.confirmations.have} из ${d.confirmations.need}.`);
-      if (d.status === 'CREDITED') { say(`Зачислено ${fmt((d.credited || {}).amount || 0)}.`); loadHist(); }
-      if (d.status === 'EXPIRED') say('Срок адреса вышел.');
-      if (d.status === 'FAILED') say('Перевод не прошёл.');
+      if (d.status === 'CONFIRMING') say(`Перевод в сети. Подтверждений ${d.confirmations.have} из ${d.confirmations.need}`);
+      if (d.status === 'CREDITED') { say(`Зачислено ${fmt((d.credited || {}).amount || 0)}`); loadHist(); }
+      if (d.status === 'EXPIRED') say('Срок адреса вышел');
+      if (d.status === 'FAILED') say('Перевод не прошёл');
     } else if (prev && prev.id === d.id && prev.confirmations.have !== d.confirmations.have && d.confirmations.have % 5 === 0) {
-      say(`Подтверждений ${d.confirmations.have} из ${d.confirmations.need}.`);
+      say(`Подтверждений ${d.confirmations.have} из ${d.confirmations.need}`);
     }
   }
   async function getAddress() {
@@ -396,7 +396,7 @@
     D.busy = false;
     if (!r.ok) { D.err = r.error.message; depCard(); const b = $('[data-get-addr]'); if (b) b.focus(); return; }
     st.dep.d = null; setDeposit(r.data); depCard();
-    say(`Адрес для ${r.data.coin} в сети ${SHORT[r.data.network]} готов.`);
+    say(`Адрес для ${r.data.coin} в сети ${SHORT[r.data.network]} готов`);
     const v = $('#dep-card .wl-copy'); if (v) v.focus({ preventScroll: true });
     loadHist();
   }
@@ -421,17 +421,17 @@
   function kycGate(k) {
     const T = {
       NONE: ['Сначала верификация', 'Выводить деньги можно после проверки документов. Так мы знаем, что счёт твой и тебе есть 18, и никто другой не выведет твои USDT.', 'Пройти верификацию'],
-      DRAFT: ['Верификация не закончена', 'Ты начал, но не отправил заявку. Доделай её, и вывод откроется после проверки.', 'Продолжить верификацию'],
-      PENDING: ['Документы на проверке', 'Как только проверим, вывод откроется здесь сам. Пополнять и ставить можно уже сейчас.', 'Статус заявки'],
-      REJECTED: ['Верификация не прошла', 'Посмотри причину и отправь документы заново.', 'Отправить заново'],
-      RESUBMIT: ['Нужно дослать документы', 'Проверка почти закончена, не хватает документа.', 'Дослать документы'],
+      DRAFT: ['Верификация не закончена', 'Ты начал, но не отправил заявку. Доделай её, и вывод откроется после проверки', 'Продолжить верификацию'],
+      PENDING: ['Документы на проверке', 'Как только проверим, вывод откроется здесь сам. Пополнять и ставить можно уже сейчас', 'Статус заявки'],
+      REJECTED: ['Верификация не прошла', 'Посмотри причину и отправь документы заново', 'Отправить заново'],
+      RESUBMIT: ['Нужно дослать документы', 'Проверка почти закончена, не хватает документа', 'Дослать документы'],
     }[k] || [];
     const reason = st.me.kyc && st.me.kyc.reason;
     return `<div class="wl-gate">
       <h3 class="wl-gate-h">${T[0]}</h3><p>${T[1]}</p>${reason ? `<p class="wl-gate-why"><b>Причина:</b> ${esc(reason)}</p>` : ''}
       ${k === 'NONE' ? `<ol class="wl-gate-list"><li><b>1</b><span>Документ: паспорт, ID-карта или права</span></li><li><b>2</b><span>Селфи с этим документом</span></li><li><b>3</b><span>Проверка, после неё вывод откроется сам</span></li></ol>` : ''}
       <a class="${k === 'PENDING' ? 'wl-ghost' : 'wl-go'}" href="kyc.html"><span>${T[2]}</span></a>
-      ${k !== 'PENDING' ? '<p class="wl-note">Пополнять счёт и ставить можно и без верификации.</p>' : ''}</div>`;
+      ${k !== 'PENDING' ? '<p class="wl-note">Пополнять счёт и ставить можно и без верификации</p>' : ''}</div>`;
   }
   function wdForm() {
     const W = st.wd, n = netCfg(W.coin, W.net), dr = W.draft;
@@ -445,7 +445,7 @@
           <div class="wl-hint" id="wd-address-h"></div></div>
         ${n.memoRequired ? `<div class="wl-fld" id="f-memo"><label for="wd-memo">Memo получателя</label>
           <input id="wd-memo" class="wl-in wl-in--mono" autocomplete="off" spellcheck="false" value="${esc(dr.memo)}" aria-describedby="wd-memo-h">
-          <div class="wl-hint" id="wd-memo-h">Биржи в сети TON просят memo. Без него перевод может не дойти.</div></div>` : ''}
+          <div class="wl-hint" id="wd-memo-h">Биржи в сети TON просят memo. Без него перевод может не дойти</div></div>` : ''}
         <div class="wl-fld" id="f-amount"><div class="wl-fld-row"><label for="wd-amount">Сумма</label><span>Доступно <b class="num" data-wd-avail>${fmt(bal('USDT'))}</b></span></div>
           <div class="wl-amt"><input id="wd-amount" class="wl-in num" inputmode="decimal" autocomplete="off" value="${esc(dr.amount)}" aria-describedby="wd-amount-h"><span>USDT</span></div>
           <div class="wl-quick" role="group" aria-label="Быстрая сумма"><button type="button" data-pct="25">25%</button><button type="button" data-pct="50">50%</button><button type="button" data-pct="100">Всё</button></div>
@@ -461,18 +461,18 @@
     if (new RegExp(n.addressRegex).test(a)) return { ok: true };
     const look = LOOKS.find(([, re]) => re.test(a));
     const fits = nets(W.coin).filter((x) => x.code !== W.net && new RegExp(x.addressRegex).test(a));
-    if (look) return { bad: `Это похоже на адрес ${look[0]}, а выбрана сеть ${SHORT[W.net]}.`, fits };
-    return { bad: `Это не похоже на адрес сети ${SHORT[W.net]}: он ${FORMAT[W.net]}. Проверь, что скопировал его целиком.` };
+    if (look) return { bad: `Это похоже на адрес ${look[0]}, а выбрана сеть ${SHORT[W.net]}`, fits };
+    return { bad: `Это не похоже на адрес сети ${SHORT[W.net]}: он ${FORMAT[W.net]}. Проверь, что скопировал его целиком` };
   }
   function amtCheck() {
     const W = st.wd, n = netCfg(W.coin, W.net), v = parseAmt(W.draft.amount);
     if (W.server && W.server.field === 'amount') return { bad: W.server.message };
     if (v === null) return { empty: true };
     if (Number.isNaN(v)) return { bad: 'Введи сумму числом, до двух знаков после запятой: 25 или 12,5.' };
-    if (v > bal('USDT')) return { bad: bal('USDT') ? `На счёте ${fmt(bal('USDT'))}. Введи меньше или пополни счёт.` : 'На счёте пока 0 USDT. Сначала пополни его.', live: true, empty0: !bal('USDT') };
-    if (v > left()) return { bad: `Сегодня можно вывести ещё ${fmt(left())}. Лимит обновится завтра.`, live: true };
-    if (v < Number(n.minWithdraw.amount)) return { bad: `Минимум для вывода в сети ${SHORT[W.net]}: ${fmt(n.minWithdraw.amount)}.` };
-    if (v <= Number(n.withdrawFee.amount)) return { bad: 'Сумма должна быть больше комиссии сети.' };
+    if (v > bal('USDT')) return { bad: bal('USDT') ? `На счёте ${fmt(bal('USDT'))}. Введи меньше или пополни счёт` : 'На счёте пока 0 USDT. Сначала пополни его', live: true, empty0: !bal('USDT') };
+    if (v > left()) return { bad: `Сегодня можно вывести ещё ${fmt(left())}. Лимит обновится завтра`, live: true };
+    if (v < Number(n.minWithdraw.amount)) return { bad: `Минимум для вывода в сети ${SHORT[W.net]}: ${fmt(n.minWithdraw.amount)}` };
+    if (v <= Number(n.withdrawFee.amount)) return { bad: 'Сумма должна быть больше комиссии сети' };
     return { ok: true, v };
   }
   function showFieldMsgs() {
@@ -483,21 +483,21 @@
       af.classList.toggle('is-err', !!show); $('#wd-address').setAttribute('aria-invalid', show ? 'true' : 'false');
       ah.className = 'wl-hint' + (show ? ' wl-hint--err' : c.ok ? ' wl-hint--ok' : '');
       ah.innerHTML = show ? `<span>${esc(c.bad)}</span>${(c.fits || []).map((x) => `<button type="button" class="wl-fix" data-fix-net="${x.code}">Выбрать ${SHORT[x.code]}</button>`).join('')}`
-        : c.ok ? `${I('check')}<span>Формат подходит для ${SHORT[W.net]}</span>` : `<span>Скопируй адрес из кошелька или с биржи, куда выводишь. Он ${FORMAT[W.net]}.</span>`;
+        : c.ok ? `${I('check')}<span>Формат подходит для ${SHORT[W.net]}</span>` : `<span>Скопируй адрес из кошелька или с биржи, куда выводишь. Он ${FORMAT[W.net]}</span>`;
     }
     const mh = $('#wd-memo-h'), mf = $('#f-memo');
     if (mh) {
       const bad = (W.touched.memo || (W.server && W.server.field === 'memo')) && !W.draft.memo.trim();
       mf.classList.toggle('is-err', bad); $('#wd-memo').setAttribute('aria-invalid', bad ? 'true' : 'false');
       mh.className = 'wl-hint' + (bad ? ' wl-hint--err' : '');
-      mh.innerHTML = bad ? '<span>Впиши memo получателя. Его дают там же, где адрес.</span>' : '<span>Биржи в сети TON просят memo. Без него перевод может не дойти.</span>';
+      mh.innerHTML = bad ? '<span>Впиши memo получателя. Его дают там же, где адрес</span>' : '<span>Биржи в сети TON просят memo. Без него перевод может не дойти</span>';
     }
     const mm = $('#wd-amount-h'), mf2 = $('#f-amount');
     if (mm) {
       const c = amtCheck(), show = c.bad && (W.touched.amount || c.live || (W.server && W.server.field === 'amount'));
       mf2.classList.toggle('is-err', !!show); $('#wd-amount').setAttribute('aria-invalid', show ? 'true' : 'false');
       mm.className = 'wl-hint' + (show ? ' wl-hint--err' : '');
-      mm.innerHTML = show ? `<span>${esc(c.bad)}</span>${c.empty0 ? '<button type="button" class="wl-fix" data-tab-go="deposit">Пополнить</button>' : ''}` : `<span>Минимум ${fmt(n.minWithdraw.amount)}, комиссия сети ${fmt(n.withdrawFee.amount)}.</span>`;
+      mm.innerHTML = show ? `<span>${esc(c.bad)}</span>${c.empty0 ? '<button type="button" class="wl-fix" data-tab-go="deposit">Пополнить</button>' : ''}` : `<span>Минимум ${fmt(n.minWithdraw.amount)}, комиссия сети ${fmt(n.withdrawFee.amount)}</span>`;
     }
   }
   function wdSummary() {
@@ -515,8 +515,8 @@
     const a = addrCheck(), m = netCfg(W.coin, W.net).memoRequired && !W.draft.memo.trim(), c = amtCheck();
     showFieldMsgs();
     const bad = a.bad || a.empty ? '#wd-address' : m ? '#wd-memo' : c.bad || c.empty ? '#wd-amount' : null;
-    if (a.empty) { $('#wd-address-h').className = 'wl-hint wl-hint--err'; $('#wd-address-h').innerHTML = '<span>Вставь адрес получателя.</span>'; $('#f-address').classList.add('is-err'); }
-    if (c.empty) { $('#wd-amount-h').className = 'wl-hint wl-hint--err'; $('#wd-amount-h').innerHTML = '<span>Введи сумму.</span>'; $('#f-amount').classList.add('is-err'); }
+    if (a.empty) { $('#wd-address-h').className = 'wl-hint wl-hint--err'; $('#wd-address-h').innerHTML = '<span>Вставь адрес получателя</span>'; $('#f-address').classList.add('is-err'); }
+    if (c.empty) { $('#wd-amount-h').className = 'wl-hint wl-hint--err'; $('#wd-amount-h').innerHTML = '<span>Введи сумму</span>'; $('#f-amount').classList.add('is-err'); }
     if (bad) { $(bad).focus(); return; }
     W.step = 'confirm'; W.key = A.uuid(); W.err = '';
     paneWd(); const h = $('#rc-h'); if (h) h.focus();
@@ -524,7 +524,7 @@
   function wdConfirm() {
     const W = st.wd, n = netCfg(W.coin, W.net), v = parseAmt(W.draft.amount), fee = Number(n.withdrawFee.amount), a = W.draft.address.trim();
     return `<div class="wl-rc">
-        <header class="wl-rc-top"><b id="rc-h" tabindex="-1">Проверь вывод</b><span>${W.coin}, сеть ${SHORT[W.net]}</span></header>
+        <header class="wl-rc-top"><b id="rc-h" tabindex="-1">Проверь вывод</b><span>${C.coin(W.coin, 20)}${W.coin}, сеть ${SHORT[W.net]}</span></header>
         <div class="wl-rc-addr"><span>Адрес получателя</span><p class="wl-addr-v wl-addr-v--rc">${groups(a)}</p></div>
         ${n.memoRequired ? `<div class="wl-rc-row"><span>Memo</span><b class="wl-mono">${esc(W.draft.memo.trim())}</b></div>` : ''}
         <div class="wl-rc-row"><span>Сеть</span><b>${esc(n.name)}</b></div>
@@ -532,7 +532,7 @@
         <div class="wl-rc-row"><span>Комиссия сети</span><b class="num">−${fmt(fee)}</b></div>
         <div class="wl-rc-sum"><span>Получишь</span><b class="num">${fmt(v - fee)}</b>${W.coin !== 'USDT' ? `<small>${inCoin(W.coin, v - fee)} по текущему курсу</small>` : ''}</div>
       </div>
-      <p class="wl-note">Сверь адрес по первым и последним знакам. Отправленное в сеть вернуть нельзя. Сумму заморозим на счёте, пока заявка не уйдёт; до проверки её можно отменить.</p>
+      <p class="wl-note">Сверь адрес по первым и последним знакам. Отправленное в сеть вернуть нельзя. Сумму заморозим на счёте, пока заявка не уйдёт; до проверки её можно отменить</p>
       <p class="wl-err" role="alert">${esc(W.err)}</p>
       <div class="wl-acts wl-acts--rc">
         <button type="button" class="wl-go" data-wd-confirm ${W.busy ? 'aria-busy="true" disabled' : ''}>${W.busy ? `${busyDots}<span>Отправляем заявку</span>` : '<span>Подтвердить вывод</span>'}</button>
@@ -555,7 +555,7 @@
       W.err = e.message; paneWd(); const b = $('[data-wd-confirm]'); if (b) b.focus(); return;
     }
     W.w = r.data; W.step = 'track'; W.draft = { address: '', memo: '', amount: '' }; W.touched = {};
-    paneWd(); say('Заявка на вывод принята. Проверяем её.');
+    paneWd(); say('Заявка на вывод принята. Проверяем её');
     const h = $('#wd-track .wl-now b'); if (h) { h.tabIndex = -1; h.focus(); }
     loadMe(); loadHist();
   }
@@ -573,16 +573,16 @@
     const amt = fmt(w.amount.amount), rec = fmt(w.receive.amount);
     const meta = `<dl class="wl-wmeta"><div><dt>Куда</dt><dd class="wl-mono">${esc(shortAddr(w.address))}</dd></div><div><dt>Сеть</dt><dd>${w.coin}, ${SHORT[w.network]}</dd></div><div><dt>Сумма</dt><dd class="num">${amt}</dd></div><div><dt>Получатель получит</dt><dd class="num">${rec}</dd></div></dl>`;
     const B = {
-      REQUESTED: `<div class="wl-now"><b>Заявка на проверке</b><p>Пока заявка здесь, её можно отменить: ${amt} сразу вернутся на счёт.</p>
+      REQUESTED: `<div class="wl-now"><b>Заявка на проверке</b><p>Пока заявка здесь, её можно отменить: ${amt} сразу вернутся на счёт</p>
         <div class="wl-acts"><button type="button" class="wl-ghost wl-ghost--bad" data-wd-cancel ${st.wd.busy ? 'disabled aria-busy="true"' : ''}>${I('x')}<span>${st.wd.busy ? 'Отменяем' : 'Отменить вывод'}</span></button></div><p class="wl-err" role="alert">${esc(st.wd.err)}</p></div>`,
-      APPROVED: `<div class="wl-now"><b>Заявку одобрили</b><p>Готовим перевод в сети ${SHORT[w.network]}. Отменить уже нельзя.</p></div>`,
-      SENDING: `<div class="wl-now"><b>Отправляем</b><p>Перевод ушёл в сеть, ждём подтверждения.</p>${tx}</div>`,
-      CHECKING: `<div class="wl-now"><b>Отправляем</b><p>Сверяем статус перевода с платёжным шлюзом. Деньги заморожены, на счёт они не вернутся, пока не станет ясно, ушёл ли перевод.</p>${tx}</div>`,
+      APPROVED: `<div class="wl-now"><b>Заявку одобрили</b><p>Готовим перевод в сети ${SHORT[w.network]}. Отменить уже нельзя</p></div>`,
+      SENDING: `<div class="wl-now"><b>Отправляем</b><p>Перевод ушёл в сеть, ждём подтверждения</p>${tx}</div>`,
+      CHECKING: `<div class="wl-now"><b>Отправляем</b><p>Сверяем статус перевода с платёжным шлюзом. Деньги заморожены, на счёт они не вернутся, пока не станет ясно, ушёл ли перевод</p>${tx}</div>`,
       COMPLETED: `<div class="wl-done"><div class="wl-done-top"><div class="wl-done-sum"><span class="wl-done-l">Отправлено</span><b class="wl-done-n" aria-label="${rec}">${dot(w.receive.amount)}</b><span class="wl-done-cur">USDT</span></div>
-        <span class="wl-stamp wl-stamp--ok wl-stamp--big" aria-hidden="true">Отправлено</span></div><p class="wl-done-bal">Со счёта списано ${amt}, из них ${fmt(w.fee.amount)} комиссия сети.</p>${tx}
+        <span class="wl-stamp wl-stamp--ok wl-stamp--big" aria-hidden="true">Отправлено</span></div><p class="wl-done-bal">Со счёта списано ${amt}, из них ${fmt(w.fee.amount)} комиссия сети</p>${tx}
         <div class="wl-acts"><button type="button" class="wl-ghost" data-wd-new>Новый вывод</button></div></div>`,
       REJECTED: `<div class="wl-done wl-done--bad"><div class="wl-done-top"><div class="wl-done-sum"><span class="wl-done-l">Вывод отклонён</span><b class="wl-done-t">${amt} вернули на счёт</b></div><span class="wl-stamp wl-stamp--bad wl-stamp--big" aria-hidden="true">Отклонено</span></div>
-        ${w.reason ? `<p class="wl-gate-why"><b>Причина:</b> ${esc(w.reason)}</p>` : '<p class="wl-done-bal">Причину пришлём в поддержку. Можно подать новую заявку.</p>'}<div class="wl-acts"><button type="button" class="wl-ghost" data-wd-new>Новый вывод</button></div></div>`,
+        ${w.reason ? `<p class="wl-gate-why"><b>Причина:</b> ${esc(w.reason)}</p>` : '<p class="wl-done-bal">Причину пришлём в поддержку. Можно подать новую заявку</p>'}<div class="wl-acts"><button type="button" class="wl-ghost" data-wd-new>Новый вывод</button></div></div>`,
       CANCELLED: `<div class="wl-done wl-done--bad"><div class="wl-done-top"><div class="wl-done-sum"><span class="wl-done-l">Вывод отменён</span><b class="wl-done-t">${amt} вернули на счёт</b></div><span class="wl-stamp wl-stamp--bad wl-stamp--big" aria-hidden="true">Отменено</span></div>
         <div class="wl-acts"><button type="button" class="wl-ghost" data-wd-new>Новый вывод</button></div></div>`,
       FAILED: `<div class="wl-done wl-done--bad"><div class="wl-done-top"><div class="wl-done-sum"><span class="wl-done-l">Перевод не ушёл</span><b class="wl-done-t">${amt} вернули на счёт</b></div><span class="wl-stamp wl-stamp--bad wl-stamp--big" aria-hidden="true">Не ушло</span></div>
@@ -594,7 +594,7 @@
     const prev = st.wd.w; st.wd.w = w;
     if (st.tab === 'withdraw' && st.wd.step === 'track') wdTrack();
     if (prev && prev.id === w.id && prev.status !== w.status) {
-      const T = { APPROVED: 'Заявку на вывод одобрили.', SENDING: 'Вывод отправляем в сеть.', CHECKING: 'Вывод отправляется, сверяем статус.', COMPLETED: 'Вывод отправлен.', REJECTED: 'Вывод отклонён, деньги вернули на счёт.', CANCELLED: 'Вывод отменён, деньги вернули на счёт.', FAILED: 'Перевод не ушёл, деньги вернули на счёт.' };
+      const T = { APPROVED: 'Заявку на вывод одобрили', SENDING: 'Вывод отправляем в сеть', CHECKING: 'Вывод отправляется, сверяем статус', COMPLETED: 'Вывод отправлен', REJECTED: 'Вывод отклонён, деньги вернули на счёт', CANCELLED: 'Вывод отменён, деньги вернули на счёт', FAILED: 'Перевод не ушёл, деньги вернули на счёт' };
       if (T[w.status]) say(T[w.status]);
       if (FIN_W.has(w.status)) loadMe();
     }
@@ -634,7 +634,7 @@
     const where = `${p.coin}, ${SHORT[p.network] || p.network}`;
     const open = st.tab === 'deposit' ? st.dep.d && st.dep.d.id === p.id : st.wd.step === 'track' && st.wd.w && st.wd.w.id === p.id;
     return `<li><button type="button" class="wl-row${open ? ' is-open' : ''}" data-open="${esc(p.id)}" aria-label="${kind} ${where}, ${hm}, ${amount.replace('−', 'минус ')}, ${stamp}. Открыть">
-      <span class="wl-row-k"><b>${kind}</b><span>${where}, ${hm}</span></span>
+      ${C.coin(p.coin, 32)}<span class="wl-row-k"><b>${kind}</b><span>${where}, ${hm}</span></span>
       <b class="wl-row-a wl-row-a--${cls} num">${amount}</b>
       <span class="wl-stamp wl-stamp--${sc}" aria-hidden="true">${stamp}</span></button></li>`;
   }
@@ -646,9 +646,9 @@
     el.setAttribute('aria-busy', 'false');
     const sig = JSON.stringify([H.type, H.items.map((p) => [p.id, p.status, p.confirmations && p.confirmations.have, p.credited && p.credited.amount]), st.tab, st.dep.d && st.dep.d.id, st.wd.step, st.wd.w && st.wd.w.id, !!(st.me && st.me.user)]);
     if (sig === H.sig) return; H.sig = sig;
-    if (st.me && !st.me.user) { el.innerHTML = `<div class="wl-empty"><p><b>Войди, чтобы видеть платежи.</b> История пополнений и выводов хранится в аккаунте.</p></div>`; return; }
+    if (st.me && !st.me.user) { el.innerHTML = `<div class="wl-empty"><p><b>Войди, чтобы видеть платежи.</b> История пополнений и выводов хранится в аккаунте</p></div>`; return; }
     if (!H.items.length) {
-      const t = { all: ['Платежей пока нет', 'Пополни счёт USDT, и перевод появится здесь со статусом.'], deposit: ['Пополнений пока нет', 'Получи адрес на вкладке «Пополнить», и перевод появится здесь.'], withdrawal: ['Выводов пока нет', 'Заявка на вывод появится здесь сразу после подтверждения.'] }[H.type];
+      const t = { all: ['Платежей пока нет', 'Пополни счёт USDT, и перевод появится здесь со статусом'], deposit: ['Пополнений пока нет', 'Получи адрес на вкладке «Пополнить», и перевод появится здесь'], withdrawal: ['Выводов пока нет', 'Заявка на вывод появится здесь сразу после подтверждения'] }[H.type];
       el.innerHTML = `<div class="wl-empty"><p><b>${t[0]}.</b> ${t[1]}</p>${H.type !== 'withdrawal' && st.tab !== 'deposit' ? '<button type="button" class="wl-go wl-go--s" data-tab-go="deposit"><span>Пополнить</span></button>' : ''}</div>`;
       return;
     }
@@ -709,7 +709,7 @@
     btn.classList.remove('is-done', 'is-fail'); void btn.offsetWidth; btn.classList.add(ok ? 'is-done' : 'is-fail');
     btn.querySelector('svg').outerHTML = I(ok ? 'check' : 'x');
     label.textContent = ok ? 'Скопировано' : 'Не вышло, выдели вручную';
-    say(ok ? `${what} скопирован` : `Не получилось скопировать. Выдели ${what === 'Адрес' ? 'адрес' : 'memo'} и скопируй вручную.`);
+    say(ok ? `${what} скопирован` : `Не получилось скопировать. Выдели ${what === 'Адрес' ? 'адрес' : 'memo'} и скопируй вручную`);
     clearTimeout(btn._t);
     btn._t = setTimeout(() => { btn.classList.remove('is-done', 'is-fail'); label.textContent = btn.dataset.label; const s = btn.querySelector('svg'); if (s) s.outerHTML = I('copy'); }, 2400);
   }
@@ -778,12 +778,12 @@
     if (t.closest('[data-sent]')) {
       const d = st.dep.d; if (!d) return;
       markSentId(d.id); if (window.TILT_WALLET_MOCK && A.mode !== 'live') window.TILT_WALLET_MOCK.markSent(d.id);
-      lastTrack = ''; depTrack(); say('Следим за переводом. Ждём его в сети.');
+      lastTrack = ''; depTrack(); say('Следим за переводом. Ждём его в сети');
       const h = $('#dep-track .wl-now b'); if (h) { h.tabIndex = -1; h.focus(); }
       loadHist(); return;
     }
     if (t.closest('[data-dep-again]')) { st.dep.d = null; st.dep.err = ''; lastTrack = ''; paneDep(); const b = $('[data-get-addr]'); if (b) b.focus(); return; }
-    const use = t.closest('[data-use]'); if (use) { C.setAccount(use.dataset.use); say(`Ставки теперь идут со счёта ${use.dataset.use}.`); return; }
+    const use = t.closest('[data-use]'); if (use) { C.setAccount(use.dataset.use); say(`Ставки теперь идут со счёта ${use.dataset.use}`); return; }
     const sim = t.closest('[data-sim]');
     if (sim && st.dep.d) { const r = await A.post(`/api/admin/deposits/${encodeURIComponent(st.dep.d.id)}/simulate`, { step: sim.dataset.sim }); if (r.ok) { if (sim.dataset.sim !== 'expire') markSentId(r.data.id); setDeposit(r.data); } return; }
     const ks = t.closest('[data-kyc-set]'); if (ks) { window.TILT_WALLET_MOCK.setKyc(ks.dataset.kycSet); await loadMe(); paneWd(); return; }
