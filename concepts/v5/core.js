@@ -16,6 +16,17 @@
   const I = (n, c = 'ic') => `<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${(window.TILT_ICONS || {})[n] || ''}</svg>`;
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+  /* экраны лежат в двух папках: главная в v6, остальные в v5 */
+  const V6 = /\/v6\//.test(location.pathname), ROOT = V6 ? '../v5/' : '', HOME = V6 ? 'index.html' : '../v6/index.html';
+
+  /* первый заход в макет: вошедший игрок с одним и тем же балансом на всех экранах (выйти можно в «Моих ставках») */
+  if (!read('tilt:seed6', 0)) {
+    write('tilt:seed6', 1);
+    if (!read(K.user, null)) write(K.user, { login: 'kirill_s', since: '2026-11-20' });
+    if (read(K.bal, null) == null) write(K.bal, 9500);
+    if (read(K.usdt, null) == null) write(K.usdt, '4250');
+  }
+
   /* команды, игры и их краски — для страниц без app.js (на главной свои данные в app.js) */
   const TEAMS = {
     navi: ['NAVI', 1], vitality: ['Vitality', 1], spirit: ['Team Spirit', 1, 'Spirit'], mouz: ['MOUZ', 1], faze: ['FaZe', 1], g2: ['G2', 1],
@@ -34,7 +45,7 @@
     : `<svg class="gmark" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${GICON[g]}"/></svg>`);
   const tname = (k) => TEAMS[k][0], tshort = (k) => TEAMS[k][2] || TEAMS[k][0];
   const logo = (k, size) => (TEAMS[k][1]
-    ? `<img class="logo" src="logos/${k}.png" alt="" width="${size}" height="${size}">`
+    ? `<img class="logo" src="${ROOT}logos/${k}.png" alt="" width="${size}" height="${size}">`
     : `<span class="mono" style="width:${size}px;height:${size}px" aria-hidden="true">${TEAMS[k][3]}</span>`);
   const plural = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
 
@@ -46,6 +57,8 @@
   const ACC = ['DEMO', 'USDT'];
 
   const core = {
+    ROOT, HOME, SEED_ACTIVE,
+    LIMIT: { DEMO: [10, 5000], USDT: [1, 500] },   // от и до на одну ставку, для макета
     money, I, esc, START_BALANCE, TEAMS, GAME, GCOL, gmark, tname, tshort, logo, plural, fmtUsdt,
     balance: () => read(K.bal, START_BALANCE),
     setBalance(v, quiet) { write(K.bal, Math.max(0, Math.round(v))); if (!quiet) paintBalance(); },   // quiet: цифру в шапке крутит fx.js
@@ -86,7 +99,7 @@
   /* переключатель счёта: кнопка баланса открывает меню с DEMO и USDT. Старая разметка (div.balance) достраивается сама */
   const CHEV = '<path d="m6 9 6 6 6-6" />';
   function accSwitch() {
-    if (!document.querySelector('link[href*="wallet.css"]')) {   // стили переключателя и меню телефона живут в wallet.css
+    if (!V6 && !document.querySelector('link[href*="wallet.css"]')) {   // стили переключателя и меню телефона живут в wallet.css
       const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'wallet.css?v=20261206a'; document.head.appendChild(l);
     }
     $$('.top .balance').forEach((old) => {
@@ -105,7 +118,7 @@
       box.insertAdjacentHTML('beforeend', `<div class="acc-menu" id="${id}" role="menu" aria-label="Счёт для ставок" hidden>
         <p class="acc-h" aria-hidden="true">Ставки идут со счёта</p>
         ${opt('DEMO', 'демо-баланс, без вывода')}${opt('USDT', 'крипта, можно вывести')}
-        <a class="acc-go" role="menuitem" tabindex="-1" href="wallet.html">${I('wallet')}<span>Кошелёк: пополнить и вывести</span></a>
+        <a class="acc-go" role="menuitem" tabindex="-1" href="${ROOT}wallet.html">${I('wallet')}<span>Кошелёк: пополнить и вывести</span></a>
       </div>`);
     });
   }
@@ -143,8 +156,8 @@
   function paintAcct() {
     const u = core.user();
     $$('[data-acct]').forEach((a) => {
-      if (u) { a.href = 'bets.html'; a.className = 'acct acct--in'; a.innerHTML = `${I('user')}<span>${esc(u.login)}</span>`; a.setAttribute('aria-label', `Игрок ${u.login}, мои ставки`); }
-      else { a.href = 'login.html'; a.className = 'acct'; a.innerHTML = `${I('log-in')}<span>Войти</span>`; a.removeAttribute('aria-label'); }
+      if (u) { a.href = ROOT + 'bets.html#acct'; a.className = 'acct acct--in'; a.innerHTML = `${I('user')}<span>${esc(u.login)}</span>`; a.setAttribute('aria-label', `Игрок ${u.login}, мои ставки`); }
+      else { a.href = ROOT + 'login.html'; a.className = 'acct'; a.innerHTML = `${I('log-in')}<span>Войти</span>`; a.removeAttribute('aria-label'); }
     });
   }
 
@@ -153,10 +166,10 @@
     const nav = $('#mnav'); if (!nav) return;
     const page = document.body.dataset.page, u = core.user();
     const items = [
-      ['bets', 'index.html', 'Ставки', 'ticket'],
-      ['mybets', 'bets.html', 'Мои ставки', 'receipt-text', `<span class="n" data-mybets>${core.active()}</span>`],
-      ['wallet', 'wallet.html', 'Кошелёк', 'wallet'],
-      u ? ['auth', 'bets.html#acct', esc(u.login), 'user'] : ['auth', 'login.html', 'Войти', 'log-in'],
+      ['bets', HOME, 'Ставки', 'ticket'],
+      ['mybets', ROOT + 'bets.html', 'Мои ставки', 'receipt-text', `<span class="n" data-mybets>${core.active()}</span>`],
+      ['wallet', ROOT + 'wallet.html', 'Кошелёк', 'wallet'],
+      u ? ['auth', ROOT + 'bets.html#acct', 'Профиль', 'user'] : ['auth', ROOT + 'login.html', 'Войти', 'log-in'],
     ];
     nav.innerHTML = items.map(([id, href, t, ic, extra]) => `<a href="${href}"${id === page ? ' aria-current="page"' : ''}>${I(ic)}<span>${t}</span>${extra || ''}</a>`).join('');
   }

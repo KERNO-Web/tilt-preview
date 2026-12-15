@@ -200,7 +200,7 @@
   const errBox = (msg, retry) => `<div class="wl-errbox" role="alert"><b>Не загрузилось</b><p>${esc(msg)}</p><button type="button" class="wl-ghost" data-retry="${retry}">${I('refresh-cw')}<span>Повторить</span></button></div>`;
   const stepH = (n, t, extra) => `<h3 class="wl-step-h"><i aria-hidden="true">${n}</i><span>${t}</span>${extra || ''}</h3>`;
   const mockNote = () => (st.cfg && st.cfg.mock ? `<p class="wl-mock">${I('triangle-alert')}<span>Демо-режим: адреса и переводы ненастоящие. Настоящие монеты сюда не отправляй.</span></p>` : '');
-  const loginGate = () => `<div class="wl-gate"><h3 class="wl-gate-h">Кошелёк привязан к&nbsp;аккаунту</h3><p>Войди или зарегистрируйся, чтобы получить адрес для пополнения и выводить выигрыш.</p><a class="wl-go" href="login.html"><span>Войти</span></a></div>`;
+  const loginGate = () => `<div class="wl-gate wl-gate--login"><div><h2 class="wl-gate-h">Войди, чтобы пополнить счёт</h2><p>После входа здесь адрес для пополнения, вывод и&nbsp;история платежей.</p></div><a class="wl-go" href="login.html"><span>Войти или создать аккаунт</span></a></div>`;
 
   /* ---------- загрузка ---------- */
   async function loadCfg() {
@@ -239,21 +239,25 @@
     const el = $('#wl-stats'), me = st.me;
     if (!me) return;
     if (!me.user) {
-      const sig = 'guest'; if (bandSig === sig) return; bandSig = sig;
-      el.innerHTML = `<div class="ws ws--usdt ws--guest"><dt>Счёт USDT</dt><dd><p>Войди, чтобы пополнять счёт USDT и выводить выигрыш. Демо-счёт работает и без входа.</p></dd></div>`;
+      /* гость видит одну панель со входом: сводка, вкладки и история спрятаны в wallet.css */
+      document.body.classList.add('is-guest'); bandSig = 'guest'; el.innerHTML = '';
       return;
     }
+    document.body.classList.remove('is-guest');
     const acc = C.account(), usdt = bal('USDT'), demo = bal('DEMO');
     const hold = (st.hist.items || []).filter((p) => p.type === 'withdrawal' && HOLD_W.has(p.status));
     const frozen = hold.reduce((a, p) => a + Number(p.amount.amount), 0);
     const k = (me.kyc && me.kyc.status) || 'NONE', [kt, kl, kc] = KYC[k] || KYC.NONE;
     const sig = JSON.stringify([acc, usdt, demo, frozen, hold.length, k]); if (bandSig === sig) return; bandSig = sig;
-    const use = (a) => (acc === a ? '<span class="ws-use">Ставки идут отсюда</span>' : `<button type="button" class="ws-use ws-use--btn" data-use="${a}">Ставить с этого счёта</button>`);
-    el.innerHTML = `
-      <div class="ws ws--usdt"><dt>Счёт USDT</dt><dd><b class="ws-big" id="ws-usdt" aria-label="${fmt(usdt)}">${dot(usdt)}</b><span class="ws-cur">USDT</span>${use('USDT')}</dd></div>
+    const use = (a) => (acc === a ? '<span class="ws-use">Выбран для ставок</span>' : `<button type="button" class="ws-use ws-use--btn" data-use="${a}">Ставить с этого счёта</button>`);
+    const usdtBox = `
+      <div class="ws ws--usdt"><dt>Счёт USDT</dt><dd><b class="ws-big" id="ws-usdt" aria-label="${fmt(usdt)}">${dot(usdt)}</b><span class="ws-cur">USDT</span>${use('USDT')}</dd></div>`;
+    const rest = `
       <div class="ws"><dt>Демо-счёт</dt><dd><b>${C.money(demo / 100)}</b><span>DEMO для прогнозов, не выводится</span>${use('DEMO')}</dd></div>
       <div class="ws"><dt>Выводится</dt><dd><b>${fmt(frozen, 'USDT')}</b><span>${hold.length ? `${hold.length} ${plural(hold.length, 'заявка', 'заявки', 'заявок')}, деньги заморожены до отправки` : 'заявок на вывод нет'}</span></dd></div>
       <div class="ws"><dt>Верификация</dt><dd><b class="ws-kyc ws-kyc--${kc || 'no'}">${k === 'VERIFIED' ? I('shield-check') : ''}${kt}</b><a class="ws-link" href="kyc.html">${kl}</a></dd></div>`;
+    el.innerHTML = usdtBox + rest;
+    $('#wl-more').innerHTML = rest;
   }
 
   /* ---------- плитки монет и сетей ---------- */
@@ -276,9 +280,10 @@
     if (st.cfgErr) { el.innerHTML = errBox(st.cfgErr, 'cfg'); return; }
     if (!st.cfg || !st.me) { el.innerHTML = loading('Загружаем монеты и сети'); return; }
     if (!st.me.user) { el.innerHTML = loginGate(); return; }
-    el.innerHTML = `${mockNote()}
+    el.innerHTML = `
       <div class="wl-step">${stepH(1, 'Монета')}${coinTiles('dep')}</div>
       <div class="wl-step">${stepH(2, 'Сеть')}${netTiles('dep')}</div>
+      ${mockNote()}
       <div class="wl-step wl-step--last">${stepH(3, 'Адрес')}<div id="dep-card"></div><div id="dep-track" aria-live="polite"></div></div>
       ${DEBUG ? `<div class="wl-debug" role="group" aria-label="Отладка mock"><b>Отладка mock</b>
         <button type="button" data-sim="confirm">+1 подтверждение</button><button type="button" data-sim="credit">Зачислить сразу</button><button type="button" data-sim="expire">Истечь адрес</button></div>` : ''}`;
@@ -291,7 +296,7 @@
     el.dataset.cat = depCat(d) + ':' + (d ? d.id : '');
     const facts = (exp) => `<dl class="wl-facts">
         <div><dt>Минимум</dt><dd>${fmt(n.minDeposit.amount)}${D.coin !== 'USDT' ? `<small>${inCoin(D.coin, Number(n.minDeposit.amount))}</small>` : ''}</dd></div>
-        <div><dt>Проверка сети</dt><dd>${n.confirmations} блоков</dd></div>
+        <div><dt>Проверка сети</dt><dd>${n.confirmations} ${plural(n.confirmations, 'блок', 'блока', 'блоков')}</dd></div>
         ${exp ? `<div><dt>Адрес действует</dt><dd class="num" data-exp="${esc(exp)}">${clock(exp)}</dd></div>` : ''}
       </dl>`;
     if (!d) {
@@ -359,7 +364,7 @@
         <div class="wl-done-top"><div class="wl-done-sum"><span class="wl-done-l">Зачислено на счёт</span><b class="wl-done-n" aria-label="${fmt(cr)}">+${dot(cr)}</b><span class="wl-done-cur">USDT</span></div>
         <span class="wl-stamp wl-stamp--ok wl-stamp--big" aria-hidden="true">Зачислено</span></div>
         <p class="wl-done-bal">Счёт USDT теперь <b class="num" data-count-to="${after}" data-count-from="${Math.max(0, after - cr)}">${fmt(after)}</b></p>${tx}
-        <div class="wl-acts"><button type="button" class="wl-ghost" data-dep-again>Пополнить ещё</button>${C.account() === 'USDT' ? '<a class="wl-ghost" href="index.html">К матчам</a>' : '<button type="button" class="wl-ghost wl-ghost--hi" data-use="USDT">Ставить с USDT</button>'}</div></div>`;
+        <div class="wl-acts"><button type="button" class="wl-ghost" data-dep-again>Пополнить ещё</button>${C.account() === 'USDT' ? '<a class="wl-ghost" href="../v6/index.html">К матчам</a>' : '<button type="button" class="wl-ghost wl-ghost--hi" data-use="USDT">Ставить с USDT</button>'}</div></div>`;
     }
     el.innerHTML = `<div class="wl-tracker">${track}${body}</div>`;
     if (d.status === 'CREDITED' && prev && prev.id === d.id && prev.status !== 'CREDITED') {
@@ -430,9 +435,10 @@
   }
   function wdForm() {
     const W = st.wd, n = netCfg(W.coin, W.net), dr = W.draft;
-    return `${mockNote()}
+    return `
       <div class="wl-step">${stepH(1, 'Монета')}${coinTiles('wd')}</div>
       <div class="wl-step">${stepH(2, 'Сеть')}${netTiles('wd')}</div>
+      ${mockNote()}
       <div class="wl-step wl-step--last">${stepH(3, 'Куда и сколько')}
         <div class="wl-fld" id="f-address"><label for="wd-address">Адрес получателя, сеть ${SHORT[W.net]}</label>
           <input id="wd-address" class="wl-in wl-in--mono" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(dr.address)}" aria-describedby="wd-address-h">
@@ -640,10 +646,10 @@
     el.setAttribute('aria-busy', 'false');
     const sig = JSON.stringify([H.type, H.items.map((p) => [p.id, p.status, p.confirmations && p.confirmations.have, p.credited && p.credited.amount]), st.tab, st.dep.d && st.dep.d.id, st.wd.step, st.wd.w && st.wd.w.id, !!(st.me && st.me.user)]);
     if (sig === H.sig) return; H.sig = sig;
-    if (st.me && !st.me.user) { el.innerHTML = `<div class="wl-empty"><b class="wl-empty-n" aria-hidden="true">0</b><p><b>Войди, чтобы видеть платежи.</b> История пополнений и выводов хранится в аккаунте.</p></div>`; return; }
+    if (st.me && !st.me.user) { el.innerHTML = `<div class="wl-empty"><p><b>Войди, чтобы видеть платежи.</b> История пополнений и выводов хранится в аккаунте.</p></div>`; return; }
     if (!H.items.length) {
       const t = { all: ['Платежей пока нет', 'Пополни счёт USDT, и перевод появится здесь со статусом.'], deposit: ['Пополнений пока нет', 'Получи адрес на вкладке «Пополнить», и перевод появится здесь.'], withdrawal: ['Выводов пока нет', 'Заявка на вывод появится здесь сразу после подтверждения.'] }[H.type];
-      el.innerHTML = `<div class="wl-empty"><b class="wl-empty-n" aria-hidden="true">0</b><p><b>${t[0]}.</b> ${t[1]}</p>${H.type !== 'withdrawal' ? '<button type="button" class="wl-go wl-go--s" data-tab-go="deposit"><span>Пополнить</span></button>' : ''}</div>`;
+      el.innerHTML = `<div class="wl-empty"><p><b>${t[0]}.</b> ${t[1]}</p>${H.type !== 'withdrawal' && st.tab !== 'deposit' ? '<button type="button" class="wl-go wl-go--s" data-tab-go="deposit"><span>Пополнить</span></button>' : ''}</div>`;
       return;
     }
     const days = [];
@@ -820,6 +826,7 @@
   });
 
   /* ---------- старт ---------- */
+  document.body.classList.toggle('is-guest', !C.user());
   if (location.hash === '#withdraw') setTab('withdraw');
   hist();
   loadCfg();

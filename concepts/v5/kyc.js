@@ -242,7 +242,7 @@
         ${nav(true)}`;
     } else if (ui.step === 2) {
       const f = ui.form, e = ui.errs;
-      html = `${head(2, 'Данные как в документе', 'Проверяющий сверит их с фото документа. Ошибка в букве — повод вернуть заявку.')}
+      html = `${head(2, 'Данные как в документе', 'Проверяющий сверит их с фото документа. Из-за ошибки в букве заявку вернут.')}
         <form class="kform" data-kform novalidate>
           <div class="kfld${e.fullName ? ' is-err' : ''}"><label for="k-name">Фамилия, имя и отчество</label>
             <input id="k-name" name="fullName" autocomplete="name" value="${esc(f.fullName)}" aria-describedby="k-name-h"${e.fullName ? ' aria-invalid="true"' : ''}>
@@ -262,7 +262,7 @@
         </form>`;
     } else {
       const t = docType(), kinds = needKinds(t), f = ui.form;
-      html = `${head(5, 'Проверь и отправь', 'Всё читается и данные совпадают с документом — отправляй.')}
+      html = `${head(5, 'Проверь и отправь', 'Если всё читается и данные совпадают с документом, отправляй.')}
         ${banner()}
         <form class="review" data-review novalidate>
           <div class="review-prints">${kinds.map((k) => print(k, docOf(k), { action: `<button type="button" class="klink" data-redo="${k}">Переснять</button>` })).join('')}</div>
@@ -426,10 +426,10 @@
         <p class="kst-eta">Ответ ${REVIEW_ETA}. Статус обновится на этой странице сам.</p>
         <ol class="kst-next">
           <li><b>1</b><span>Проверяющий сверит фото с данными</span></li>
-          <li><b>2</b><span>Всё сходится — откроется вывод USDT</span></li>
-          <li><b>3</b><span>Что-то не так — напишем причину и что переснять</span></li>
+          <li><b>2</b><span>Если всё сходится, откроется вывод USDT</span></li>
+          <li><b>3</b><span>Если что-то не так, напишем причину и что переснять</span></li>
         </ol>
-        <div class="kst-acts"><a class="kbtn" href="index.html"><span>К матчам</span></a><a class="kbtn kbtn--ghost" href="wallet.html"><span>Кошелёк</span></a></div>
+        <div class="kst-acts"><a class="kbtn" href="../v6/index.html"><span>К матчам</span></a><a class="kbtn kbtn--ghost" href="wallet.html"><span>Кошелёк</span></a></div>
       </div>`;
     } else if (st === 'VERIFIED') {
       stamp = ['ok', 'Проверен', dmy(K.reviewedAt || K.submittedAt)];
@@ -438,7 +438,7 @@
         <h2 class="kst-h" tabindex="-1" data-focus>Ты проверен</h2>
         <p class="kst-eta">Документы больше не понадобятся.</p>
         <ul class="kst-open"><li>${I('check')}<span>Вывод USDT на свой кошелёк</span></li><li>${I('check')}<span>Лимиты вывода по уровню ${K.level || 2}</span></li></ul>
-        <div class="kst-acts"><a class="kbtn" href="wallet.html"><span>Открыть кошелёк</span>${I('chevron-right')}</a><a class="kbtn kbtn--ghost" href="index.html"><span>К матчам</span></a></div>
+        <div class="kst-acts"><a class="kbtn" href="wallet.html"><span>Открыть кошелёк</span>${I('chevron-right')}</a><a class="kbtn kbtn--ghost" href="../v6/index.html"><span>К матчам</span></a></div>
       </div>`;
     } else if (st === 'REJECTED' || st === 'RESUBMIT') {
       retake = retakeKinds();
@@ -452,7 +452,7 @@
         <h2 class="kst-h" tabindex="-1" data-focus>${st === 'REJECTED' ? 'Заявка отклонена' : 'Нужно переснять'}</h2>
         <div class="kyc-note kyc-note--big"><b>Причина от проверяющего</b><p>${esc(K.reason || 'Причина не указана. Напиши в поддержку.')}</p></div>
         ${what.length ? `<p class="kst-eta">${st === 'REJECTED' ? `Исправь и подай заявку заново: ${what.join(', ')}.` : `Переснять: ${what.join(', ')}. Остальное уже принято.`}</p>` : ''}
-        <div class="kst-acts"><button type="button" class="kbtn" data-again><span>${label}</span>${I('chevron-right')}</button><a class="kbtn kbtn--ghost" href="#"><span>Поддержка в Telegram</span></a></div>
+        <div class="kst-acts"><button type="button" class="kbtn" data-again><span>${label}</span>${I('chevron-right')}</button></div>
       </div>`;
     }
     main.innerHTML = html;
@@ -517,7 +517,7 @@
     }
     if (t.closest('[data-kform]')) { readForm(); if (t.getAttribute('aria-invalid')) clearErr(t); }
   });
-  const HINT = { fullName: 'Например: Кузнецов Олег Андреевич. Отчества нет — пропусти', birth: 'Верификация с 18 лет', country: 'Кто выдал документ', contact: 'Напишем сюда, если с заявкой что-то не так' };
+  const HINT = { fullName: 'Например: Кузнецов Олег Андреевич. Если отчества нет, пропусти', birth: 'Верификация с 18 лет', country: 'Кто выдал документ', contact: 'Напишем сюда, если с заявкой что-то не так' };
   /* поле исправили — ошибка уходит сразу, подсказка возвращается */
   function clearErr(t) {
     delete ui.errs[t.name];

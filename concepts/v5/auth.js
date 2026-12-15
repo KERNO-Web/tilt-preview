@@ -193,7 +193,7 @@
   function finish(kind, who) {
     Object.values(forms).forEach((f) => (f.hidden = true));
     $('.auth-tabs').hidden = true;
-    const go = NEXT ? `<a class="auth-go" href="kyc.html"><span>К верификации</span></a>` : `<a class="auth-go" href="index.html"><span>К матчам</span></a>`;
+    const go = NEXT ? `<a class="auth-go" href="kyc.html"><span>К верификации</span></a>` : `<a class="auth-go" href="../v6/index.html"><span>К матчам</span></a>`;
     done.innerHTML = kind === 'reg'
       ? `<span class="badge-day">Аккаунт создан</span>
          <p class="done-l">Логин ${esc(who)} твой. На счёт зачислено</p>
@@ -202,13 +202,13 @@
          <p class="auth-alt"><a href="bets.html">Мои ставки</a>&emsp;<a href="kyc.html">Верификация</a></p>`
       : kind === 'in'
       ? `<span class="badge-day">Вход выполнен</span>
-         <p class="done-l">С возвращением, ${esc(who)}. На счёте</p>
+         <p class="done-l">Игрок ${esc(who)}, на счёте</p>
          <div class="done-row"><b class="done-sum">${dot(C.balance())}</b><span class="done-cur">DEMO</span></div>
          ${kycLine()}
          ${go}
          <p class="auth-alt"><a href="bets.html">Мои ставки</a></p>`
       : `<span class="badge-day">Письмо отправлено</span>
-         <p class="done-txt">Если на <b>${esc(who)}</b> есть аккаунт, ссылка придёт в течение пары минут. Письма нет — проверь «Спам».</p>
+         <p class="done-txt">Если на <b>${esc(who)}</b> есть аккаунт, ссылка придёт в течение пары минут. Если письма нет, проверь «Спам».</p>
          <button class="auth-go" type="button" data-tab="in"><span>Ко входу</span></button>`;
     done.hidden = false; done.focus({ preventScroll: true });
     if (matchMedia('(max-width: 860px)').matches) done.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' });
@@ -230,7 +230,7 @@
       <p class="done-l">Игрок ${esc(u.login)}, на счёте</p>
       <div class="done-row"><b class="done-sum">${dot(C.balance())}</b><span class="done-cur">DEMO</span></div>
       ${kycLine()}
-      <a class="auth-go" href="index.html"><span>К матчам</span></a>
+      <a class="auth-go" href="../v6/index.html"><span>К матчам</span></a>
       <p class="auth-alt"><button type="button" data-out>Выйти и войти в другой аккаунт</button></p>`;
     done.hidden = false;
     return true;

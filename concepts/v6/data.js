@@ -2,6 +2,9 @@
    Команды с логотипом берут картинку из ../v5/logos, остальные показываются монограммой. */
 window.TILT_DATA = (function () {
   'use strict';
+  const MON = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+  const DATE = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.getDate() + ' ' + MON[d.getMonth()]; };
+  const DAY = (n) => (n === 0 ? 'сегодня' : n === 1 ? 'завтра' : DATE(n));
   const T = {
     navi: ['NAVI', 1], vitality: ['Vitality', 1], spirit: ['Spirit', 1], mouz: ['MOUZ', 1], faze: ['FaZe', 1], g2: ['G2', 1],
     furia: ['FURIA', 1], falcons: ['Falcons', 1], mongolz: ['MongolZ', 1], astralis: ['Astralis', 1], liquid: ['Liquid', 1],
@@ -35,13 +38,16 @@ window.TILT_DATA = (function () {
           m('c10', 'mouz', 'falcons', '01:00', 2, 3, 2.12, 1.71, 3),
         ] },
       ],
-      live: 2,
+      live: [
+        { id: 'cl1', tour: 'ESL Challenger League S50', a: 'aurora', b: 'monte', sc: '1:0', part: 'карта 2' },
+        { id: 'cl2', tour: 'ESL Challenger League S50', a: 'big', b: 'nemiga', sc: '0:0', part: 'карта 1' },
+      ],
       results: [
-        ['вчера, 22:30', 'vitality', 2, 0, 'furia', { win: 840 }],
+        ['вчера, 22:30', 'vitality', 2, 0, 'furia', { win: 2840 }],
         ['вчера, 20:00', 'mouz', 1, 2, 'spirit'],
         ['вчера, 17:00', 'faze', 2, 1, 'liquid'],
-        ['9 декабря', 'g2', 0, 2, 'navi', { lost: true }],
-        ['9 декабря', 'falcons', 2, 1, 'astralis'],
+        [DATE(-2), 'g2', 0, 2, 'navi', { lost: true }],
+        [DATE(-2), 'falcons', 2, 1, 'astralis'],
       ],
     },
     dota: {
@@ -63,13 +69,15 @@ window.TILT_DATA = (function () {
           m('d9', 'secret', 'gg', '20:30', 1, 3, 2.28, 1.61, 2),
         ] },
       ],
-      live: 1,
+      live: [
+        { id: 'dl1', tour: 'DreamLeague S27', a: 'aurora', b: 'og', sc: '1:0', part: 'игра 2' },
+      ],
       results: [
         ['вчера, 21:00', 'falcons', 2, 1, 'tundra'],
-        ['вчера, 18:00', 'spirit', 2, 0, 'betboom', { win: 1120 }],
+        ['вчера, 18:00', 'spirit', 2, 0, 'betboom', { win: 3120 }],
         ['вчера, 15:00', 'liquid', 0, 2, 'aurora'],
-        ['9 декабря', 'xg', 2, 1, 'gg'],
-        ['9 декабря', 'navi', 1, 2, 'pari', { lost: true }],
+        [DATE(-2), 'xg', 2, 1, 'gg'],
+        [DATE(-2), 'navi', 1, 2, 'pari', { lost: true }],
       ],
     },
     lol: {
@@ -90,13 +98,16 @@ window.TILT_DATA = (function () {
           m('l8', 'fly', 'dig', '01:30', 2, 3, 1.36, 3.05, 2),
         ] },
       ],
-      live: 2,
+      live: [
+        { id: 'll1', tour: 'LTA North 2027', a: 'fly', b: 'c9', sc: '1:1', part: 'игра 3' },
+        { id: 'll2', tour: 'LTA North 2027', a: 'dig', b: 'liquid', sc: '0:0', part: 'игра 1' },
+      ],
       results: [
-        ['вчера, 21:00', 'g2', 1, 0, 'mkoi', { win: 310 }],
+        ['вчера, 21:00', 'g2', 1, 0, 'mkoi', { win: 810 }],
         ['вчера, 20:00', 'fnc', 0, 1, 'vitality'],
         ['вчера, 13:00', 't1', 2, 1, 'hle'],
-        ['9 декабря', 'geng', 2, 0, 'dk'],
-        ['9 декабря', 'kt', 0, 2, 'bfx', { lost: true }],
+        [DATE(-2), 'geng', 2, 0, 'dk'],
+        [DATE(-2), 'kt', 0, 2, 'bfx', { lost: true }],
       ],
     },
   };
@@ -104,5 +115,5 @@ window.TILT_DATA = (function () {
     DEMO: { bal: 9500, stake: 500, quick: [100, 250, 500, 1000], dec: 0 },
     USDT: { bal: 42.5, stake: 5, quick: [1, 5, 10, 25], dec: 2 },
   };
-  return { T, GAMES, ACC, NOW: '18:40' };
+  return { T, GAMES, ACC, DAY, DATE, NOW: '18:40' };
 })();
