@@ -137,7 +137,7 @@
   const picked = (id, side, mk) => S.legs.some((l) => l.id === id && l.side === side && l.mk === mk);
   function odd(mt, side) {
     const k = side === 'a' ? mt.k1 : mt.k2, team = side === 'a' ? mt.a : mt.b;
-    const nm = `<span class="nm">${logo(team, 36)}<span>${tn(team)}</span></span>`;
+    const nm = `<span class="nm">${logo(team, 36)}${D.T[team][2] ? `<span class="n-l">${tn(team)}</span><span class="n-s">${D.T[team][2]}</span>` : `<span>${tn(team)}</span>`}</span>`;
     if (mt.closed) return `<button class="odd odd--${side}" type="button" disabled aria-label="${tn(team)}: приём ставок закрыт">${nm}<span class="shut">${I('lock', 'ic ic--s')}<span class="shut-w">закрыто</span></span></button>`;
     const on = picked(mt.id, side, 'win'), fresh = S.fresh[mt.id + side + 'win'] ? ' is-new' : '';
     return `<button class="odd odd--${side}${fresh}" type="button" data-pick="${mt.id}" data-side="${side}" data-mk="win" aria-pressed="${on}" aria-label="Победа ${tn(team)}, коэффициент ${k2(k)}">${nm}<b class="num">${k2(k)}</b></button>`;

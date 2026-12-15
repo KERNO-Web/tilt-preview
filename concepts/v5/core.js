@@ -12,7 +12,7 @@
   const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* приватный режим: живём без памяти */ } };
   const fmt = new Intl.NumberFormat('ru-RU');
-  const money = (n) => fmt.format(Math.round(n)).replace(/\s/g, ' ');
+  const money = (n) => fmt.format(Math.round(n)).replace(/\s/g, '\u202F');
   const I = (n, c = 'ic') => `<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${(window.TILT_ICONS || {})[n] || ''}</svg>`;
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -31,7 +31,12 @@
   const TEAMS = {
     navi: ['NAVI', 1], vitality: ['Vitality', 1], spirit: ['Team Spirit', 1, 'Spirit'], mouz: ['MOUZ', 1], faze: ['FaZe', 1], g2: ['G2', 1],
     furia: ['FURIA', 1], falcons: ['Falcons', 1], mongolz: ['The MongolZ', 1, 'MongolZ'], astralis: ['Astralis', 1], liquid: ['Team Liquid', 1, 'Liquid'],
-    aurora: ['Aurora', 1], t1: ['T1', 1], geng: ['Gen.G', 1], tundra: ['Tundra', 0, 'Tundra', 'TU'], betboom: ['BetBoom', 0, 'BetBoom', 'BB'], hle: ['Hanwha Life', 0, 'HLE', 'HL'], kt: ['KT Rolster', 0, 'KT', 'KT'],
+    aurora: ['Aurora', 1], t1: ['T1', 1], geng: ['Gen.G', 1],
+    monte: ['Monte', 1], big: ['BIG', 1], sashi: ['Sashi', 1], nemiga: ['Nemiga', 1],
+    tundra: ['Tundra', 1], betboom: ['BetBoom', 1], gg: ['Gaimin Gladiators', 1, 'Gladiators'], xg: ['Xtreme Gaming', 1, 'Xtreme'],
+    pari: ['PARIVISION', 1], og: ['OG', 1], secret: ['Team Secret', 1, 'Secret'], nigma: ['Nigma Galaxy', 1, 'Nigma'],
+    fnc: ['Fnatic', 1], kc: ['Karmine Corp', 1, 'Karmine'], mkoi: ['Movistar KOI', 1, 'MKOI'], th: ['Team Heretics', 1, 'Heretics'],
+    hle: ['Hanwha Life', 1, 'HLE'], c9: ['Cloud9', 1], fly: ['FlyQuest', 1], dig: ['Dignitas', 1], kt: ['KT Rolster', 1, 'KT'], dk: ['Dplus KIA', 1], bfx: ['BNK FearX', 1],
   };
   const GAME = { cs2: 'CS2', dota: 'Dota 2', lol: 'LoL' };
   const GCOL = { cs2: '#FF7A2A', dota: '#F0444B', lol: '#9C7FF0' };
