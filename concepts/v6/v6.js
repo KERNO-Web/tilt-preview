@@ -433,7 +433,7 @@
     const c = calc(), acc = S.acc, stake = S.stake[acc], mode = S.legs.length > 1 ? S.mode : 'single';
     const groups = mode === 'express' ? [S.legs] : S.legs.map((l) => [l]);
     const nos = groups.map((legs) => {
-      const no = String(482191 + C.bets().length);
+      const no = C.nextNo ? C.nextNo() : String(482191 + C.bets().length);
       C.addBet({ no, time: D.NOW, cur: acc, amount: stake, legs: legs.map((l) => ({ m: l.id, side: l.side === 'a' ? 0 : 1, mk: l.mk, odds: l.k, t: l.t })) });
       return no;
     });

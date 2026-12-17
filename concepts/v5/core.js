@@ -113,6 +113,8 @@
     fmtAcc: (v, a) => ((a || core.account()) === 'USDT' ? fmtUsdt(v) : money(v)),
     paintBalance: () => paintBalance(),
     bets: () => read(K.bets, []),
+    /* номер чека один на весь сайт, а не на игрока: у двух аккаунтов в одном браузере номера не совпадут */
+    nextNo() { const n = Math.max(482190, +read('tilt:bet-no', 0) || 0, ...read(K.bets, []).map((x) => +x.no || 0)) + 1; write('tilt:bet-no', n); return String(n); },
     addBet(b) { const all = read(K.bets, []); all.unshift({ at: Date.now(), ...b }); write(K.bets, all.slice(0, 50)); paintCount(); },
     active: () => (read(K.user, null) ? (core.isDemo() ? SEED_ACTIVE : 0) + read(K.bets, []).length : 0),
     /* свои ограничения игрока: сумма ставок за сутки в каждом счёте и перерыв */
@@ -150,7 +152,7 @@
   const CHEV = '<path d="m6 9 6 6 6-6" />';
   function accSwitch() {
     if (!V6 && !document.querySelector('link[href*="wallet.css"]')) {   // стили переключателя и меню телефона живут в wallet.css
-      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'wallet.css?v=20261218d'; document.head.appendChild(l);
+      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'wallet.css?v=20261218g'; document.head.appendChild(l);
     }
     $$('.top .balance').forEach((old) => {
       if (old.closest('[data-acc]')) return;

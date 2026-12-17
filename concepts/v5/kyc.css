@@ -311,3 +311,6 @@
   .stp, .kst{ animation:none; }
   .vf{ animation:none; }
 }
+
+/* пока заявка грузится: не пустое место, а «Загружаем» */
+.kyc-load{ display:flex; align-items:center; gap:12px; min-height:240px; color:var(--ink-2); font-weight:var(--w-b); }
