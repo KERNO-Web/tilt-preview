@@ -68,7 +68,10 @@
 .auth-tabs button:hover{ color:var(--on-night); }
 .auth-tabs button[aria-selected="true"]{ background:var(--on-night); color:var(--ink); }
 .auth-tabs button:focus-visible{ outline-offset:-4px; }
-.auth-tabs[hidden] ~ .auth-f, .auth-tabs[hidden] ~ .auth-done{ padding-top:32px; }
+/* гость пришёл из купона: полоса над вкладками, что купон сохранён */
+.auth-slip{ display:flex; align-items:center; gap:var(--s3); margin:0 -32px; padding:12px 32px; background:var(--accent); color:var(--on-accent); font-size:var(--t-xs); font-weight:var(--w-b); line-height:1.35; }
+.auth-slip .ic{ flex:none; width:20px; height:20px; }
+.auth-tabs[hidden] ~ .auth-f,.auth-tabs[hidden] ~ .auth-done{ padding-top:32px; }
 .auth-f{ display:grid; gap:var(--s5); }
 .auth-f[hidden], .auth-done[hidden], .auth-tabs[hidden]{ display:none; }
 .auth-sub{ font:var(--w-x) var(--t-m)/1.1 var(--f-display); text-transform:uppercase; }
@@ -180,6 +183,7 @@
   .ap-tag{ padding:8px 20px 8px 14px; font-size:var(--t-xs); clip-path:polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
   .auth-card{ padding:0 var(--s4) var(--s4); }
   .auth-tabs{ margin:0 calc(var(--s4) * -1) 20px; }
+  .auth-slip{ margin:0 calc(var(--s4) * -1); padding:12px var(--s4); }
   .auth-tabs button{ height:52px; font-size:var(--t-xs); }
   .auth-f{ gap:var(--s4); }
   .auth-alt{ margin:4px 0; }

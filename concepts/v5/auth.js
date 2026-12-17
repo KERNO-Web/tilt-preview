@@ -11,6 +11,15 @@
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const q = new URLSearchParams(location.search);
   const NEXT = q.get('next') === 'kyc' ? 'kyc.html' : null;
+  /* гость собрал купон на главной и пришёл входить: после входа ведём обратно к купону */
+  const SLIP = (() => { try { const s = JSON.parse(sessionStorage.getItem('tilt:slip')); return Array.isArray(s) ? s.length : 0; } catch (e) { return 0; } })();
+  const slipWord = (n) => `${n} ${C.plural(n, 'исход', 'исхода', 'исходов')}`;
+  const HOME_GO = SLIP
+    ? `<a class="auth-go" href="../v6/index.html?sheet=1"><span>К купону: ${slipWord(SLIP)}</span></a>`
+    : '<a class="auth-go" href="../v6/index.html"><span>К матчам</span></a>';
+  if (SLIP && !NEXT && !C.user()) {
+    $('.auth-tabs').insertAdjacentHTML('beforebegin', `<p class="auth-slip">${I('ticket')}<span>В купоне ${slipWord(SLIP)}. Войди или создай аккаунт, и купон будет ждать на главной</span></p>`);
+  }
   /* сумма для Doto: группы разрядов через узкий отступ */
   const dot = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '<i class="th"></i>');
   const RE_LOGIN = /^[A-Za-z0-9_]{3,16}$/, RE_MAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -193,7 +202,8 @@
   function finish(kind, who) {
     Object.values(forms).forEach((f) => (f.hidden = true));
     $('.auth-tabs').hidden = true;
-    const go = NEXT ? `<a class="auth-go" href="kyc.html"><span>К верификации</span></a>` : `<a class="auth-go" href="../v6/index.html"><span>К матчам</span></a>`;
+    const slipNote = $('.auth-slip'); if (slipNote) slipNote.remove();
+    const go = NEXT ? `<a class="auth-go" href="kyc.html"><span>К верификации</span></a>` : HOME_GO;
     done.innerHTML = kind === 'reg'
       ? `<span class="badge-day">Аккаунт создан</span>
          <p class="done-l">Логин ${esc(who)} твой. На счёт зачислено</p>
@@ -231,7 +241,7 @@
       <p class="done-l">Игрок ${esc(u.login)}, на счёте</p>
       <div class="done-row"><b class="done-sum">${dot(C.balance())}</b><span class="done-cur">DEMO</span></div>
       ${kycLine()}
-      <a class="auth-go" href="../v6/index.html"><span>К матчам</span></a>
+      ${HOME_GO}
       <p class="auth-alt"><button type="button" data-out>Выйти и войти в другой аккаунт</button></p>`;
     done.hidden = false;
     return true;

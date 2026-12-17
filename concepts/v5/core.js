@@ -150,7 +150,7 @@
   const CHEV = '<path d="m6 9 6 6 6-6" />';
   function accSwitch() {
     if (!V6 && !document.querySelector('link[href*="wallet.css"]')) {   // стили переключателя и меню телефона живут в wallet.css
-      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'wallet.css?v=20261216b'; document.head.appendChild(l);
+      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'wallet.css?v=20261218c'; document.head.appendChild(l);
     }
     $$('.top .balance').forEach((old) => {
       if (old.closest('[data-acc]')) return;

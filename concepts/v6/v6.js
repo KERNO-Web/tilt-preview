@@ -97,8 +97,18 @@
   }
   /* гость собрал купон и ушёл входить: после входа купон на месте */
   const KEEP = 'tilt:slip';
-  const keepLegs = () => { try { sessionStorage.setItem(KEEP, JSON.stringify(S.legs.map((l) => [l.id, l.side, l.mk]))); } catch (e) { /* нет памяти */ } };
-  try { const was = JSON.parse(sessionStorage.getItem(KEEP)); if (was && C.user() && !S.legs.length && !S.placed) { S.legs = was.map((l) => makeLeg(...l)); } if (C.user()) sessionStorage.removeItem(KEEP); } catch (e) { /* нет памяти */ }
+  const keepLegs = () => { try {
+    sessionStorage.setItem(KEEP, JSON.stringify(S.legs.map((l) => [l.id, l.side, l.mk])));
+    sessionStorage.setItem(KEEP + ':opt', JSON.stringify({ mode: S.mode, stake: S.stake }));   // и сумму с режимом: после входа всё как было
+  } catch (e) { /* нет памяти */ } };
+  try {
+    const was = JSON.parse(sessionStorage.getItem(KEEP)), opt = JSON.parse(sessionStorage.getItem(KEEP + ':opt'));
+    /* купон живёт всю сессию вкладки: обновил страницу, сходил в кошелёк или вошёл — исходы на месте */
+    if (was && !S.legs.length && !S.placed && state0 === 'empty') {
+      S.legs = was.filter((l) => MATCH[l[0]] && !MATCH[l[0]].closed).map((l) => makeLeg(...l));
+      if (opt) { if (opt.mode === 'single' || opt.mode === 'express') S.mode = opt.mode; ['DEMO', 'USDT'].forEach((a) => { if (opt.stake && +opt.stake[a] > 0) S.stake[a] = +opt.stake[a]; }); }
+    }
+  } catch (e) { /* нет памяти */ }
   document.documentElement.dataset.game = S.game;
 
   /* ---------- расчёт ---------- */
@@ -111,6 +121,24 @@
     const k = total();
     return { cost: st, win: st * k, k };
   }
+
+  /* ---------- ввод суммы ----------
+     DEMO — только целые, USDT — до центов. «1 000», «1.000» и «1,000» с тремя цифрами после знака — это тысяча,
+     «12,5» и «12.5» — дробь. Буквы и минус выкидываем. */
+  function parseStake(raw, acc) {
+    if (/-/.test(raw)) return 0;
+    let s =String(raw).replace(/[\s  ]/g, '').replace(/[^\d.,]/g, '');
+    if (/^\d{1,3}([.,]\d{3})+$/.test(s)) s = s.replace(/[.,]/g, '');
+    else { const i = Math.max(s.lastIndexOf('.'), s.lastIndexOf(',')); if (i >= 0) s = s.slice(0, i).replace(/[.,]/g, '') + '.' + s.slice(i + 1).replace(/[.,]/g, ''); }
+    const v = parseFloat(s);
+    if (!isFinite(v) || v <= 0) return 0;
+    return D.ACC[acc].dec ? Math.floor(v * 100 + 1e-6) / 100 : Math.floor(v);
+  }
+
+  /* ---------- если коэффициент в купоне изменился: спросить, принять только повышение или принять любой ---------- */
+  const POL = 'tilt:odds-policy', POLS = [['ask', 'Спрашивать меня'], ['up', 'Принимать, если вырос'], ['any', 'Принимать любой']];
+  const policy = () => { const p = C.read(POL, 'ask'); return POLS.some(([k]) => k === p) ? p : 'ask'; };
+  const takes = (p, nk, base) => p === 'any' || (p === 'up' && nk >= base);
 
   /* ---------- проверка суммы: пустая строка, если всё в порядке ---------- */
   const lim = (a) => `От ${money(C.LIMIT[a][0], a)} до ${money(C.LIMIT[a][1], a)} ${a}`;
@@ -259,6 +287,9 @@
           <p class="stake-h" id="stake-h" role="status">${lim(cur)}</p>
           <div class="quick">${A.quick.map((q) => `<button type="button" data-q="${q}" aria-pressed="${q === S.stake[cur]}" class="num">${money(q, cur)}</button>`).join('')}</div>
         </div>
+        <div class="fld fld--pol"><label class="fld-l" for="pol">Если коэффициент изменится</label>
+          <select id="pol" class="pol">${POLS.map(([k, t]) => `<option value="${k}"${policy() === k ? ' selected' : ''}>${t}</option>`).join('')}</select>
+        </div>
       </div>
     </div>
     <div class="slip-foot">
@@ -278,7 +309,7 @@
     $('.stake').classList.toggle('is-err', !!err && !!S.stake[cur]);
     $$('[data-q]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.q === S.stake[cur]));
     const many = S.mode === 'single' && n > 1;
-    if (!C.user()) { keepLegs(); box.innerHTML = '<a class="cta" href="../v5/login.html"><span>Войти и поставить</span></a>'; return; }
+    if (!C.user()) { box.innerHTML ='<a class="cta" href="../v5/login.html"><span>Войти и поставить</span></a>'; return; }
     box.innerHTML = changed() ? '<button class="cta" type="button" data-accept><span>Принять новый коэффициент</span></button>'
       : err ? (/^Не хватает/.test(err) && cur === 'USDT' ? '<a class="cta" href="../v5/wallet.html"><span>Пополнить счёт</span></a>' : `<button class="cta" type="button" disabled><span>${err}</span></button>`)
       : `<button class="cta" type="button" data-place><span>${many ? 'Поставить ' + n + ' ' + plural(n, 'ставку', 'ставки', 'ставок') : n > 1 ? 'Поставить экспресс' : 'Поставить'}</span><span class="cta-sum num">${money(c.cost, cur)} ${cur}</span></button>`;
@@ -286,6 +317,7 @@
 
   /* ---------- плашка купона на телефоне ---------- */
   function renderBar() {
+    keepLegs();   // renderBar зовётся после каждой смены купона, суммы и режима
     const b = $('#mbar'), n = S.legs.length;
     b.hidden = !n || !!S.placed;
     document.body.classList.toggle('has-bar', !b.hidden);
@@ -314,7 +346,7 @@
   narrow.addEventListener('change', () => sheet(false));
 
   /* перерисовка не должна терять фокус клавиатуры: запоминаем кнопку по её data-атрибутам и возвращаем */
-  const KEYS = ['pick', 'side', 'mk', 'open', 'q', 'acc', 'game'];
+  const KEYS = ['pick', 'side', 'mk', 'open', 'q', 'acc', 'game', 'rm'];
   function keep(fn) {
     const el = document.activeElement, box = el && el.closest('#motd, #line, #slip, #gtabs');
     let sel = '';
@@ -376,7 +408,7 @@
     const groups = mode === 'express' ? [S.legs] : S.legs.map((l) => [l]);
     const nos = groups.map((legs) => {
       const no = String(482191 + C.bets().length);
-      C.addBet({ no, time: D.NOW, cur: acc, amount: stake, legs: legs.map((l) => ({ m: l.id, side: l.side === 'a' ? 0 : 1, odds: l.k, t: l.t })) });
+      C.addBet({ no, time: D.NOW, cur: acc, amount: stake, legs: legs.map((l) => ({ m: l.id, side: l.side === 'a' ? 0 : 1, mk: l.mk, odds: l.k, t: l.t })) });
       return no;
     });
     const from = bal(acc), to = from - c.cost, legs = S.legs.slice();
@@ -397,11 +429,65 @@
   }
 
   document.addEventListener('tilt:account', () => { S.acc = C.account(); if (!S.placed) renderSlip(); renderBar(); });
-  document.addEventListener('change', (e) => { if (e.target.name === 'mode') { S.mode = e.target.value; keep(() => { renderSlip(); renderBar(); }); } });
+  document.addEventListener('change', (e) => {
+    if (e.target.name === 'mode') { S.mode = e.target.value; keep(() => { renderSlip(); renderBar(); }); }
+    if (e.target.id === 'pol') {
+      C.write(POL, e.target.value);
+      // новое правило сразу снимает вопрос с тех исходов, которые оно принимает
+      let hit = false;
+      S.legs.forEach((l) => { if (l.old != null && takes(e.target.value, l.k, l.old)) { delete l.old; hit = true; } });
+      if (hit) paintLegs();
+    }
+  });
+
+  /* ---------- линия живёт: раз в 5–10 секунд у одного матча сдвигается кэф ----------
+     Как у настоящего букмекера после новостей и крупных ставок. В строке короткая подсветка без стрелок (так решено в дизайне),
+     в купоне — по правилу игрока. Перерисовываем только цифры, а не всю линию: клик и фокус не теряются. ?drift=0 выключает. */
+  function paintLegs(flash) {
+    const ul = $('#slip .legs:not(.legs--done)'); if (!ul) return;
+    keep(() => { ul.innerHTML = S.legs.map((l) => legHtml(l, true)).join(''); });
+    if (flash) $$('#slip .leg').forEach((li, i) => { if (flash.has(i)) li.classList.add('is-new'); });
+    const kk = $('#slip .win--k b'); if (kk) kk.textContent = k2(total());
+    paintSum(); renderBar();
+  }
+  function drift() {
+    if (S.busy) return;
+    const G = D.GAMES[S.game];
+    const pool = [G.motd.match, ...G.tours.flatMap((t) => t.matches)].map((m) => MATCH[m.id]).filter((m) => !m.closed);
+    const mine = pool.filter((m) => S.legs.some((l) => l.id === m.id));   // матчи из купона двигаются чаще
+    const mt = mine.length && Math.random() < 0.35 ? mine[Math.floor(Math.random() * mine.length)] : pool[Math.floor(Math.random() * pool.length)];
+    if (!mt) return;
+    const marg = 1 / mt.k1 + 1 / mt.k2, step = (0.02 + Math.random() * 0.05) * (Math.random() < 0.5 ? -1 : 1);
+    const k1 = Math.round(Math.min(8, Math.max(1.08, mt.k1 * (1 + step))) * 100) / 100, k2n = Math.round(100 / (marg - 1 / k1)) / 100;
+    if (!isFinite(k2n) || k2n < 1.05 || k2n > 12 || (k1 === mt.k1 && k2n === mt.k2)) return;
+    mt.k1 = k1; mt.k2 = k2n;
+    $$(`[data-pick="${mt.id}"]`).forEach((b) => {
+      const k = makeLeg(mt.id, b.dataset.side, b.dataset.mk).k, n = b.querySelector('b.num');
+      if (!n || n.textContent === k2(k)) return;
+      n.textContent = k2(k);
+      const al = b.getAttribute('aria-label'); if (al) b.setAttribute('aria-label', al.replace(/[\d.]+$/, k2(k)));
+      b.classList.remove('is-new'); void b.offsetWidth; b.classList.add('is-new');
+    });
+    if (S.placed) return;
+    const p = policy(), flash = new Set();
+    let hit = false;
+    S.legs.forEach((l, i) => {
+      if (l.id !== mt.id) return;
+      const nk = makeLeg(l.id, l.side, l.mk).k, base = l.old != null ? l.old : l.k;
+      if (nk === l.k) return;
+      hit = true; l.k = nk;
+      if (takes(p, nk, base) || nk === base) { delete l.old; flash.add(i); } else l.old = base;
+    });
+    if (hit) paintLegs(flash);
+  }
+  if (Q.get('drift') !== '0' && state0 === 'empty') {
+    const tick = () => setTimeout(() => { if (!document.hidden) drift(); tick(); }, 5000 + Math.random() * 5000);
+    tick();
+  }
+  window.TILT_DRIFT = drift;   // для проверок: сдвинуть кэф сразу
   document.addEventListener('input', (e) => {
     if (e.target.id !== 'stake') return;
-    const v = parseFloat(e.target.value.replace(/[^\d.,-]/g, '').replace(',', '.'));
-    S.stake[S.acc] = isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : 0;
+    S.stake[S.acc] = parseStake(e.target.value, S.acc);
     paintSum(); renderBar();
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('sheet-open')) sheet(false); });
@@ -413,6 +499,9 @@
   // иконки из разметки
   $$('[data-ic]').forEach((s) => { s.outerHTML = I(s.dataset.ic); });
   renderAll(); paintSound();
-  if (Q.get('sheet') === '1' && (S.legs.length || S.placed)) sheet(true);
+  if (Q.get('sheet') === '1') {
+    if (S.legs.length || S.placed) sheet(true);
+    const url = new URL(location.href); url.searchParams.delete('sheet'); history.replaceState(null, '', url);   // при обновлении страницы шторка не выскакивает снова
+  }
   window.TILT_V6 = S;
 })();
