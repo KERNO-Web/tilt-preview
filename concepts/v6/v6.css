@@ -448,6 +448,36 @@ fieldset{ border:0; min-width:0; }
 .leg.is-new{ animation:leg-new .9s var(--ease) 1; }
 @keyframes leg-new{ 0%,40%{ background:var(--paper-3); } 100%{ background:transparent; } }
 
+/* экспресс дня: чёрная плашка в линии, как билет; три фаворита и одна кнопка */
+.xd{ margin-top:var(--s5); padding:var(--s4) var(--s5) var(--s5); background:var(--ink); color:var(--on-night); }
+.xd-h{ display:flex; align-items:center; flex-wrap:wrap; gap:var(--s2) var(--s3); }
+.xd-h .tag{ margin:0; }
+.xd-s{ flex:1; min-width:16ch; font-size:var(--t-xs); color:var(--on-night-2); }
+.xd-k{ font-size:var(--t-xs); color:var(--on-night-2); white-space:nowrap; }
+.xd-k b{ margin-left:4px; font:var(--w-b) var(--t-m)/1 var(--f-display); color:var(--on-night); }
+.xd-l{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--s2); margin-top:var(--s4); }
+.xd-o{ width:100%; display:grid; grid-template-columns:auto auto minmax(0,1fr) auto; align-items:center; gap:var(--s2); height:60px; padding:0 var(--s3); background:var(--night-2); color:var(--on-night); text-align:left; transition:background-color var(--dur) var(--ease); }
+.xd-o .gmark{ width:16px; height:16px; color:var(--on-night-2); }
+.xd-o .logo{ width:28px; height:28px; }
+.xd-t{ display:grid; min-width:0; line-height:1.25; }
+.xd-t b,.xd-t small{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.xd-t b{ font-weight:var(--w-b); }
+.xd-t small{ font-size:12px; color:var(--on-night-3); }
+.xd-o > b{ font:var(--w-b) var(--t-s)/1 var(--f-display); }
+.xd-o[aria-pressed="true"]{ background:var(--accent); color:var(--on-accent); }
+.xd-o[aria-pressed="true"] .gmark,.xd-o[aria-pressed="true"] small{ color:var(--on-accent); }
+.xd-o.is-new{ animation:xd-new .6s var(--ease) 1; }
+.xd-o.is-new[aria-pressed="true"]{ animation:none; }
+@keyframes xd-new{ 0%,35%{ background:#3A3733; } 100%{ background:var(--night-2); } }
+.xd-go{ display:block; width:100%; min-height:48px; margin-top:var(--s3); background:var(--on-night); color:var(--ink); clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%); font:var(--w-x) var(--t-xs)/1 var(--f-display); text-transform:uppercase; text-align:center; transition:background-color var(--dur) var(--ease); }
+.xd-go[disabled]{ background:transparent; color:var(--on-night-3); box-shadow:inset 0 0 0 2px var(--night-rule); clip-path:none; }
+.xd :focus-visible{ outline-color:var(--on-night); }
+@media (hover:hover){
+  .xd-o:not([aria-pressed="true"]):hover{ background:#2C2A26; }
+  .xd-go:not([disabled]):hover{ background:var(--accent); }
+}
+@media (max-width:860px){ .xd{ padding:var(--s4); } .xd-l{ grid-template-columns:1fr; } }
+
 /* правило для изменившегося кэфа */
 .pol{ width:100%; height:44px; padding:0 40px 0 var(--s4); border:2px solid var(--ink); border-radius:0; background:var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230E0D0C' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center; font-size:var(--t-xs); font-weight:var(--w-b); appearance:none; -webkit-appearance:none; cursor:pointer; }
 .pol:focus-visible{ outline:2px solid var(--ink); outline-offset:2px; }

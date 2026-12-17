@@ -137,7 +137,8 @@
 
   /* ---------- если коэффициент в купоне изменился: спросить, принять только повышение или принять любой ---------- */
   const POL = 'tilt:odds-policy', POLS = [['ask', 'Спрашивать меня'], ['up', 'Принимать, если вырос'], ['any', 'Принимать любой']];
-  const policy = () => { const p = C.read(POL, 'ask'); return POLS.some(([k]) => k === p) ? p : 'ask'; };
+  // по умолчанию рост принимаем молча (так у большинства букмекеров), падение спрашиваем
+  const policy = () => { const p = C.read(POL, 'up'); return POLS.some(([k]) => k === p) ? p : 'up'; };
   const takes = (p, nk, base) => p === 'any' || (p === 'up' && nk >= base);
 
   /* ---------- проверка суммы: пустая строка, если всё в порядке ---------- */
@@ -189,10 +190,27 @@
       ${moreBtn(mt, 'more')}
     </div>${open ? panel(mt) : ''}`;
   }
+  /* ---------- экспресс дня: фаворит матча дня в каждой игре, одной кнопкой в купон ---------- */
+  function xpicks() {
+    return ['cs2', 'dota', 'lol'].map((g) => { const M = MATCH[D.GAMES[g].motd.match.id]; return M.closed ? null : { id: M.id, side: M.k1 <= M.k2 ? 'a' : 'b' }; }).filter(Boolean);
+  }
+  const xk = () => k2(mul(xpicks().map((p) => makeLeg(p.id, p.side, 'win'))));
+  function xday() {
+    const P = xpicks(); if (P.length < 2) return '';
+    const all = P.every((p) => picked(p.id, p.side, 'win'));
+    return `<section class="xd" aria-labelledby="xd-h">
+      <div class="xd-h"><h3 class="tag" id="xd-h">Экспресс дня</h3><p class="xd-s">Фавориты матчей дня в&nbsp;CS2, Dota&nbsp;2 и&nbsp;LoL</p><p class="xd-k">коэф. <b class="num" data-xk>${xk()}</b></p></div>
+      <ul class="xd-l">${P.map((p) => { const mt = MATCH[p.id], t = p.side === 'a' ? mt.a : mt.b, k = p.side === 'a' ? mt.k1 : mt.k2;
+        return `<li><button class="xd-o" type="button" data-pick="${p.id}" data-side="${p.side}" data-mk="win" aria-pressed="${picked(p.id, p.side, 'win')}" aria-label="Победа ${tn(t)}, коэффициент ${k2(k)}">${gmark(mt.game)}${logo(t, 28)}<span class="xd-t"><b>${tn(t)}</b><small>${tn(mt.a)} vs ${tn(mt.b)}, ${mt.time}</small></span><b class="num">${k2(k)}</b></button></li>`; }).join('')}</ul>
+      <button class="xd-go" type="button" data-xd${all ? ' disabled' : ''}>${all ? 'Уже в купоне' : 'Собрать в купон'}</button>
+    </section>`;
+  }
+
   function renderLine() {
     const G = D.GAMES[S.game];
     $('#line-h').textContent = 'Матчи ' + G.name;
     let h = `<div class="grp grp--day${S.open === G.motd.match.id ? ' is-open' : ''}"><div class="grp-h"><span class="grp-n"><span class="tag">Матч дня</span>${G.motd.tour}</span></div>${row(MATCH[G.motd.match.id])}</div>`;
+    h += xday();
     G.tours.forEach((t) => {
       h += `<div class="grp"><div class="grp-h"><span class="grp-n">${t.name}</span></div>${t.matches.map((mt) => row(MATCH[mt.id])).join('')}</div>`;
     });
@@ -360,6 +378,14 @@
   document.addEventListener('click', (e) => {
     const t = e.target;
     if (t.closest('[data-sound-toggle]')) { if (window.TiltFX) TiltFX.sound(localStorage.getItem('tilt:sound') === 'off'); paintSound(); return; }
+    if (t.closest('[data-xd]')) {
+      S.placed = null; S.fresh = {};
+      xpicks().forEach((p) => { const i = S.legs.findIndex((l) => l.id === p.id), leg = makeLeg(p.id, p.side, 'win'); if (i >= 0) S.legs[i] = leg; else S.legs.push(leg); });
+      S.mode = 'express';
+      renderLine(); renderSlip(); renderBar();
+      if (narrow.matches) sheet(true); else { const sl = $('#slip'); if (sl) sl.focus({ preventScroll: true }); }
+      return;
+    }
     const p = t.closest('[data-pick]');
     if (p) {
       const { pick: id, side, mk } = p.dataset;
@@ -457,7 +483,7 @@
     const mine = pool.filter((m) => S.legs.some((l) => l.id === m.id));   // матчи из купона двигаются чаще
     const mt = mine.length && Math.random() < 0.35 ? mine[Math.floor(Math.random() * mine.length)] : pool[Math.floor(Math.random() * pool.length)];
     if (!mt) return;
-    const marg = 1 / mt.k1 + 1 / mt.k2, step = (0.02 + Math.random() * 0.05) * (Math.random() < 0.5 ? -1 : 1);
+    const marg = 1 / mt.k1 + 1 / mt.k2, step = (0.015 + Math.random() * 0.025) * (Math.random() < 0.5 ? -1 : 1);
     const k1 = Math.round(Math.min(8, Math.max(1.08, mt.k1 * (1 + step))) * 100) / 100, k2n = Math.round(100 / (marg - 1 / k1)) / 100;
     if (!isFinite(k2n) || k2n < 1.05 || k2n > 12 || (k1 === mt.k1 && k2n === mt.k2)) return;
     mt.k1 = k1; mt.k2 = k2n;
@@ -468,6 +494,7 @@
       const al = b.getAttribute('aria-label'); if (al) b.setAttribute('aria-label', al.replace(/[\d.]+$/, k2(k)));
       b.classList.remove('is-new'); void b.offsetWidth; b.classList.add('is-new');
     });
+    const xe = $('[data-xk]'); if (xe) xe.textContent = xk();
     if (S.placed) return;
     const p = policy(), flash = new Set();
     let hit = false;
