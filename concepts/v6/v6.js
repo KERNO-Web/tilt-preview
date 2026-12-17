@@ -114,7 +114,17 @@
   /* ---------- расчёт ---------- */
   const changed = () => S.legs.some((l) => l.old != null);
   const mul = (legs) => +legs.reduce((a, l) => a * l.k, 1).toFixed(2);   // как в чеке: коэффициент до сотых, потом сумма
-  const total = () => mul(S.legs);
+  /* экспресс дня: все ставят один и тот же билет, поэтому у него надбавка к кэфу, свой потолок ставки и выключатель.
+     Настройки приходят из админки (tilt:xday, деньги в центах). Надбавка только на полный состав в режиме «Экспресс» */
+  const XD = (() => { const d = { enabled: true, boostPercent: 10, maxStakeUSDT: '5000' }; try { return { ...d, ...JSON.parse(localStorage.getItem('tilt:xday') || '{}') }; } catch (e) { return d; } })();
+  const XB = 1 + Math.max(0, +XD.boostPercent || 0) / 100, XCAP = { USDT: (+XD.maxStakeUSDT || 0) / 100 };
+  const XP = Math.round((XB - 1) * 100);
+  function isXd() {
+    if (!XD.enabled || S.mode !== 'express' || S.legs.length < 2) return false;
+    const P = xpicks();
+    return P.length === S.legs.length && P.every((p) => picked(p.id, p.side, 'win'));
+  }
+  const total = () => (isXd() ? +(mul(S.legs) * XB).toFixed(2) : mul(S.legs));
   function calc() {
     const n = S.legs.length, st = S.stake[S.acc];
     if (S.mode === 'single' && n > 1) return { cost: st * n, win: S.legs.reduce((a, l) => a + st * l.k, 0), k: null };
@@ -142,13 +152,15 @@
   const takes = (p, nk, base) => p === 'any' || (p === 'up' && nk >= base);
 
   /* ---------- проверка суммы: пустая строка, если всё в порядке ---------- */
-  const lim = (a) => `От ${money(C.LIMIT[a][0], a)} до ${money(C.LIMIT[a][1], a)} ${a}`;
+  const xcap = (a) => (isXd() && XCAP[a] && XCAP[a] < C.LIMIT[a][1] ? XCAP[a] : 0);
+  const lim = (a) => `От ${money(C.LIMIT[a][0], a)} до ${money(xcap(a) || C.LIMIT[a][1], a)} ${a}${xcap(a) ? ' на экспресс дня' : ''}`;
   function stakeError() {
     const a = S.acc, st = S.stake[a], [lo, hi] = C.LIMIT[a], c = calc();
     if (C.breakUntil()) { const d = new Date(C.breakUntil()); return `Перерыв до ${d.getDate()}.${String(d.getMonth() + 1).padStart(2, '0')}, ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; }
     if (!st) return 'Укажи сумму';
     if (st < lo) return `Минимум ${money(lo, a)} ${a}`;
     if (st > hi) return `Максимум ${money(hi, a)} ${a}`;
+    if (xcap(a) && st > xcap(a)) return `На экспресс дня максимум ${money(xcap(a), a)} ${a}`;
     const dl = C.dayLimit(a), left = Math.max(0, dl - C.stakedToday(a));
     if (dl && c.cost > left) return `Твой лимит: осталось ${money(left, a)} ${a}`;
     if (c.cost > bal(a)) return `Не хватает ${money(c.cost - bal(a), a)} ${a}`;
@@ -194,15 +206,15 @@
   function xpicks() {
     return ['cs2', 'dota', 'lol'].map((g) => { const M = MATCH[D.GAMES[g].motd.match.id]; return M.closed ? null : { id: M.id, side: M.k1 <= M.k2 ? 'a' : 'b' }; }).filter(Boolean);
   }
-  const xk = () => k2(mul(xpicks().map((p) => makeLeg(p.id, p.side, 'win'))));
+  const xk = () => k2(+(mul(xpicks().map((p) => makeLeg(p.id, p.side, 'win'))) * XB).toFixed(2));
   function xday() {
-    const P = xpicks(); if (P.length < 2) return '';
-    const all = P.every((p) => picked(p.id, p.side, 'win'));
+    const P = xpicks(); if (!XD.enabled || P.length < 2) return '';
+    const all = isXd();
     return `<section class="xd" aria-labelledby="xd-h">
-      <div class="xd-h"><h3 class="tag" id="xd-h">Экспресс дня</h3><p class="xd-s">Фавориты матчей дня в&nbsp;CS2, Dota&nbsp;2 и&nbsp;LoL</p><p class="xd-k">коэф. <b class="num" data-xk>${xk()}</b></p></div>
+      <div class="xd-h"><h3 class="tag" id="xd-h">Экспресс дня</h3><p class="xd-s">Фавориты матчей дня в&nbsp;CS2, Dota&nbsp;2 и&nbsp;LoL${XP ? `. Если сыграет, коэффициент выше на&nbsp;${XP}%` : ''}</p><p class="xd-k">${XP ? `<span class="xd-b num">+${XP}%</span>` : ''}коэф. <b class="num" data-xk>${xk()}</b></p></div>
       <ul class="xd-l">${P.map((p) => { const mt = MATCH[p.id], t = p.side === 'a' ? mt.a : mt.b, k = p.side === 'a' ? mt.k1 : mt.k2;
         return `<li><button class="xd-o" type="button" data-pick="${p.id}" data-side="${p.side}" data-mk="win" aria-pressed="${picked(p.id, p.side, 'win')}" aria-label="Победа ${tn(t)}, коэффициент ${k2(k)}">${gmark(mt.game)}${logo(t, 28)}<span class="xd-t"><b>${tn(t)}</b><small>${tn(mt.a)} vs ${tn(mt.b)}, ${mt.time}</small></span><b class="num">${k2(k)}</b></button></li>`; }).join('')}</ul>
-      <button class="xd-go" type="button" data-xd${all ? ' disabled' : ''}>${all ? 'Уже в купоне' : 'Собрать в купон'}</button>
+      <button class="xd-go" type="button" data-xd${all ? ' disabled' : ''}>${all ? 'Уже в купоне' : S.legs.some((l) => !P.some((p) => p.id === l.id && p.side === l.side && l.mk === 'win')) ? 'Заменить купон на экспресс дня' : 'Собрать в купон'}</button>
     </section>`;
   }
 
@@ -258,12 +270,12 @@
     </div>`;
 
     if (S.placed) {
-      const P = S.placed, k = mul(P.legs), many = P.nos.length;
+      const P = S.placed, k = P.boost ? +(mul(P.legs) * P.boost).toFixed(2) : mul(P.legs), many = P.nos.length;
       const line = (t, v) => `<div><dt>${t}</dt><dd class="num">${v}</dd></div>`;
       const body = P.mode === 'single'
         ? line(many > 1 ? 'Сумма каждой' : 'Сумма', `${money(P.stake, P.acc)} ${P.acc}`) + (many > 1 ? line('Списано всего', `${money(P.stake * many, P.acc)} ${P.acc}`) : line('Коэффициент', k2(k)))
           + line(many > 1 ? 'Выигрыш, если сыграют все' : 'Возможный выигрыш', `${money(P.legs.reduce((a, l) => a + l.k * P.stake, 0), P.acc)} ${P.acc}`)
-        : line('Экспресс', `${P.legs.length} ${plural(P.legs.length, 'исход', 'исхода', 'исходов')}`) + line('Сумма', `${money(P.stake, P.acc)} ${P.acc}`) + line('Коэффициент', k2(k)) + line('Возможный выигрыш', `${money(P.stake * k, P.acc)} ${P.acc}`);
+        : line(P.boost ? 'Экспресс дня' : 'Экспресс', `${P.legs.length} ${plural(P.legs.length, 'исход', 'исхода', 'исходов')}`) + line('Сумма', `${money(P.stake, P.acc)} ${P.acc}`) + line('Коэффициент', k2(k)) + line('Возможный выигрыш', `${money(P.stake * k, P.acc)} ${P.acc}`);
       el.innerHTML = head('Купон', 0, false) + `<div class="slip-scroll"><div class="done" role="status">
         <p class="done-h">${I('check', 'ic ok')}<b>${many > 1 ? `Принято: ${many} ${plural(many, 'ставка', 'ставки', 'ставок')}` : 'Ставка принята'}</b></p>
         <p class="done-no">${many > 1 ? 'Чеки' : 'Номер чека'} <b class="num">№&nbsp;${many > 1 ? P.nos[0] + '–' + P.nos[many - 1].slice(-2) : P.nos[0]}</b></p>
@@ -298,6 +310,7 @@
     el.innerHTML = head('Купон', n, true) + `<div class="slip-scroll">
       <ul class="legs">${S.legs.map((l) => legHtml(l, true)).join('')}</ul>
       <div class="slip-in">
+        ${xdNote()}
         ${modeHtml}
         ${guest ? '' : `<div class="fld"><span class="fld-l">Счёт</span><div class="acc-s" role="group" aria-label="Счёт">${acc}</div></div>`}
         <div class="fld"><label class="fld-l" for="stake">${stakeL}</label>
@@ -311,11 +324,19 @@
       </div>
     </div>
     <div class="slip-foot">
-      ${c.k && n > 1 ? `<div class="win win--k"><span>Общий коэффициент</span><b class="num">${k2(c.k)}</b></div>` : ''}
+      ${c.k && n > 1 ? `<div class="win win--k"><span>Общий коэффициент${isXd() && XP ? ` <em class="xd-b num">+${XP}%</em>` : ''}</span><b class="num">${k2(c.k)}</b></div>` : ''}
       <div class="win"><span>${winL}</span><b class="num" data-win></b></div>
       <div data-cta></div>
     </div>` + MOUTH;
     paintSum();
+  }
+
+  /* плашка над режимом: собран экспресс дня — что даёт и чем ограничен; состав сломали — что пропало и как вернуть */
+  function xdNote() {
+    if (!XP) return '';
+    if (isXd()) { S.xdWas = true; return `<p class="xd-n">${I('trending-up', 'ic ic--s')}<span><b>Экспресс дня: коэффициент выше на&nbsp;${XP}%</b>Состав менять нельзя${XCAP[S.acc] ? `, ставка до&nbsp;${money(XCAP[S.acc], S.acc)} ${S.acc}` : ''}</span></p>`; }
+    if (S.xdWas && S.legs.length) return `<p class="xd-n xd-n--off">${I('trending-down', 'ic ic--s')}<span><b>Надбавка +${XP}% пропала</b>${S.mode !== 'express' ? 'Она только для ставки экспрессом' : 'Купон уже не совпадает с экспрессом дня. Вернуть состав: «Собрать в купон» в экспрессе дня'}</span></p>`;
+    return '';
   }
 
   /* всё, что зависит от суммы: обновляется при вводе без перерисовки поля */
@@ -380,7 +401,7 @@
     if (t.closest('[data-sound-toggle]')) { if (window.TiltFX) TiltFX.sound(localStorage.getItem('tilt:sound') === 'off'); paintSound(); return; }
     if (t.closest('[data-xd]')) {
       S.placed = null; S.fresh = {};
-      xpicks().forEach((p) => { const i = S.legs.findIndex((l) => l.id === p.id), leg = makeLeg(p.id, p.side, 'win'); if (i >= 0) S.legs[i] = leg; else S.legs.push(leg); });
+      S.legs = xpicks().map((p) => makeLeg(p.id, p.side, 'win'));   // готовый купон: ровно его состав, иначе надбавки не будет
       S.mode = 'express';
       renderLine(); renderSlip(); renderBar();
       if (narrow.matches) sheet(true); else { const sl = $('#slip'); if (sl) sl.focus({ preventScroll: true }); }
@@ -417,7 +438,7 @@
       return;
     }
     if (t.closest('[data-rm]')) { const id = t.closest('[data-rm]').dataset.rm; S.legs = S.legs.filter((l) => l.id !== id); renderLine(); renderSlip(); renderBar(); if (!S.legs.length) sheet(false); return; }
-    if (t.closest('[data-clear]')) { S.legs = []; renderLine(); renderSlip(); renderBar(); sheet(false); return; }
+    if (t.closest('[data-clear]')) { S.legs = []; S.xdWas = false; renderLine(); renderSlip(); renderBar(); sheet(false); return; }
     if (t.closest('.acc-o')) { keep(() => C.setAccount(t.closest('.acc-o').dataset.acc)); return; }
     if (t.closest('[data-q]')) { S.stake[S.acc] = +t.closest('[data-q]').dataset.q; $('#stake').value = money(S.stake[S.acc], S.acc); paintSum(); renderBar(); return; }
     if (t.closest('[data-accept]')) { S.legs.forEach((l) => { delete l.old; }); renderSlip(); renderBar(); return; }
@@ -430,16 +451,16 @@
   /* ставка: сумма проверяется ещё раз, баланс и чек пишутся в общее хранилище (core.js), их видят «Мои ставки» и «Кошелёк» */
   function place() {
     if (S.busy || !C.user() || !S.legs.length || changed() || stakeError()) { renderSlip(); return; }
-    const c = calc(), acc = S.acc, stake = S.stake[acc], mode = S.legs.length > 1 ? S.mode : 'single';
+    const c = calc(), acc = S.acc, stake = S.stake[acc], mode = S.legs.length > 1 ? S.mode : 'single', boost = isXd() ? XB : 0;
     const groups = mode === 'express' ? [S.legs] : S.legs.map((l) => [l]);
     const nos = groups.map((legs) => {
       const no = C.nextNo ? C.nextNo() : String(482191 + C.bets().length);
-      C.addBet({ no, time: D.NOW, cur: acc, amount: stake, legs: legs.map((l) => ({ m: l.id, side: l.side === 'a' ? 0 : 1, mk: l.mk, odds: l.k, t: l.t })) });
+      C.addBet({ no, time: D.NOW, cur: acc, amount: stake, ...(boost ? { xd: 1, boost } : {}), legs: legs.map((l) => ({ m: l.id, side: l.side === 'a' ? 0 : 1, mk: l.mk, odds: l.k, t: l.t })) });
       return no;
     });
     const from = bal(acc), to = from - c.cost, legs = S.legs.slice();
-    S.placed = { nos, legs, mode, stake, acc };
-    S.legs = [];
+    S.placed = { nos, legs, mode, stake, acc, boost };
+    S.legs = []; S.xdWas = false;
     renderLine(); renderBar();
     const done = () => { S.busy = false; renderSlip(); const h = $('.slip-foot .btn--ink'); if (h && document.activeElement === document.body) h.focus({ preventScroll: true }); };
     if (!window.TiltFX) { C.setAccBalance(to); done(); return; }
@@ -456,7 +477,7 @@
 
   document.addEventListener('tilt:account', () => { S.acc = C.account(); if (!S.placed) renderSlip(); renderBar(); });
   document.addEventListener('change', (e) => {
-    if (e.target.name === 'mode') { S.mode = e.target.value; keep(() => { renderSlip(); renderBar(); }); }
+    if (e.target.name === 'mode') { S.mode = e.target.value; keep(() => { renderLine(); renderSlip(); renderBar(); }); }
     if (e.target.id === 'pol') {
       C.write(POL, e.target.value);
       // новое правило сразу снимает вопрос с тех исходов, которые оно принимает

@@ -294,6 +294,23 @@
         const p = Math.round(((cur - prev) / Math.abs(prev)) * 100);
         return `<span class="dl ${p > 0 ? 'up' : p < 0 ? 'down' : ''}">${p > 0 ? '+' : p < 0 ? '−' : ''}${Math.abs(p)}% к прошлому</span>`;
       }
+      /* экспресс дня: все ставят один билет, поэтому отдельный счётчик «сколько отдадим, если зайдёт» и выключатель */
+      function xdBlock(x) {
+        const r = Number(x.payout.amount) / Math.max(1, Number(x.maxPayout.amount));
+        return `<section aria-labelledby="ov-x"><div class="sec-h"><h2 class="h3" id="ov-x">Экспресс дня</h2><span>${x.enabled ? `на главной, +${x.boostPercent}% к коэффициенту` : 'снят с главной, новые ставки не принимаем'}</span>
+            <div class="ph-a"><a class="lnk" href="#settings">Настройки</a></div></div>
+          <div class="xdr">
+            <p class="xdr-l">${x.legs.map(esc).join(' + ')}<b class="num">коэф. ${esc(x.odds)}</b></p>
+            <dl class="xdr-s"><div><dt>Ставок</dt><dd class="num">${num(x.bets)}</dd></div><div><dt>Поставили</dt><dd class="num">${M(x.stake, { whole: true })}</dd></div><div><dt>Если зайдёт, выплатим</dt><dd class="num">${M(x.payout, { whole: true })}</dd></div></dl>
+            <div class="bar${r >= 0.95 ? ' full' : r >= 0.8 ? ' warn' : ''}" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(r * 100)}" aria-label="Выплата экспресса дня от потолка: ${Math.round(r * 100)}%"><i style="width:${Math.min(100, r * 100)}%"></i></div>
+            <p class="xdr-c">${Math.round(r * 100)}% от потолка выплаты ${M(x.maxPayout, { whole: true })}. Ставка игрока до ${M(x.maxStake)}</p>
+            <button class="b${x.enabled ? '' : ' b--ink'}" type="button" data-xd-sw="${x.enabled ? 0 : 1}">${x.enabled ? 'Снять с главной' : 'Вернуть на главную'}</button>
+          </div></section>`;
+      }
+      box.addEventListener('click', (e) => {
+        const sw = e.target.closest('[data-xd-sw]'); if (!sw) return;
+        busy(sw, async () => { try { await call('POST', '/api/admin/xday', { enabled: sw.dataset.xdSw === '1' }); await load(); } catch (er) { fail(er); } });
+      });
       function draw(d) {
         done(box);
         const P = { day: ['День', 'за 24 часа'], week: ['Неделя', 'за 7 дней'], month: ['Месяц', 'за 30 дней'] };
@@ -309,6 +326,7 @@
           d.settleIncomplete && [d.settleIncomplete, `${plural(d.settleIncomplete, 'ручной расчёт начат', 'ручных расчёта начаты', 'ручных расчётов начаты')} и не ${d.settleIncomplete === 1 ? 'завершён' : 'завершены'}`, '#matches?status=ALARM', 'Повторить расчёт'],
           iw.count && [iw.count, `${plural(iw.count, 'вебхук', 'вебхука', 'вебхуков')} с неверной подписью, последний ${ago(iw.lastAt)}. Тело не сохранено`, '#sources', 'К платёжным провайдерам'],
           d.matchesNeedSettle && [d.matchesNeedSettle, `${plural(d.matchesNeedSettle, 'матч закончился', 'матча закончились', 'матчей закончились')}, итога от провайдера нет`, '#matches?status=NEED_SETTLE', 'Рассчитать'],
+          d.xday && d.xday.enabled && Number(d.xday.payout.amount) >= 0.8 * Number(d.xday.maxPayout.amount) && ['!', `Экспресс дня: если зайдёт, выплатим ${M(d.xday.payout)} при потолке ${M(d.xday.maxPayout)}`, '#overview', 'Снять с главной'],
           d.unmatched && [d.unmatched, plural(d.unmatched, 'матч статистики не сопоставлен', 'матча статистики не сопоставлены', 'матчей статистики не сопоставлены'), '#sources', 'Привязать'],
         ].filter(Boolean);
         box.innerHTML = `
@@ -332,6 +350,7 @@
             </section>
             <section aria-labelledby="ov-a"><div class="sec-h"><h2 class="h3" id="ov-a">Тревоги</h2>${al.length ? `<span>${al.length} ${plural(al.length, 'пункт', 'пункта', 'пунктов')}, сверху самое срочное</span>` : ''}</div>
               ${al.length ? `<div class="als">${al.map(([n, t, href, cta]) => `<a class="al" href="${href}"><b>${n}</b><span>${t}</span><em>${cta}${I('arrow-right')}</em></a>`).join('')}</div>` : empty({ sm: true, title: 'Тревог нет', text: 'Расчёты, выплаты и вебхуки сходятся' })}</section>
+            ${d.xday ? xdBlock(d.xday) : ''}
             <div class="ov-row">
               <section aria-labelledby="ov-q"><div class="sec-h"><h2 class="h3" id="ov-q">Очереди</h2><span>то, что ждёт человека</span></div>
                 <div class="qs">
@@ -513,6 +532,7 @@
     { id: 'margin', t: 'Маржа', p: 'Закладывается в коэффициенты от провайдера. Уже выставленные кэфы не меняются', f: [['margin.CS2', 'CS2', '%', 'pct'], ['margin.DOTA2', 'Dota 2', '%', 'pct'], ['margin.LOL', 'LoL', '%', 'pct']] },
     { id: 'limits', t: 'Лимиты ставок', f: [['betLimits.minDEMO', 'Ставка DEMO от', 'DEMO', 'money'], ['betLimits.maxDEMO', 'Ставка DEMO до', 'DEMO', 'money'], ['betLimits.minUSDT', 'Ставка USDT от', 'USDT', 'money'], ['betLimits.maxUSDT', 'Ставка USDT до', 'USDT', 'money'], ['betLimits.maxPayoutUSDT', 'Выплата по ставке до', 'USDT', 'money'], ['betLimits.maxLegs', 'Событий в экспрессе', 'шт', 'int'], ['betLimits.dailyWinUSDT', 'Выигрыш игрока за сутки до (0 — без лимита)', 'USDT', 'money']] },
     { id: 'bonus', t: 'Бонусы', f: [['bonuses.registrationDEMO', 'DEMO при регистрации', 'DEMO', 'money'], ['bonuses.firstDepositPercent', 'На первый депозит', '%', 'pct'], ['bonuses.firstDepositMaxUSDT', 'Бонус на депозит до', 'USDT', 'money']] },
+    { id: 'xday', t: 'Экспресс дня', p: 'Готовый экспресс из фаворитов матчей дня. Его ставят все сразу, поэтому у него свой потолок ставки и выплаты', f: [['xday.enabled', 'Показывать на главной', '', 'bool'], ['xday.boostPercent', 'Надбавка к коэффициенту', '%', 'pct'], ['xday.maxStakeUSDT', 'Ставка игрока до', 'USDT', 'money'], ['xday.maxPayoutUSDT', 'Общая выплата до', 'USDT', 'money']] },
     { id: 'wd', t: 'Вывод', p: 'Выводы выше порога, первые и от игроков с флагом риска идут в очередь «Платежи»', f: [['withdraw.manualAboveUSDT', 'Ручная проверка от', 'USDT', 'money'], ['withdraw.dailyLimitUSDT', 'Дневной лимит игрока', 'USDT', 'money'], ['withdraw.firstAlwaysManual', 'Первый вывод игрока проверять вручную', '', 'bool'], ['withdraw.riskAlwaysManual', 'Выводы игроков с флагом риска проверять вручную', '', 'bool']] },
   ];
   const LABEL = {};

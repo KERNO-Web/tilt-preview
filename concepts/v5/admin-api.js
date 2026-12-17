@@ -90,6 +90,7 @@
     margin: { CS2: 6, DOTA2: 6.5, LOL: 7 },
     betLimits: { minDEMO: '1000', maxDEMO: '500000', minUSDT: '100', maxUSDT: '50000', maxPayoutUSDT: '500000', maxLegs: 10, dailyWinUSDT: '0' },
     bonuses: { registrationDEMO: '1000000', firstDepositPercent: 0, firstDepositMaxUSDT: '0' },
+    xday: { enabled: true, boostPercent: 10, maxStakeUSDT: '5000', maxPayoutUSDT: '1000000' },
     withdraw: { manualAboveUSDT: '50000', firstAlwaysManual: true, riskAlwaysManual: true, dailyLimitUSDT: '500000' },
     networks: NETS.map((n) => ({ ...n })),
   });
@@ -549,7 +550,7 @@
   const P = '/api/admin';
   function reg(method, path, fn) {
     api.route(method, P + path, (ctx) => {
-      if (!S) S = load();
+      if (!S) { S = load(); if (!S.settings.xday) S.settings.xday = DEFAULT_SETTINGS().xday; }
       if (FAIL && method === 'GET' && path.includes(FAIL)) api.fail('INTERNAL', 'Сервер не ответил. Попробуй ещё раз');
       const out = fn(ctx);
       if (method !== 'GET') save();
@@ -562,6 +563,23 @@
   const low = (s) => String(s || '').toLowerCase();
 
   /* обзор */
+  /* экспресс дня: засеянные ставки других игроков плюс USDT-ставки с витрины в этом браузере (tilt:bets) */
+  function xdayRisk() {
+    const X = S.settings.xday, k = 4.16, boost = 1 + Number(X.boostPercent) / 100;
+    let mine = [];
+    try { mine = (JSON.parse(localStorage.getItem('tilt:bets') || '[]') || []).filter((b) => b.xd && b.cur === 'USDT'); } catch (e) { /* пусто */ }
+    const bets = 37 + mine.length, stake = 124050 + mine.reduce((a, b) => a + Math.round(b.amount * 100), 0);
+    return { enabled: !!X.enabled, boostPercent: Number(X.boostPercent), legs: ['Победа FaZe', 'Победа Falcons', 'Победа G2'], odds: (k * boost).toFixed(2),
+      bets, stake: { amount: String(stake), currency: 'USDT' }, payout: { amount: String(Math.round(stake * k * boost)), currency: 'USDT' },
+      maxStake: { amount: String(X.maxStakeUSDT), currency: 'USDT' }, maxPayout: { amount: String(X.maxPayoutUSDT), currency: 'USDT' } };
+  }
+  reg('POST', '/xday', ({ body }) => {
+    const on = !!(body && body.enabled);
+    if (on !== !!S.settings.xday.enabled) audit('settings.update', 'settings', 'settings', 'xday.enabled: ' + S.settings.xday.enabled, String(on));
+    S.settings.xday.enabled = on;
+    try { localStorage.setItem('tilt:xday', JSON.stringify(S.settings.xday)); } catch (e) { /* пусто */ }
+    return xdayRisk();
+  });
   reg('GET', '/overview', ({ query }) => {
     const period = ['day', 'week', 'month'].includes(query.period) ? query.period : 'day';
     const now = Date.now(), span = period === 'month' ? 30 * D : period === 'week' ? 7 * D : D;
@@ -600,6 +618,7 @@
       settleIncomplete: S.matches.filter((m) => m.settleIncomplete).length,
       resultAlarms: S.matches.filter((m) => m.resultAlarm).length,
       withdrawalAlarms: allPays().filter((p) => p.type === 'withdrawal' && p.alarm).length, // сверх контракта: тревоги выводов на обзоре
+      xday: xdayRisk(),   // сверх контракта: все ставят один билет, админ видит, сколько отдадим, если он зайдёт
     };
   });
 
@@ -1062,11 +1081,15 @@
     const L = next.betLimits;
     if (Number(L.minDEMO) > Number(L.maxDEMO)) api.fail('VALIDATION', 'Минимальная ставка DEMO больше максимальной', 'betLimits.minDEMO');
     if (Number(L.minUSDT) > Number(L.maxUSDT)) api.fail('VALIDATION', 'Минимальная ставка USDT больше максимальной', 'betLimits.minUSDT');
+    const X = next.xday;
+    if (!(Number(X.boostPercent) >= 0 && Number(X.boostPercent) <= 50)) api.fail('VALIDATION', 'Надбавка экспресса дня: от 0 до 50%', 'xday.boostPercent');
+    if (Number(X.maxStakeUSDT) > Number(L.maxUSDT)) api.fail('VALIDATION', 'Потолок экспресса дня больше общей максимальной ставки', 'xday.maxStakeUSDT');
     if (!next.networks.some((n) => n.enabled)) api.fail('VALIDATION', 'Хотя бы одна сеть должна быть включена', 'networks');
     const changed = [];
     const diff = (a, c, path) => { if (a && typeof a === 'object') { Object.keys({ ...a, ...c }).forEach((k) => diff(a[k], c && c[k], path ? path + '.' + k : k)); } else if (String(a) !== String(c)) changed.push({ path, before: a, after: c }); };
     diff(S.settings, next, '');
     S.settings = next;
+    try { localStorage.setItem('tilt:xday', JSON.stringify(next.xday)); } catch (e) { /* витрина возьмёт значения по умолчанию */ }
     changed.forEach((c) => audit('settings.update', 'settings', 'settings', c.path + ': ' + c.before, String(c.after)));
     return { settings: next, changed };
   });

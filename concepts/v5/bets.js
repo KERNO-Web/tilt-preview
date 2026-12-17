@@ -62,7 +62,10 @@
     const legs = raw.legs.map((l) => (Array.isArray(l) ? { m: l[0], side: l[1], odds: l[2] } : { m: l.m, side: l.side, odds: l.odds, t: l.t }))
       .filter((l) => MT[l.m]).map((l) => ({ ...l, ...legState(l) }));
     if (!legs.length) return null;
-    const odds = +legs.reduce((a, l) => a * (l.st === 'void' ? 1 : l.odds), 1).toFixed(2);
+    /* надбавка экспресса дня: только пока в билете нет возвратов, иначе это уже другой экспресс */
+    const boost = raw.boost && !legs.some((l) => l.st === 'void') ? +raw.boost : 1;
+    const base = +legs.reduce((a, l) => a * (l.st === 'void' ? 1 : l.odds), 1).toFixed(2);   // как в купоне: сначала кэф до сотых, потом надбавка
+    const odds = boost > 1 ? +(base * boost).toFixed(2) : base;
     let st = 'wait';
     if (legs.some((l) => l.st === 'lost')) st = 'lost';
     else if (legs.every((l) => l.st === 'void')) st = 'void';
@@ -71,12 +74,12 @@
     const cur = raw.cur === 'USDT' ? 'USDT' : 'DEMO', R = cur === 'USDT' ? (x) => Math.round(x * 100) / 100 : Math.round;
     const time = at ? `${at.getHours()}:${String(at.getMinutes()).padStart(2, '0')}` : raw.time;
     const [hh, mm] = time.split(':');
-    return { no: raw.no, day, time, ts: at ? +at : day + (hh * 60 + +mm) * 6e4, fresh: own && (!at || Date.now() - raw.at < 5 * 6e4), amount: raw.amount, cur, legs, odds, st, own: !!own,
+    return { no: raw.no, day, time, ts: at ? +at : day + (hh * 60 + +mm) * 6e4, fresh: own && (!at || Date.now() - raw.at < 5 * 6e4), amount: raw.amount, cur, legs, odds, st, own: !!own, xd: boost > 1 ? Math.round((boost - 1) * 100) : 0,
       games: [...new Set(legs.map((l) => MT[l.m].g))],
       pay: st === 'won' ? R(raw.amount * odds) : st === 'void' ? raw.amount : st === 'wait' ? R(raw.amount * odds) : 0 };
   }
   const ALL = [...C.bets().map((b) => build(b, true)), ...(C.isDemo() ? SEED.map((b) => build(b)) : [])].filter(Boolean);
-  C.betTitle = (b) => { const l = b.legs[0], m = MT[l.m]; return b.legs.length > 1 ? `Экспресс из ${b.legs.length}` : `${C.tshort(m.a)} vs ${C.tshort(m.b)}`; };
+  C.betTitle = (b) => { const l = b.legs[0], m = MT[l.m]; return b.xd ? 'Экспресс дня' : b.legs.length > 1 ? `Экспресс из ${b.legs.length}` : `${C.tshort(m.a)} vs ${C.tshort(m.b)}`; };
   C.myBets = ALL;                          // профиль и рейтинг считают по этим же ставкам
   if (!$('#mb-list')) return;
 
@@ -139,7 +142,7 @@
           <p class="tk-when">${I(ic)}${esc(l.txt)}${lab ? ', ' + lab : ''}</p></div>
       </li>`;
     }).join('');
-    const kind = b.legs.length > 1 ? `Экспресс из ${b.legs.length}` : 'Одиночная';
+    const kind = b.xd ? `Экспресс дня, +${b.xd}%` : b.legs.length > 1 ? `Экспресс из ${b.legs.length}` : 'Одиночная';
     const [rl, rv] = b.st === 'won' ? ['Выплата', b.pay] : b.st === 'lost' ? ['Выплата', 0] : b.st === 'void' ? ['Вернули на счёт', b.pay] : ['Можно выиграть', b.pay];
     return `<article class="tk tk--${b.st}" aria-label="Ставка № ${b.no}, ${STAMP[b.st].toLowerCase()}">
       <ol class="tk-legs">${legs}</ol>

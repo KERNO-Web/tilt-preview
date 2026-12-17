@@ -477,6 +477,16 @@ fieldset{ border:0; min-width:0; }
 .xd-go{ display:block; width:100%; min-height:48px; margin-top:var(--s3); background:var(--on-night); color:var(--ink); clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%); font:var(--w-x) var(--t-xs)/1 var(--f-display); text-transform:uppercase; text-align:center; transition:background-color var(--dur) var(--ease); }
 .xd-go[disabled]{ background:transparent; color:var(--on-night-3); box-shadow:inset 0 0 0 2px var(--night-rule); clip-path:none; }
 .xd :focus-visible{ outline-color:var(--on-night); }
+/* надбавка экспресса дня: косая плашка цвета игры, как тег «Матч дня» */
+.xd-b{ display:inline-block; margin-right:var(--s2); padding:3px 8px 2px; background:var(--accent); color:var(--on-accent); clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%); font:var(--w-x) 12px/1.1 var(--f-display); font-style:normal; vertical-align:2px; }
+.win--k .xd-b{ margin:0 0 0 6px; vertical-align:1px; }
+/* плашка в купоне: что даёт экспресс дня и чем ограничен */
+.xd-n{ display:flex; gap:var(--s2); align-items:flex-start; margin-bottom:var(--s4); padding:var(--s3); background:var(--ink); color:var(--on-night-2); font-size:var(--t-xs); line-height:1.4; }
+.xd-n .ic{ flex:none; margin-top:1px; color:var(--accent); }
+.xd-n b{ display:block; color:var(--on-night); font-weight:var(--w-b); }
+.xd-n--off{ background:transparent; color:var(--ink-2); box-shadow:inset 0 0 0 2px var(--rule); }
+.xd-n--off .ic{ color:var(--ink-2); }
+.xd-n--off b{ color:var(--ink); }
 @media (hover:hover){
   .xd-o:not([aria-pressed="true"]):hover{ background:#2C2A26; }
   .xd-go:not([disabled]):hover{ background:var(--accent); }
