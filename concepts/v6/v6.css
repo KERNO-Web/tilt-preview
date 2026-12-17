@@ -509,3 +509,4 @@ fieldset{ border:0; min-width:0; }
 
 /* планшет: четыре раздела меню и счёт в одну строку */
 @media (min-width:701px) and (max-width:960px){ .top-in{ gap:20px; } .nav{ gap:16px; } .top-r{ gap:8px; } .acct--in span{ display:none; } .acct--in{ min-width:44px; justify-content:center; } }
+.xd--shut .xd-s{ color:var(--on-night-2); }

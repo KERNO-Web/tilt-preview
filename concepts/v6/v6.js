@@ -120,7 +120,7 @@
   const XB = 1 + Math.max(0, +XD.boostPercent || 0) / 100, XCAP = { USDT: (+XD.maxStakeUSDT || 0) / 100 };
   const XP = Math.round((XB - 1) * 100);
   function isXd() {
-    if (!XD.enabled || S.mode !== 'express' || S.legs.length < 2) return false;
+    if (!XD.enabled || XD.full || S.mode !== 'express' || S.legs.length < 2) return false;   // full: админка насчитала выплату выше потолка
     const P = xpicks();
     return P.length === S.legs.length && P.every((p) => picked(p.id, p.side, 'win'));
   }
@@ -209,6 +209,7 @@
   const xk = () => k2(+(mul(xpicks().map((p) => makeLeg(p.id, p.side, 'win'))) * XB).toFixed(2));
   function xday() {
     const P = xpicks(); if (!XD.enabled || P.length < 2) return '';
+    if (XD.full) return `<section class="xd xd--shut" aria-labelledby="xd-h"><div class="xd-h"><h3 class="tag" id="xd-h">Экспресс дня</h3><p class="xd-s">На сегодня приём закрыт: на&nbsp;этот экспресс уже поставили много. Завтра будет новый</p></div></section>`;
     const all = isXd();
     return `<section class="xd" aria-labelledby="xd-h">
       <div class="xd-h"><h3 class="tag" id="xd-h">Экспресс дня</h3><p class="xd-s">Фавориты матчей дня в&nbsp;CS2, Dota&nbsp;2 и&nbsp;LoL${XP ? `. Если сыграет, коэффициент выше на&nbsp;${XP}%` : ''}</p><p class="xd-k">${XP ? `<span class="xd-b num">+${XP}%</span>` : ''}коэф. <b class="num" data-xk>${xk()}</b></p></div>
@@ -333,9 +334,8 @@
 
   /* плашка над режимом: собран экспресс дня — что даёт и чем ограничен; состав сломали — что пропало и как вернуть */
   function xdNote() {
-    if (!XP) return '';
-    if (isXd()) { S.xdWas = true; return `<p class="xd-n">${I('trending-up', 'ic ic--s')}<span><b>Экспресс дня: коэффициент выше на&nbsp;${XP}%</b>Состав менять нельзя${XCAP[S.acc] ? `, ставка до&nbsp;${money(XCAP[S.acc], S.acc)} ${S.acc}` : ''}</span></p>`; }
-    if (S.xdWas && S.legs.length) return `<p class="xd-n xd-n--off">${I('trending-down', 'ic ic--s')}<span><b>Надбавка +${XP}% пропала</b>${S.mode !== 'express' ? 'Она только для ставки экспрессом' : 'Купон уже не совпадает с экспрессом дня. Вернуть состав: «Собрать в купон» в экспрессе дня'}</span></p>`;
+    if (isXd()) { S.xdWas = true; return `<p class="xd-n">${I('trending-up', 'ic ic--s')}<span><b>${XP ? `Экспресс дня: коэффициент выше на&nbsp;${XP}%` : 'Это экспресс дня'}</b>${XP ? 'Состав менять нельзя' : 'Готовый купон'}${XCAP[S.acc] ? `, ставка до&nbsp;${money(XCAP[S.acc], S.acc)} ${S.acc}` : ''}</span></p>`; }
+    if (XP && S.xdWas && S.legs.length) return `<p class="xd-n xd-n--off">${I('trending-down', 'ic ic--s')}<span><b>Надбавка +${XP}% пропала</b>${S.mode !== 'express' ? 'Она только для ставки экспрессом' : 'Купон уже не совпадает с экспрессом дня. Вернуть состав: «Собрать в купон» в экспрессе дня'}</span></p>`;
     return '';
   }
 

@@ -297,7 +297,7 @@
       /* экспресс дня: все ставят один билет, поэтому отдельный счётчик «сколько отдадим, если зайдёт» и выключатель */
       function xdBlock(x) {
         const r = Number(x.payout.amount) / Math.max(1, Number(x.maxPayout.amount));
-        return `<section aria-labelledby="ov-x"><div class="sec-h"><h2 class="h3" id="ov-x">Экспресс дня</h2><span>${x.enabled ? `на главной, +${x.boostPercent}% к коэффициенту` : 'снят с главной, новые ставки не принимаем'}</span>
+        return `<section aria-labelledby="ov-x"><div class="sec-h"><h2 class="h3" id="ov-x">Экспресс дня</h2><span>${!x.enabled ? 'снят с главной, новые ставки не принимаем' : x.full ? 'потолок выплаты достигнут, новые ставки не принимаем' : `на главной, +${x.boostPercent}% к коэффициенту`}</span>
             <div class="ph-a"><a class="lnk" href="#settings">Настройки</a></div></div>
           <div class="xdr">
             <p class="xdr-l">${x.legs.map(esc).join(' + ')}<b class="num">коэф. ${esc(x.odds)}</b></p>
@@ -326,7 +326,7 @@
           d.settleIncomplete && [d.settleIncomplete, `${plural(d.settleIncomplete, 'ручной расчёт начат', 'ручных расчёта начаты', 'ручных расчётов начаты')} и не ${d.settleIncomplete === 1 ? 'завершён' : 'завершены'}`, '#matches?status=ALARM', 'Повторить расчёт'],
           iw.count && [iw.count, `${plural(iw.count, 'вебхук', 'вебхука', 'вебхуков')} с неверной подписью, последний ${ago(iw.lastAt)}. Тело не сохранено`, '#sources', 'К платёжным провайдерам'],
           d.matchesNeedSettle && [d.matchesNeedSettle, `${plural(d.matchesNeedSettle, 'матч закончился', 'матча закончились', 'матчей закончились')}, итога от провайдера нет`, '#matches?status=NEED_SETTLE', 'Рассчитать'],
-          d.xday && d.xday.enabled && Number(d.xday.payout.amount) >= 0.8 * Number(d.xday.maxPayout.amount) && ['!', `Экспресс дня: если зайдёт, выплатим ${M(d.xday.payout)} при потолке ${M(d.xday.maxPayout)}`, '#overview', 'Снять с главной'],
+          d.xday && d.xday.enabled && Number(d.xday.payout.amount) >= 0.8 * Number(d.xday.maxPayout.amount) && ['!', `Экспресс дня: если зайдёт, выплатим ${M(d.xday.payout)} при потолке ${M(d.xday.maxPayout)}`, '#settings', 'Изменить потолок'],
           d.unmatched && [d.unmatched, plural(d.unmatched, 'матч статистики не сопоставлен', 'матча статистики не сопоставлены', 'матчей статистики не сопоставлены'), '#sources', 'Привязать'],
         ].filter(Boolean);
         box.innerHTML = `

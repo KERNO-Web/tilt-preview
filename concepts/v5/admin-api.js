@@ -550,7 +550,7 @@
   const P = '/api/admin';
   function reg(method, path, fn) {
     api.route(method, P + path, (ctx) => {
-      if (!S) { S = load(); if (!S.settings.xday) S.settings.xday = DEFAULT_SETTINGS().xday; }
+      if (!S) { S = load(); if (!S.settings.xday) S.settings.xday = DEFAULT_SETTINGS().xday; xdayRisk(); }   // xdayRisk заодно пишет настройки витрине: после пересева они не разъедутся
       if (FAIL && method === 'GET' && path.includes(FAIL)) api.fail('INTERNAL', 'Сервер не ответил. Попробуй ещё раз');
       const out = fn(ctx);
       if (method !== 'GET') save();
@@ -565,19 +565,24 @@
   /* обзор */
   /* экспресс дня: засеянные ставки других игроков плюс USDT-ставки с витрины в этом браузере (tilt:bets) */
   function xdayRisk() {
-    const X = S.settings.xday, k = 4.16, boost = 1 + Number(X.boostPercent) / 100;
+    const X = S.settings.xday, boost = 1 + Number(X.boostPercent) / 100;
     let mine = [];
     try { mine = (JSON.parse(localStorage.getItem('tilt:bets') || '[]') || []).filter((b) => b.xd && b.cur === 'USDT'); } catch (e) { /* пусто */ }
+    /* засеянные 37 ставок считаем по кэфу 4.16; свои — по кэфу, с которым каждая принята (как в чеке: до сотых, потом надбавка) */
+    const kOf = (b) => +(+b.legs.reduce((a, l) => a * l.odds, 1).toFixed(2) * (+b.boost || 1)).toFixed(2);
+    const last = mine[0], k = last ? kOf(last) : +(4.16 * boost).toFixed(2);
     const bets = 37 + mine.length, stake = 124050 + mine.reduce((a, b) => a + Math.round(b.amount * 100), 0);
-    return { enabled: !!X.enabled, boostPercent: Number(X.boostPercent), legs: ['Победа FaZe', 'Победа Falcons', 'Победа G2'], odds: (k * boost).toFixed(2),
-      bets, stake: { amount: String(stake), currency: 'USDT' }, payout: { amount: String(Math.round(stake * k * boost)), currency: 'USDT' },
+    const payout = Math.round(124050 * 4.16 * boost) + mine.reduce((a, b) => a + Math.round(b.amount * 100 * kOf(b)), 0);
+    const full = payout >= Number(X.maxPayoutUSDT);
+    try { localStorage.setItem('tilt:xday', JSON.stringify({ ...X, full })); } catch (e) { /* витрина возьмёт значения по умолчанию */ }
+    return { enabled: !!X.enabled, full, boostPercent: Number(X.boostPercent), legs: last ? last.legs.map((l) => l.t) : ['Победа FaZe', 'Победа Falcons', 'Победа G2'], odds: k.toFixed(2),
+      bets, stake: { amount: String(stake), currency: 'USDT' }, payout: { amount: String(payout), currency: 'USDT' },
       maxStake: { amount: String(X.maxStakeUSDT), currency: 'USDT' }, maxPayout: { amount: String(X.maxPayoutUSDT), currency: 'USDT' } };
   }
   reg('POST', '/xday', ({ body }) => {
     const on = !!(body && body.enabled);
     if (on !== !!S.settings.xday.enabled) audit('settings.update', 'settings', 'settings', 'xday.enabled: ' + S.settings.xday.enabled, String(on));
     S.settings.xday.enabled = on;
-    try { localStorage.setItem('tilt:xday', JSON.stringify(S.settings.xday)); } catch (e) { /* пусто */ }
     return xdayRisk();
   });
   reg('GET', '/overview', ({ query }) => {
@@ -1083,17 +1088,19 @@
     if (Number(L.minUSDT) > Number(L.maxUSDT)) api.fail('VALIDATION', 'Минимальная ставка USDT больше максимальной', 'betLimits.minUSDT');
     const X = next.xday;
     if (!(Number(X.boostPercent) >= 0 && Number(X.boostPercent) <= 50)) api.fail('VALIDATION', 'Надбавка экспресса дня: от 0 до 50%', 'xday.boostPercent');
+    if (!(Number(X.maxStakeUSDT) > 0)) api.fail('VALIDATION', 'Ставка на экспресс дня: больше нуля. Чтобы закрыть приём, сними его с главной', 'xday.maxStakeUSDT');
+    if (!(Number(X.maxPayoutUSDT) > 0)) api.fail('VALIDATION', 'Потолок выплаты экспресса дня: больше нуля', 'xday.maxPayoutUSDT');
     if (Number(X.maxStakeUSDT) > Number(L.maxUSDT)) api.fail('VALIDATION', 'Потолок экспресса дня больше общей максимальной ставки', 'xday.maxStakeUSDT');
     if (!next.networks.some((n) => n.enabled)) api.fail('VALIDATION', 'Хотя бы одна сеть должна быть включена', 'networks');
     const changed = [];
     const diff = (a, c, path) => { if (a && typeof a === 'object') { Object.keys({ ...a, ...c }).forEach((k) => diff(a[k], c && c[k], path ? path + '.' + k : k)); } else if (String(a) !== String(c)) changed.push({ path, before: a, after: c }); };
     diff(S.settings, next, '');
     S.settings = next;
-    try { localStorage.setItem('tilt:xday', JSON.stringify(next.xday)); } catch (e) { /* витрина возьмёт значения по умолчанию */ }
+    xdayRisk();   // пишет настройки экспресса дня витрине вместе с флагом «потолок выплаты достигнут»
     changed.forEach((c) => audit('settings.update', 'settings', 'settings', c.path + ': ' + c.before, String(c.after)));
     return { settings: next, changed };
   });
-  reg('POST', '/reset', () => { seedState(); return { ok: true }; }); // только mock: пересев данных
+  reg('POST', '/reset', () => { S = seedState(); xdayRisk(); return { ok: true }; }); // только mock: пересев данных
 
   /* журнал */
   reg('GET', '/audit', ({ query }) => {
