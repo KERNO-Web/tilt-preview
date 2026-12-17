@@ -79,7 +79,12 @@ fieldset{ border:0; min-width:0; }
 /* ---------- полоса постера ---------- */
 .poster{ position:relative; height:var(--poster-h); background:var(--scene-bg); color:var(--on-night); overflow:hidden; isolation:isolate; }
 .poster-stage{ position:absolute; inset:0; }
-.poster-canvas{ position:absolute; inset:0; width:100%; height:100%; }
+.poster-canvas{ position:absolute; inset:0; width:100%; height:100%; opacity:0; transition:opacity .6s var(--ease); }
+/* пока сцена собирается из картинок: растр точками в цвете игры дышит, потом сцена проявляется поверх */
+.poster-stage:not(.is-ready){ background:radial-gradient(circle, color-mix(in srgb, var(--accent) 42%, transparent) 1.6px, transparent 2.1px) 0 0 / 10px 10px;
+  -webkit-mask-image:linear-gradient(100deg, transparent 15%, #000 70%); mask-image:linear-gradient(100deg, transparent 15%, #000 70%); animation:poster-wait 1.4s ease-in-out infinite alternate; }
+@keyframes poster-wait{ from{ opacity:.5; } to{ opacity:1; } }
+.poster-stage.is-ready .poster-canvas{ opacity:1; }
 .poster{ clip-path:polygon(0 0, 100% 0, 100% calc(100% - 44px), 0 100%); }
 .poster-ui{ position:relative; z-index:2; display:grid; align-content:start; gap:var(--s4); padding-top:var(--s5); pointer-events:none; }
 .poster :focus-visible{ outline-color:var(--paper); }
