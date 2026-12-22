@@ -12,7 +12,7 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;600;900&display=swap">
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;600;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;600;900&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="v6.css?v=20261222b">
+<link rel="stylesheet" href="v6.css?v=20261222c">
 </head>
 <!-- Состояния купона: ?state=empty|two|changed|placed. Счёт: ?acc=demo|usdt. Игра: ?game=cs2|dota|lol. Шторка на телефоне: ?sheet=1 -->
 <body data-page="rules">
@@ -76,8 +76,8 @@
 </footer>
 
 <nav class="mnav" aria-label="Разделы" id="mnav"></nav>
-<script src="../v5/icons.js?v=20261222b"></script>
-<script src="../v5/core.js?v=20261222b"></script>
+<script src="../v5/icons.js?v=20261222c"></script>
+<script src="../v5/core.js?v=20261222c"></script>
 <script>/* цифры экспресса дня из админки (tilt:xday), по умолчанию 10% и 50 USDT */
 try { const x = JSON.parse(localStorage.getItem('tilt:xday') || '{}'); if (x.boostPercent != null) document.querySelector('[data-xd-p]').textContent = x.boostPercent; if (x.maxStakeUSDT) document.querySelector('[data-xd-cap]').textContent = String(Number(x.maxStakeUSDT) / 100).replace('.', ','); } catch (e) { /* остаются значения по умолчанию */ }</script>
 </body>

@@ -450,3 +450,4 @@ button.balance:focus-visible{ outline:none; box-shadow:inset 0 0 0 2px var(--acc
 .ws dd > b{ font-size:1.5rem; }
 .ws dt{ display:flex; align-items:center; min-height:24px; }
 @media (min-width:1101px){ .wl-stats .ws{ grid-template-rows:auto 1fr; align-content:stretch; } .wl-stats .ws dd{ align-content:start; grid-template-rows:auto 1fr auto; } .wl-stats .ws dd > .ws-use,.wl-stats .ws dd > .ws-link{ align-self:end; } }
+@media (max-width:760px){ .wl-stats .ws--acc dd > b{ font-size:1.125rem; } }
