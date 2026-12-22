@@ -377,6 +377,9 @@ button.more{ background:none; padding:0 8px 0 12px; } .mo-s{ display:none; }
 .maprow{ display:grid; grid-template-columns:150px minmax(0,1fr) 90px minmax(0,1fr); align-items:center; min-height:52px; background:radial-gradient(circle,#BDB3A2 1.3px,transparent 1.8px) 0 100%/7px 4px repeat-x; } .maprow span{ color:var(--t2); } .maprow b{ font-weight:400; color:var(--t2); } .maprow b.w{ font-weight:600; color:var(--t1); } .maprow b:nth-of-type(1){ text-align:right; } .maprow em{ font-size:var(--x3); font-weight:600; text-align:center; }
 .form{ display:grid; grid-template-columns:1fr 1fr; gap:40px; padding-top:4px; } .fcol h3{ display:flex; align-items:center; gap:12px; min-height:44px; font-size:var(--x3); font-weight:600; } .fcol a{ display:grid; grid-template-columns:104px minmax(0,1fr) auto; align-items:center; min-height:46px; background:radial-gradient(circle,#BDB3A2 1.3px,transparent 1.8px) 0 100%/7px 4px repeat-x; } .fcol a span{ display:flex; align-items:center; gap:10px; } .wl{ font-size:var(--x1); color:var(--t3); } .wl.is-w{ color:var(--win); } .fcol a:hover span{ text-decoration:underline; text-underline-offset:4px; } .fcol p{ color:var(--t2); }
 @media (min-width:1101px) and (max-width:1300px){ .mrow{ grid-template-columns:minmax(0,1fr) 180px 180px; } [data-view="match"] .fig{ width:230px; height:230px; bottom:70px; } }
+/* матч: имена команд прижаты к времени и растут наружу, длинное не наезжает на часы */
+@media (min-width:701px){ [data-view="match"] .motd{ width:min(620px,100%); } [data-view="match"] .mt--a{ justify-self:end; } [data-view="match"] .mt--b{ justify-self:start; } [data-view="match"] .pks,[data-view="match"] .shut{ width:364px; max-width:100%; } }
+@media (min-width:701px) and (max-width:900px),(min-width:1101px) and (max-width:1300px){ [data-view="match"] .pks,[data-view="match"] .shut{ width:316px; } [data-view="match"] .mid-c{ min-width:112px; } [data-view="match"] .mid-c b{ font-size:2.25rem; } }
 @media (max-width:900px){ [data-view="match"] .fig,[data-view="match"] .fig--b{ width:240px; height:240px; bottom:60px; } }
 @media (max-width:700px){
   [data-view="match"]{ --scene:330px; } [data-view="match"] .fig,[data-view="match"] .fig--b{ width:44%; height:150px; bottom:88px; } [data-view="match"] .fig--a{ left:6px; } [data-view="match"] .fig--b{ right:6px; }
@@ -384,3 +387,4 @@ button.more{ background:none; padding:0 8px 0 12px; } .mo-s{ display:none; }
   .mrow{ grid-template-columns:1fr 1fr; gap:4px; padding:10px 0 14px; } .mrow .mk-n{ grid-column:1/-1; } .mrow .odd--a,.mrow .odd--b{ grid-area:auto; border-radius:6px; padding:0 14px; }
   .maprow{ grid-template-columns:72px minmax(0,1fr) 56px minmax(0,1fr); } .form{ grid-template-columns:1fr; gap:16px; }
 }
+@media (max-width:700px){ [data-view="match"] .mid-c{ min-width:96px; } [data-view="match"] .mid-c b{ font-size:1.75rem; } [data-view="match"] .mt h2{ font-size:.9375rem; } }
