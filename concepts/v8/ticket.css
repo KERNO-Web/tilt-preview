@@ -1,17 +1,22 @@
 /* Билет: шапка краской игры, крупный логотип того, на кого поставил, и простое уравнение «ставка × коэффициент = выигрыш» */
-.tk-box{ position:relative; overflow:hidden; } .tk-box.is-print{ cursor:pointer; } .tk-box.is-print::after{ content:""; position:absolute; left:0; right:0; bottom:0; height:5px; background:#15120F; }
-.tk{ position:relative; background:#FFF; color:#15120F; }
-.tk-top{ position:relative; display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:16px 20px 26px; background:var(--g); }
-.tk-top::after{ content:""; position:absolute; left:0; right:0; bottom:0; height:16px; background:radial-gradient(circle at 4px 4px,#FFF 1.4px,transparent 1.8px) 0 0/8px 8px,radial-gradient(circle at 4px 4px,#FFF 3px,transparent 3.4px) 4px 8px/8px 8px; background-repeat:repeat-x; }
-.tk-top b{ font:600 1.125rem/1.2 var(--fd); letter-spacing:-.02em; } .tk-top span{ font-size:.8125rem; line-height:1.35; text-align:right; white-space:nowrap; font-weight:500; }
-.tk--mix .tk-top{ color:#FBF9F5; }
-.tk-leg{ display:grid; grid-template-columns:72px minmax(0,1fr) auto; gap:12px; align-items:center; padding:10px 20px; }
-.tk-vs{ position:relative; width:72px; height:56px; } .tk-vs .logo{ position:absolute; top:8px; } .tk-vs .logo:first-child{ left:0; } .tk-vs .logo:last-child{ right:0; }
-.tk-vs--a .logo:first-child,.tk-vs--b .logo:last-child{ width:56px; height:56px; top:0; z-index:1; } .tk-vs--a .logo:last-child,.tk-vs--b .logo:first-child{ width:24px; height:24px; top:30px; opacity:.38; } .tk-vs--b .logo:last-child{ right:0; } .tk-vs--a .logo:last-child{ right:-6px; } .tk-vs--b .logo:first-child{ left:-6px; }
-.tk-p{ display:grid; min-width:0; line-height:1.3; } .tk-p b{ font-size:1.0625rem; font-weight:600; } .tk-p small{ font-size:.8125rem; color:#5C554B; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.tk-k{ display:grid; place-items:center; height:36px; min-width:68px; padding:0 14px; background:var(--g); font:600 1.0625rem/1 var(--fd); letter-spacing:-.02em; clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%); }
-.tk-sum{ padding:14px 20px 0; } .tk-eq{ display:flex; align-items:flex-end; gap:14px; padding-top:14px; background:radial-gradient(circle,#BDB3A2 1.5px,transparent 2px) 0 0/7px 4px repeat-x; } .tk-eq span{ display:grid; gap:4px; } .tk-eq small,.tk-win small{ font-size:.8125rem; color:#5C554B; } .tk-eq b{ font:600 1.25rem/1 var(--fd); letter-spacing:-.02em; } .tk-eq i{ font:600 1.125rem/1 var(--fd); color:#8A8071; }
-.tk-win{ display:grid; gap:6px; margin-top:16px; } .tk-win b{ font:600 2.25rem/1 var(--fd); letter-spacing:-.045em; white-space:nowrap; } .tk-win em{ font:600 .9375rem/1 var(--f); letter-spacing:0; color:#5C554B; }
-.tk-code{ padding:18px 20px 14px; } .tk-bars{ width:100%; height:34px; fill:#15120F; }
-.tk-stamp{ position:absolute; right:14px; bottom:34px; padding:7px 12px 6px; border:3px solid var(--g); border-radius:4px; background:#FFF; color:#15120F; font:600 .875rem/1 var(--fd); letter-spacing:-.01em; transform:rotate(-8deg); }
-.slip.has-tk .slip-h{ background:#FFF; } .slip.has-tk .slip-foot::before{ display:none; } .slip.has-tk .slip-foot{ padding-top:8px; }
+.bt-box{ position:relative; overflow:hidden; } .bt-box.is-print{ cursor:pointer; } .bt-box.is-print::after{ content:""; position:absolute; left:0; right:0; bottom:0; height:5px; background:#15120F; }
+.bt{ position:relative; background:#FFF; color:#15120F; }
+.bt-top{ position:relative; display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:16px 20px 26px; background:var(--g); }
+.bt-top::after{ content:""; position:absolute; left:0; right:0; bottom:0; height:16px; background:radial-gradient(circle at 4px 4px,#FFF 1.4px,transparent 1.8px) 0 0/8px 8px,radial-gradient(circle at 4px 4px,#FFF 3px,transparent 3.4px) 4px 8px/8px 8px; background-repeat:repeat-x; }
+.bt-top b{ font:600 1.125rem/1.2 var(--fd); letter-spacing:-.02em; } .bt-top span{ font-size:.8125rem; line-height:1.35; text-align:right; white-space:nowrap; font-weight:500; }
+.bt--mix .bt-top{ color:#FBF9F5; }
+.bt-leg{ display:grid; grid-template-columns:72px minmax(0,1fr) auto; gap:12px; align-items:center; padding:10px 20px; }
+.bt-vs{ position:relative; width:72px; height:56px; } .bt-vs .logo{ position:absolute; top:8px; } .bt-vs .logo:first-child{ left:0; } .bt-vs .logo:last-child{ right:0; }
+.bt-vs--a .logo:first-child,.bt-vs--b .logo:last-child{ width:56px; height:56px; top:0; z-index:1; } .bt-vs--a .logo:last-child,.bt-vs--b .logo:first-child{ width:24px; height:24px; top:30px; opacity:.38; } .bt-vs--b .logo:last-child{ right:0; } .bt-vs--a .logo:last-child{ right:-6px; } .bt-vs--b .logo:first-child{ left:-6px; }
+.bt-p{ display:grid; min-width:0; line-height:1.3; } .bt-p b{ font-size:1.0625rem; font-weight:600; } .bt-p small{ font-size:.8125rem; color:#5C554B; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.bt-k{ display:grid; place-items:center; height:36px; min-width:68px; padding:0 14px; background:var(--g); font:600 1.0625rem/1 var(--fd); letter-spacing:-.02em; clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%); }
+.bt-sum{ padding:14px 20px 0; } .bt-eq{ display:flex; align-items:flex-end; gap:14px; padding-top:14px; background:radial-gradient(circle,#BDB3A2 1.5px,transparent 2px) 0 0/7px 4px repeat-x; } .bt-eq span{ display:grid; gap:4px; } .bt-eq small,.bt-win small{ font-size:.8125rem; color:#5C554B; } .bt-eq b{ font:600 1.25rem/1 var(--fd); letter-spacing:-.02em; } .bt-eq i{ font:600 1.125rem/1 var(--fd); color:#8A8071; }
+.bt-win{ display:grid; gap:6px; margin-top:16px; } .bt-win b{ font:600 2.25rem/1 var(--fd); letter-spacing:-.045em; white-space:nowrap; } .bt-win em{ font:600 .9375rem/1 var(--f); letter-spacing:0; color:#5C554B; }
+.bt-code{ padding:18px 20px 14px; } .bt-bars{ width:100%; height:34px; fill:#15120F; }
+.bt-stamp{ position:absolute; right:14px; bottom:34px; padding:7px 12px 6px; border:3px solid var(--g); border-radius:4px; background:#FFF; color:#15120F; font:600 .875rem/1 var(--fd); letter-spacing:-.01em; transform:rotate(-8deg); }
+.slip.has-bt .slip-h{ background:#FFF; } .slip.has-bt .slip-foot::before{ display:none; } .slip.has-bt .slip-foot{ padding-top:8px; }
+.bt .logo{ flex:none; display:block; width:var(--z); height:var(--z); background:var(--c); filter:none; -webkit-mask:var(--l) center/contain no-repeat; mask:var(--l) center/contain no-repeat; }
+.bt-p a{ font-size:.8125rem; color:#5C554B; text-decoration:underline; text-decoration-color:#CFC5B2; text-underline-offset:3px; } .bt-p a:hover{ color:#15120F; }
+.bt-n.is-won{ color:#1F7A46; font-weight:600; } .bt-n.is-lost{ color:#B3261E; font-weight:600; } .bt-n.is-live{ color:#C62A2A; font-weight:600; }
+/* рассчитанный билет: выигрыш зелёный, проигрыш серый, как погашенный */
+.bt--won .bt-win b{ color:#1F7A46; } .bt--won .bt-stamp{ border-color:#1F7A46; color:#1F7A46; } .bt--lost .bt-top,.bt--void .bt-top{ background:#CFC5B2; color:#15120F; } .bt--lost .bt-k,.bt--void .bt-k{ background:#E4DED2; } .bt--lost .bt-win b{ color:#6E665A; } .bt--lost .bt-stamp{ border-color:#6E665A; color:#5C554B; } .bt--void .bt-stamp{ border-color:#15120F; }

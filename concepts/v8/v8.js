@@ -315,7 +315,7 @@
   const stampNow = () => new Date().toLocaleString('ru-RU', { timeZone: 'Europe/Moscow', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   function renderSlip() {
     const el = $('#slip'), n = S.legs.length, cur = S.acc, A = D.ACC[cur];
-    el.classList.toggle('slip--full', !!n || !!S.placed); el.classList.toggle('has-tk', !!S.placed);
+    el.classList.toggle('slip--full', !!n || !!S.placed); el.classList.toggle('has-bt', !!S.placed);
     const head = (title, cnt, clear) => `<div class="slip-h">
       <h2 class="slip-tt">${title}${cnt ? ` <span class="cnt num">${cnt}</span>` : ''}</h2>
       ${clear ? '<button class="clear" type="button" data-clear>Очистить</button>' : ''}
@@ -325,7 +325,7 @@
     if (S.placed) {
       const P = S.placed, k = P.boost ? +(mul(P.legs) * P.boost).toFixed(2) : mul(P.legs), many = P.nos.length;
       const single = P.mode === 'single' && many > 1;
-      el.innerHTML = head('Купон', 0, false) + `<div class="slip-scroll"><div class="tk-box">${TILT_TICKET.html({
+      el.innerHTML = head('Купон', 0, false) + `<div class="slip-scroll"><div class="bt-box">${TILT_TICKET.html({
         title: P.boost ? 'Экспресс дня' : P.legs.length < 2 ? 'Одиночная ставка' : single ? `Ставки по отдельности` : `Экспресс из ${P.legs.length}`,
         no: many > 1 ? P.nos[0] + '–' + P.nos[many - 1].slice(-2) : P.nos[0], when: stampNow(),
         legs: P.legs.map((l) => { const mt = MATCH[l.id]; return { game: mt.game, a: mt.a, b: mt.b, side: l.mk === 'win' ? l.side : '', pick: l.t, k: l.k, note: `${D.GAMES[mt.game].name}, ${DAY[mt.day]} в ${mt.time}` }; }),
@@ -518,7 +518,7 @@
     const be = $('[data-balance]'), fmt = (v) => C.fmtAcc(v, acc);
     if (window.TiltFX) { TiltFX.css(); TiltFX.odometer(be, from, to, { format: fmt }); } else C.setAccBalance(to);
     $('#slip').setAttribute('aria-live', 'polite');
-    TILT_TICKET.print($('#slip .tk-box'));   // печатается по строкам и остаётся в купоне, пока игрок сам его не уберёт
+    TILT_TICKET.print($('#slip .bt-box'));   // печатается по строкам и остаётся в купоне, пока игрок сам его не уберёт
   }
 
   document.addEventListener('tilt:account', () => { S.acc = C.account(); if (!S.placed) renderSlip(); renderBar(); });

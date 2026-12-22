@@ -170,7 +170,7 @@
       box.insertAdjacentHTML('beforeend', `<div class="acc-menu" id="${id}" role="menu" aria-label="Счёт для ставок" hidden>
         <p class="acc-h" aria-hidden="true">Ставки идут со счёта</p>
         ${opt('DEMO', 'демо-баланс, без вывода')}${opt('USDT', 'крипта, можно вывести')}
-        <a class="acc-go" role="menuitem" tabindex="-1" href="${ROOT}wallet.html">${I('wallet')}<span>Кошелёк: пополнить и вывести</span></a>
+        <a class="acc-go" role="menuitem" tabindex="-1" href="wallet.html">${I('wallet')}<span>Кошелёк: пополнить и вывести</span></a>
       </div>`);
     });
   }
@@ -209,8 +209,8 @@
     const u = core.user();
     document.documentElement.classList.toggle('is-out', !u);   // гость: баланса и счётчика ставок нет
     $$('[data-acct]').forEach((a) => {
-      if (u) { a.href = ROOT + 'profile.html'; if (document.body.dataset.page === 'profile') a.setAttribute('aria-current', 'page'); a.className = 'acct acct--in'; a.innerHTML = `${I('user')}<span>${esc(u.login)}</span>`; a.setAttribute('aria-label', `Игрок ${u.login}, профиль`); }
-      else { a.href = ROOT + 'login.html'; a.className = 'acct'; a.innerHTML = `${I('log-in')}<span>Войти</span>`; a.removeAttribute('aria-label'); }
+      if (u) { a.href = 'profile.html'; if (document.body.dataset.page === 'profile') a.setAttribute('aria-current', 'page'); a.className = 'acct acct--in'; a.innerHTML = `${I('user')}<span>${esc(u.login)}</span>`; a.setAttribute('aria-label', `Игрок ${u.login}, профиль`); }
+      else { a.href = 'login.html'; a.className = 'acct'; a.innerHTML = `${I('log-in')}<span>Войти</span>`; a.removeAttribute('aria-label'); }
     });
   }
 
@@ -220,9 +220,9 @@
     const page = document.body.dataset.page, u = core.user();
     const items = [
       ['bets', HOME, 'Ставки', 'ticket'],
-      ['mybets', ROOT + 'bets.html', 'Мои ставки', 'receipt-text', u ? `<span class="n" data-mybets>${core.active()}</span>` : ''],
-      ['wallet', ROOT + 'wallet.html', 'Кошелёк', 'wallet'],
-      u ? ['profile', ROOT + 'profile.html', 'Профиль', 'user'] : ['auth', ROOT + 'login.html', 'Войти', 'log-in'],
+      ['mybets', 'bets.html', 'Мои ставки', 'receipt-text', u ? `<span class="n" data-mybets>${core.active()}</span>` : ''],
+      ['wallet', 'wallet.html', 'Кошелёк', 'wallet'],
+      u ? ['profile', 'profile.html', 'Профиль', 'user'] : ['auth', 'login.html', 'Войти', 'log-in'],
     ];
     nav.innerHTML = items.map(([id, href, t, ic, extra]) => `<a href="${href}"${id === page ? ' aria-current="page"' : ''}>${I(ic)}<span>${t}</span>${extra || ''}</a>`).join('');
   }

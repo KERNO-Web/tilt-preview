@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Вход и регистрация, TILT</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;600;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../v5/v4.css?v=d5">
+<link rel="stylesheet" href="../v5/pages.css?v=d5">
+<link rel="stylesheet" href="../v5/wallet.css?v=d5">
+<link rel="stylesheet" href="ticket.css?v=d5">
+<link rel="stylesheet" href="skin.css?v=d5">
+</head>
+<body data-page="auth">
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="index.html" aria-label="TILT, главная">TILT</a>
+    <div class="gtabs" id="gtabs" role="group" aria-label="К матчам игры"><a class="gtab" href="index.html?game=cs2"><b>CS2</b></a><a class="gtab" href="index.html?game=dota"><b>Dota 2</b></a><a class="gtab" href="index.html?game=lol"><b>LoL</b></a></div>
+    <div class="top-r">
+      <a class="hb hb--my" href="bets.html">Мои ставки <span class="n num" data-mybets>3</span></a>
+      <div class="acc" data-acc><button class="balance" type="button" data-acc-btn aria-haspopup="menu" aria-expanded="false"><b class="num" data-balance>9&#8239;500</b><span data-cur>DEMO</span></button></div>
+      <a class="acct" href="profile.html" data-acct>kirill_s</a>
+    </div>
+  </div>
+</header>
+
+<main class="auth" data-mode="reg">
+  <div class="wrap auth-in">
+    <!-- слева одно предложение: что получишь -->
+    <section class="auth-pitch">
+      <h1 class="ap-title">Ставки на CS2, Dota&nbsp;2 и&nbsp;LoL</h1>
+      <p class="ap-h"><span class="ap-sum">10<i class="th"></i>000</span><span class="ap-tag">DEMO на&nbsp;старт</span></p>
+      <p class="ap-t">Начисляем сразу после регистрации</p>
+    </section>
+
+    <!-- боец по грудь растёт из нижнего среза, между суммой и формой; только широкий экран -->
+
+    <!-- справа форма: вкладки Регистрация / Вход -->
+    <section class="auth-card" aria-label="Вход и регистрация">
+      <div class="auth-tabs" role="tablist">
+        <button role="tab" id="t-reg" aria-controls="p-reg" aria-selected="true" data-tab="reg">Регистрация</button>
+        <button role="tab" id="t-in" aria-controls="p-in" aria-selected="false" data-tab="in" tabindex="-1">Вход</button>
+      </div>
+
+      <form class="auth-f" id="p-reg" role="tabpanel" aria-labelledby="t-reg" novalidate data-form="reg">
+        <div class="fld">
+          <label for="r-login">Логин</label>
+          <div class="lwrap">
+            <input id="r-login" name="login" autocomplete="username" spellcheck="false" autocapitalize="off" maxlength="16" aria-describedby="r-login-h" placeholder="латиница, цифры, _">
+            <span class="lchk" data-lchk hidden></span>
+          </div>
+          <p class="fld-h" id="r-login-h" aria-live="polite"></p>
+        </div>
+        <div class="fld">
+          <label for="r-mail">Почта</label>
+          <input id="r-mail" name="mail" type="email" autocomplete="email" spellcheck="false" autocapitalize="off" aria-describedby="r-mail-h" placeholder="name@mail.ru">
+          <p class="fld-h" id="r-mail-h"></p>
+        </div>
+        <div class="fld">
+          <label for="r-pass">Пароль</label>
+          <div class="pass">
+            <input id="r-pass" name="pass" type="password" autocomplete="new-password" aria-describedby="r-pass-h" placeholder="от 8 знаков">
+            <button type="button" class="pass-eye" data-eye aria-label="Показать пароль" aria-pressed="false"></button>
+          </div>
+          <p class="fld-h" id="r-pass-h"></p>
+        </div>
+        <label class="chk">
+          <input type="checkbox" name="age" aria-describedby="r-age-h">
+          <span class="chk-box" aria-hidden="true"></span>
+          <span>Мне есть 18 лет, я принимаю <a href="rules.html" target="_blank" rel="noopener">правила</a></span>
+        </label>
+        <p class="fld-h fld-h--chk" id="r-age-h"></p>
+        <p class="form-err" data-form-err role="alert" hidden></p>
+        <button class="auth-go" type="submit"><span>Создать аккаунт</span></button>
+      </form>
+
+      <form class="auth-f" id="p-in" role="tabpanel" aria-labelledby="t-in" novalidate data-form="in" hidden>
+        <div class="fld">
+          <label for="i-login">Логин или почта</label>
+          <input id="i-login" name="login" autocomplete="username" spellcheck="false" autocapitalize="off" aria-describedby="i-login-h">
+          <p class="fld-h" id="i-login-h"></p>
+        </div>
+        <div class="fld">
+          <div class="fld-row"><label for="i-pass">Пароль</label><button type="button" class="link" data-forgot>Забыл пароль?</button></div>
+          <div class="pass">
+            <input id="i-pass" name="pass" type="password" autocomplete="current-password" aria-describedby="i-pass-h">
+            <button type="button" class="pass-eye" data-eye aria-label="Показать пароль" aria-pressed="false"></button>
+          </div>
+          <p class="fld-h" id="i-pass-h"></p>
+        </div>
+        <p class="form-err" data-form-err role="alert" hidden></p>
+        <button class="auth-go" type="submit"><span>Войти</span></button>
+        <button class="auth-go auth-go--ghost" type="button" data-demo><span>Войти готовым игроком</span></button>
+      </form>
+
+      <form class="auth-f" id="p-reset" novalidate data-form="reset" hidden aria-labelledby="reset-h">
+        <h2 class="auth-sub" id="reset-h">Восстановить пароль</h2>
+        <p class="auth-txt">Пришлём на почту ссылку, по ней задашь новый пароль</p>
+        <div class="fld">
+          <label for="f-mail">Почта</label>
+          <input id="f-mail" name="mail" type="email" autocomplete="email" spellcheck="false" autocapitalize="off" aria-describedby="f-mail-h" placeholder="name@mail.ru">
+          <p class="fld-h" id="f-mail-h"></p>
+        </div>
+        <p class="form-err" data-form-err role="alert" hidden></p>
+        <button class="auth-go" type="submit"><span>Прислать ссылку</span></button>
+        <button class="auth-go auth-go--ghost" type="button" data-tab="in"><span>Назад ко входу</span></button>
+      </form>
+
+      <!-- итог: аккаунт создан / вход выполнен / письмо отправлено / уже вошёл -->
+      <div class="auth-done" data-done hidden tabindex="-1" role="status"></div>
+    </section>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <b class="brand">TILT</b><span class="age">18+</span>
+    <nav aria-label="О сайте"><a href="wallet.html">Кошелёк</a><a href="rating.html">Рейтинг игроков</a><a href="rules.html">Правила ставок</a><a href="rules.html#responsible">Ответственная игра</a><a href="rules.html#support">Поддержка</a></nav>
+  </div>
+</footer>
+<nav class="mnav" aria-label="Разделы" id="mnav"></nav>
+
+<script src="../v5/icons.js?v=d5"></script>
+<script src="core.js?v=d5"></script>
+<script src="api.js?v=d5"></script>
+<script src="api-auth.js?v=d5"></script>
+<script src="auth.js?v=d5"></script>
+<script src="../../lab/v8/field.js?v=d5"></script>
+<script src="../../lab/v8/figure.js?v=d5"></script>
+<script src="page.js?v=d5"></script>
+</body>
+</html>

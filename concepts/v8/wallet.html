@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Кошелёк, TILT</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;600;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../v5/v4.css?v=d5">
+<link rel="stylesheet" href="../v5/pages.css?v=d5">
+<link rel="stylesheet" href="../v5/wallet.css?v=d5">
+<link rel="stylesheet" href="ticket.css?v=d5">
+<link rel="stylesheet" href="skin.css?v=d5">
+</head>
+<body data-page="wallet">
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="index.html" aria-label="TILT, главная">TILT</a>
+    <div class="gtabs" id="gtabs" role="group" aria-label="К матчам игры"><a class="gtab" href="index.html?game=cs2"><b>CS2</b></a><a class="gtab" href="index.html?game=dota"><b>Dota 2</b></a><a class="gtab" href="index.html?game=lol"><b>LoL</b></a></div>
+    <div class="top-r">
+      <a class="hb hb--my" href="bets.html">Мои ставки <span class="n num" data-mybets>3</span></a>
+      <div class="acc" data-acc><button class="balance" type="button" data-acc-btn aria-haspopup="menu" aria-expanded="false"><b class="num" data-balance>9&#8239;500</b><span data-cur>DEMO</span></button></div>
+      <a class="acct" href="profile.html" data-acct>kirill_s</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- тёмная полоса: заголовок, счета, верификация -->
+  <section class="wl-band" aria-labelledby="wl-h">
+    <div class="wrap wl-band-in">
+      <div class="wl-head">
+        <h1 class="wl-h" id="wl-h">Кошелёк</h1>
+      </div>
+      <dl class="wl-stats" id="wl-stats" aria-live="polite">
+        <div class="ws ws--usdt"><dt>Счёт USDT</dt><dd><b class="ws-big ws-skel" aria-hidden="true">0</b><span>USDT</span></dd></div>
+        <div class="ws"><dt>Демо-счёт</dt><dd><b class="ws-skel">&nbsp;</b></dd></div>
+        <div class="ws"><dt>Выводится</dt><dd><b class="ws-skel">&nbsp;</b></dd></div>
+        <div class="ws"><dt>Верификация</dt><dd><b class="ws-skel">&nbsp;</b></dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <div class="wrap wl-body">
+    <!-- комикс-панель: пополнить / вывести -->
+    <section class="wl-op" id="wl-op" aria-label="Пополнить или вывести">
+      <div class="wl-tabs" role="tablist" aria-label="Операция">
+        <button role="tab" id="tab-dep" aria-controls="wl-dep" aria-selected="true" data-tab="deposit">Пополнить</button>
+        <button role="tab" id="tab-wd" aria-controls="wl-wd" aria-selected="false" tabindex="-1" data-tab="withdraw">Вывести</button>
+      </div>
+      <div class="wl-pane" role="tabpanel" id="wl-dep" aria-labelledby="tab-dep" tabindex="-1">
+        <div class="wl-load"><span class="busy" aria-hidden="true"><i></i><i></i><i></i></span>Загружаем монеты и сети</div>
+      </div>
+      <div class="wl-pane" role="tabpanel" id="wl-wd" aria-labelledby="tab-wd" tabindex="-1" hidden></div>
+      <p class="sr" aria-live="polite" id="wl-say"></p>
+    </section>
+
+    <!-- телефон: демо-счёт, вывод и верификация стоят под формой (на ПК они в тёмной полосе) -->
+    <dl class="wl-more" id="wl-more"></dl>
+
+    <!-- история платежей -->
+    <section class="wl-hist" id="history" aria-labelledby="hist-h">
+      <div class="wl-hist-h">
+        <h2 class="h2" id="hist-h">История</h2>
+        <div class="seg" id="wl-filter" role="group" aria-label="Тип платежей">
+          <button type="button" data-hf="all" aria-pressed="true">Все</button>
+          <button type="button" data-hf="deposit" aria-pressed="false">Пополнения</button>
+          <button type="button" data-hf="withdrawal" aria-pressed="false">Выводы</button>
+        </div>
+      </div>
+      <div id="wl-list" aria-live="polite" aria-busy="true"></div>
+    </section>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <b class="brand">TILT</b><span class="age">18+</span>
+    <nav aria-label="О сайте"><a href="wallet.html">Кошелёк</a><a href="rating.html">Рейтинг игроков</a><a href="rules.html">Правила ставок</a><a href="rules.html#responsible">Ответственная игра</a><a href="rules.html#support">Поддержка</a></nav>
+  </div>
+</footer>
+<nav class="mnav" aria-label="Разделы" id="mnav"></nav>
+
+<script src="../v5/icons.js?v=d5"></script>
+<script src="core.js?v=d5"></script>
+<script src="api.js?v=d5"></script>
+<script src="api-wallet.js?v=d5"></script>
+<script src="../../lab/v8/fx.js?v=d5"></script>
+<script src="wallet.js?v=d5"></script>
+<script src="../../lab/v8/field.js?v=d5"></script>
+<script src="../../lab/v8/figure.js?v=d5"></script>
+<script src="page.js?v=d5"></script>
+</body>
+</html>
