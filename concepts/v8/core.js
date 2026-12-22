@@ -151,7 +151,7 @@
   /* переключатель счёта: кнопка баланса открывает меню с DEMO и USDT. Старая разметка (div.balance) достраивается сама */
   const CHEV = '<path d="m6 9 6 6 6-6" />';
   function accSwitch() {
-    if (!V6 && !document.querySelector('link[href*="wallet.css"]')) {   // стили переключателя и меню телефона живут в wallet.css
+    if (false) {   // стили переключателя и меню телефона живут в wallet.css
       const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'wallet.css?v=20261222d'; document.head.appendChild(l);
     }
     $$('.top .balance').forEach((old) => {

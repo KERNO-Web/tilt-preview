@@ -67,9 +67,12 @@
       else if (t >= 1) cx.drawImage(art, 0, 0);
       else {
         cx.drawImage(dotsCv, 0, 0);
-        const m = mask.getContext('2d'), full = o.step * .78; m.setTransform(R, 0, 0, R, 0, 0); m.globalCompositeOperation = 'source-over'; m.clearRect(0, 0, W, H); m.fillStyle = '#000'; m.beginPath();
-        for (const d of dots) { const r = clamp((t * 1.45 - d.q) / .45, 0, 1) * full; if (r > .3) { m.moveTo(d.x + r, d.y); m.arc(d.x, d.y, r, 0, 6.2832); } }
-        m.fill(); m.setTransform(1, 0, 0, 1, 0, 0); m.globalCompositeOperation = 'source-in'; m.drawImage(art, 0, 0); cx.drawImage(mask, 0, 0);
+        // пройденная часть закрывается одной фигурой, точки рисуются только на кромке готовыми кружками: так переход не тормозит
+        const m = mask.getContext('2d'), full = o.step * .78, k = t * 1.45, qd = k - .45; m.setTransform(R, 0, 0, R, 0, 0); m.globalCompositeOperation = 'source-over'; m.clearRect(0, 0, W, H); m.fillStyle = '#000';
+        const X = (y) => { const x = (qd - (1 - y / H) * .45) / .55 * W; return o.dir > 0 ? x : W - x; }, far = o.dir > 0 ? -4 * W : 5 * W;
+        m.beginPath(); m.moveTo(far, 0); m.lineTo(X(0), 0); m.lineTo(X(H), H); m.lineTo(far, H); m.fill();
+        for (const d of dots) { if (d.q >= k || d.q < qd - .02) continue; const r = clamp((k - d.q) / .45, 0, 1) * full; if (r > .3) { const c = disc(r); m.drawImage(c, d.x - c.h, d.y - c.h, c.h * 2, c.h * 2); } }
+        m.setTransform(1, 0, 0, 1, 0, 0); m.globalCompositeOperation = 'source-in'; m.drawImage(art, 0, 0); cx.drawImage(mask, 0, 0);
       }
       if (cur.k > .02) {
         const Q = o.repel * cur.k, near = []; for (const d of dots) { const dx = d.x - cur.x, dy = d.y - cur.y, q = dx * dx + dy * dy; if (q < Q * Q) near.push(d); }
@@ -79,6 +82,8 @@
         paintDots(cx, near, (d) => { const dx = d.x - cur.x, dy = d.y - cur.y, l = Math.hypot(dx, dy) || 1, f = 1 - l / Q, p = f * f * 46; return { x: d.x + dx / l * p, y: d.y + dy / l * p }; });
       }
     }
+    const discs = new Map();
+    function disc(r) { const q = Math.max(1, Math.round(r * 4)), key = q + '/' + R; let c = discs.get(key); if (!c) { const h = q / 4 + 1; c = document.createElement('canvas'); c.width = c.height = Math.ceil(h * 2 * R); const g = c.getContext('2d'); g.scale(R, R); g.arc(h, h, q / 4, 0, 6.2832); g.fill(); c.h = c.width / R / 2; discs.set(key, c); } return c; }
     const ease = (p) => 1 - Math.pow(1 - p, 3);
     function frame(now) {
       raf = 0; if (dead) return; let more = false;
