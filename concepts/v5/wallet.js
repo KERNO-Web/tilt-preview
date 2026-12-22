@@ -251,12 +251,13 @@
     const sig = JSON.stringify([acc, usdt, demo, frozen, hold.length, k]); if (bandSig === sig) return; bandSig = sig;
     const use = (a) => (acc === a ? '<span class="ws-use">Выбран для ставок</span>' : `<button type="button" class="ws-use ws-use--btn" data-use="${a}">Ставить с этого счёта</button>`);
     const usdtBox = `
-      <div class="ws ws--usdt"><dt>${C.coin('USDT', 22)}Счёт USDT</dt><dd><b class="ws-big" id="ws-usdt" aria-label="${fmt(usdt)}">${dot(usdt)}</b><span class="ws-cur">USDT</span>${use('USDT')}</dd></div>`;
+      <div class="ws ws--acc"><dt>${C.coin('USDT', 22)}Счёт USDT</dt><dd><b id="ws-usdt">${fmt(usdt, 'USDT')}</b><span>Пополнение и вывод в крипте</span>${use('USDT')}</dd></div>`;
+    const demoBox = `
+      <div class="ws ws--acc"><dt>Демо-счёт</dt><dd><b>${C.money(demo / 100)} DEMO</b><span>Для игры, не выводится</span>${use('DEMO')}</dd></div>`;
     const rest = `
-      <div class="ws"><dt>Демо-счёт</dt><dd><b>${C.money(demo / 100)}</b><span>DEMO для прогнозов, не выводится</span>${use('DEMO')}</dd></div>
-      <div class="ws"><dt>Выводится</dt><dd><b>${fmt(frozen, 'USDT')}</b><span>${hold.length ? `${hold.length} ${plural(hold.length, 'заявка', 'заявки', 'заявок')}, деньги заморожены до отправки` : 'заявок на вывод нет'}</span></dd></div>
-      <div class="ws"><dt>Верификация</dt><dd><b class="ws-kyc ws-kyc--${kc || 'no'}">${k === 'VERIFIED' ? I('shield-check') : ''}${kt}</b><a class="ws-link" href="kyc.html">${kl}</a></dd></div>`;
-    el.innerHTML = usdtBox + rest;
+      <div class="ws"><dt>Заявки на вывод</dt><dd><b>${fmt(frozen, 'USDT')}</b><span>${hold.length ? `${hold.length} ${plural(hold.length, 'заявка', 'заявки', 'заявок')}, деньги заморожены до отправки` : 'Заявок нет'}</span></dd></div>
+      <div class="ws"><dt>Верификация</dt><dd><b class="ws-kyc ws-kyc--${kc || 'no'}">${k === 'VERIFIED' ? I('shield-check') : ''}${kt}</b><span>Нужна для вывода</span><a class="ws-link" href="kyc.html">${kl}</a></dd></div>`;
+    el.innerHTML = usdtBox + demoBox + rest;
     $('#wl-more').innerHTML = rest;
   }
 
@@ -283,8 +284,7 @@
     el.innerHTML = `
       <div class="wl-step">${stepH(1, 'Монета')}${coinTiles('dep')}</div>
       <div class="wl-step">${stepH(2, 'Сеть')}${netTiles('dep')}</div>
-      ${mockNote()}
-      <div class="wl-step wl-step--last">${stepH(3, 'Адрес')}<div id="dep-card"></div><div id="dep-track" aria-live="polite"></div></div>
+      <div class="wl-step wl-step--last">${stepH(3, 'Адрес')}<div id="dep-card"></div><div id="dep-track" aria-live="polite"></div>${mockNote()}</div>
       ${DEBUG ? `<div class="wl-debug" role="group" aria-label="Отладка mock"><b>Отладка mock</b>
         <button type="button" data-sim="confirm">+1 подтверждение</button><button type="button" data-sim="credit">Зачислить сразу</button><button type="button" data-sim="expire">Истечь адрес</button></div>` : ''}`;
     depCard(); depTrack();
@@ -300,7 +300,7 @@
         ${exp ? `<div><dt>Адрес действует</dt><dd class="num" data-exp="${esc(exp)}">${clock(exp)}</dd></div>` : ''}
       </dl>`;
     if (!d) {
-      el.innerHTML = `<p class="wl-txt">Адрес выдаём под выбранную монету и сеть. Срок действия покажем рядом с ним</p>${facts()}
+      el.innerHTML = `<p class="wl-txt">Адрес выдаём под выбранную монету и сеть</p>${facts()}
         <p class="wl-err" role="alert">${esc(D.err)}</p>
         <button type="button" class="wl-go" data-get-addr ${D.busy ? 'aria-busy="true" disabled' : ''}>${D.busy ? `${busyDots}<span>Выдаём адрес</span>` : `<span>Получить адрес ${D.coin}, ${SHORT[D.net]}</span>`}</button>`;
       return;
@@ -438,7 +438,6 @@
     return `
       <div class="wl-step">${stepH(1, 'Монета')}${coinTiles('wd')}</div>
       <div class="wl-step">${stepH(2, 'Сеть')}${netTiles('wd')}</div>
-      ${mockNote()}
       <div class="wl-step wl-step--last">${stepH(3, 'Куда и сколько')}
         <div class="wl-fld" id="f-address"><label for="wd-address">Адрес получателя, сеть ${SHORT[W.net]}</label>
           <input id="wd-address" class="wl-in wl-in--mono" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(dr.address)}" aria-describedby="wd-address-h">

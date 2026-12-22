@@ -11,9 +11,9 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;600;900&display=swap">
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;600;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;600;900&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="v4.css?v=20261218l">
-<link rel="stylesheet" href="pages.css?v=20261218l">
-<link rel="stylesheet" href="wallet.css?v=20261218l">
+<link rel="stylesheet" href="v4.css?v=20261222a">
+<link rel="stylesheet" href="pages.css?v=20261222a">
+<link rel="stylesheet" href="wallet.css?v=20261222a">
 </head>
 <body data-page="auth">
 
@@ -81,7 +81,6 @@
         <p class="fld-h fld-h--chk" id="r-age-h"></p>
         <p class="form-err" data-form-err role="alert" hidden></p>
         <button class="auth-go" type="submit"><span>Создать аккаунт</span></button>
-        <p class="auth-alt">Уже играешь? <button type="button" data-tab="in">Войти</button></p>
       </form>
 
       <form class="auth-f" id="p-in" role="tabpanel" aria-labelledby="t-in" novalidate data-form="in" hidden>
@@ -91,7 +90,7 @@
           <p class="fld-h" id="i-login-h"></p>
         </div>
         <div class="fld">
-          <div class="fld-row"><label for="i-pass">Пароль</label><button type="button" class="link" data-forgot>Забыли пароль?</button></div>
+          <div class="fld-row"><label for="i-pass">Пароль</label><button type="button" class="link" data-forgot>Забыл пароль?</button></div>
           <div class="pass">
             <input id="i-pass" name="pass" type="password" autocomplete="current-password" aria-describedby="i-pass-h">
             <button type="button" class="pass-eye" data-eye aria-label="Показать пароль" aria-pressed="false"></button>
@@ -100,8 +99,7 @@
         </div>
         <p class="form-err" data-form-err role="alert" hidden></p>
         <button class="auth-go" type="submit"><span>Войти</span></button>
-        <p class="auth-alt">Нет аккаунта? <button type="button" data-tab="reg">Зарегистрироваться</button></p>
-        <p class="auth-alt"><button type="button" data-demo>Войти готовым игроком kirill_s</button></p>
+        <button class="auth-go auth-go--ghost" type="button" data-demo><span>Войти готовым игроком</span></button>
       </form>
 
       <form class="auth-f" id="p-reset" novalidate data-form="reset" hidden aria-labelledby="reset-h">
@@ -114,7 +112,7 @@
         </div>
         <p class="form-err" data-form-err role="alert" hidden></p>
         <button class="auth-go" type="submit"><span>Прислать ссылку</span></button>
-        <p class="auth-alt"><button type="button" data-tab="in">Назад ко входу</button></p>
+        <button class="auth-go auth-go--ghost" type="button" data-tab="in"><span>Назад ко входу</span></button>
       </form>
 
       <!-- итог: аккаунт создан / вход выполнен / письмо отправлено / уже вошёл -->
@@ -126,16 +124,16 @@
 <footer class="foot">
   <div class="wrap foot-in">
     <div><b class="brand">TILT</b><p>Ставки на CS2, Dota&nbsp;2 и League of Legends. Демо-баланс для игры и счёт в&nbsp;USDT</p></div>
-    <ul><li><a href="rating.html">Рейтинг игроков</a></li><li><a href="../v6/rules.html">Правила ставок</a></li><li><a href="../v6/rules.html#responsible">Ответственная игра</a></li><li><span class="age">18+</span></li></ul>
+    <ul><li><a href="rating.html">Рейтинг игроков</a></li><li><a href="../v6/rules.html">Правила ставок</a></li><li><a href="../v6/rules.html#responsible">Ответственная игра</a></li><li><a href="../v6/rules.html#support">Поддержка</a></li><li><span class="age">18+</span></li></ul>
   </div>
 </footer>
 
 <nav class="mnav" aria-label="Разделы" id="mnav"></nav>
 
-<script src="icons.js?v=20261218l"></script>
-<script src="core.js?v=20261218l"></script>
-<script src="api.js?v=20261218l"></script>
-<script src="api-auth.js?v=20261218l"></script>
-<script src="auth.js?v=20261218l"></script>
+<script src="icons.js?v=20261222a"></script>
+<script src="core.js?v=20261222a"></script>
+<script src="api.js?v=20261222a"></script>
+<script src="api-auth.js?v=20261222a"></script>
+<script src="auth.js?v=20261222a"></script>
 </body>
 </html>

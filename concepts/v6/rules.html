@@ -12,7 +12,7 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;600;900&display=swap">
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;600;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;600;900&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="v6.css?v=20261218l">
+<link rel="stylesheet" href="v6.css?v=20261222a">
 </head>
 <!-- Состояния купона: ?state=empty|two|changed|placed. Счёт: ?acc=demo|usdt. Игра: ?game=cs2|dota|lol. Шторка на телефоне: ?sheet=1 -->
 <body data-page="rules">
@@ -34,22 +34,23 @@
 </header>
 
 <main class="wrap doc">
-  <h1>Правила ставок</h1>
-  <p>Коротко о том, как считаются ставки на TILT</p>
-  <h2>Приём ставок</h2>
+  <div class="doc-h"><h1>Правила ставок</h1><p>Коротко о том, как считаются ставки на TILT <span class="wait">текст и лимиты примерные, ждут заказчика</span></p></div>
+  <nav class="doc-nav" aria-label="Содержание"><a href="#take">Приём ставок</a><a href="#kinds">Одиночная и экспресс</a><a href="#settle">Расчёт и возврат</a><a href="#responsible">Ответственная игра</a><a href="#support">Поддержка</a></nav>
+  <div class="doc-t">
+  <h2 id="take">Приём ставок</h2>
   <ul>
     <li>Ставки принимаются до начала матча. Когда матч начался, коэффициенты закрываются</li>
     <li>На одну ставку можно поставить <b>от 10 до 5&nbsp;000 DEMO</b> или <b>от 1 до 500 USDT</b></li>
     <li>Если коэффициент вырос, пока ставка лежала в купоне, купон молча возьмёт новый. Если упал, покажет старый и новый, и без твоего согласия ставка не примется. Правило меняется в купоне: «Спрашивать меня», «Принимать, если вырос» или «Принимать любой»</li>
   </ul>
-  <h2>Одиночная и экспресс</h2>
+  <h2 id="kinds">Одиночная и экспресс</h2>
   <ul>
     <li><b>Одиночная:</b> один исход. Выигрыш равен сумме, умноженной на коэффициент</li>
     <li><b>Экспресс:</b> несколько исходов, коэффициенты перемножаются. Выиграет, только если сыграют все</li>
     <li>Из одного матча в купон можно взять один исход</li>
     <li><b>Экспресс дня:</b> готовый экспресс из фаворитов матчей дня. Если сыграет, коэффициент выше на <span data-xd-p>10</span>%. Надбавка только на полный состав экспрессом: убрал или добавил исход — она пропадает. Если исход вернули, надбавки тоже нет. Ставка на экспресс дня до <span data-xd-cap>50</span> USDT</li>
   </ul>
-  <h2>Расчёт и возврат</h2>
+  <h2 id="settle">Расчёт и возврат</h2>
   <ul>
     <li>Ставка рассчитывается по официальному итогу матча</li>
     <li>Если матч отменён, сумма одиночной ставки возвращается на счёт. В экспрессе этот исход считается с коэффициентом 1.00</li>
@@ -62,18 +63,21 @@
     <li>Демо-счёт позволяет играть без денег</li>
     <li>Лимит ставок на сутки и перерыв включаются в <a href="../v5/profile.html">профиле</a></li>
   </ul>
+  <h2 id="support">Поддержка</h2>
+  <ul><li>Вопрос по ставке, платежу или верификации: напиши номер билета или заявки <span class="wait">ссылку даст заказчик</span></li></ul>
+  </div>
 </main>
 
 <footer class="foot">
   <div class="wrap foot-in">
     <div><b class="brand">TILT</b><p>Ставки на CS2, Dota&nbsp;2 и League of Legends. Демо-баланс для игры и счёт в&nbsp;USDT</p></div>
-    <ul><li><a href="../v5/rating.html">Рейтинг игроков</a></li><li><a href="rules.html">Правила ставок</a></li><li><a href="rules.html#responsible">Ответственная игра</a></li><li><span class="age">18+</span></li></ul>
+    <ul><li><a href="../v5/rating.html">Рейтинг игроков</a></li><li><a href="rules.html">Правила ставок</a></li><li><a href="rules.html#responsible">Ответственная игра</a></li><li><a href="rules.html#support">Поддержка</a></li><li><span class="age">18+</span></li></ul>
   </div>
 </footer>
 
 <nav class="mnav" aria-label="Разделы" id="mnav"></nav>
-<script src="../v5/icons.js?v=20261218l"></script>
-<script src="../v5/core.js?v=20261218l"></script>
+<script src="../v5/icons.js?v=20261222a"></script>
+<script src="../v5/core.js?v=20261222a"></script>
 <script>/* цифры экспресса дня из админки (tilt:xday), по умолчанию 10% и 50 USDT */
 try { const x = JSON.parse(localStorage.getItem('tilt:xday') || '{}'); if (x.boostPercent != null) document.querySelector('[data-xd-p]').textContent = x.boostPercent; if (x.maxStakeUSDT) document.querySelector('[data-xd-cap]').textContent = String(Number(x.maxStakeUSDT) / 100).replace('.', ','); } catch (e) { /* остаются значения по умолчанию */ }</script>
 </body>

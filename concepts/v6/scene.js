@@ -4,9 +4,11 @@
 (function () {
   'use strict';
   if (!window.TiltHero) return;
-  const section = document.getElementById('poster'), stage = document.getElementById('poster-stage'), motd = document.getElementById('motd'), tabs = document.getElementById('gtabs');
+  const section = document.getElementById('poster'), stage = document.getElementById('poster-stage'), motd = document.getElementById('motd'), tabs = document.getElementById('gtabs'), mh = document.getElementById('mh');
   function zone(W, H) {
-    const st = stage.getBoundingClientRect(), m = motd.getBoundingClientRect();
+    const st = stage.getBoundingClientRect();
+    if (mh) { const r = mh.getBoundingClientRect(); return W > 1100 ? { l: r.right - st.left, r: W, t: 0, b: H } : { l: 0, r: W, t: 0, b: H }; }   // страница матча
+    const m = motd.getBoundingClientRect();
     if (m.width) return { l: m.right - st.left, r: W, t: 0, b: H };
     return { l: 0, r: W, t: 0, b: Math.max(60, tabs.getBoundingClientRect().top - st.top) };
   }

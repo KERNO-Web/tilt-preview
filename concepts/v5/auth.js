@@ -208,15 +208,13 @@
       ? `<span class="badge-day">Аккаунт создан</span>
          <p class="done-l">Логин ${esc(who)} твой. На счёт зачислено</p>
          <div class="done-row"><b class="done-sum">+<span data-count>0</span></b><span class="done-cur">DEMO</span></div>
-         ${go}
-         <p class="auth-alt"><a href="bets.html">Мои ставки</a>&emsp;<a href="kyc.html">Верификация</a></p>`
+         ${go}`
       : kind === 'in'
       ? `<span class="badge-day">Вход выполнен</span>
          <p class="done-l">Игрок ${esc(who)}, на счёте</p>
          <div class="done-row"><b class="done-sum">${dot(C.balance())}</b><span class="done-cur">DEMO</span></div>
          ${kycLine()}
-         ${go}
-         <p class="auth-alt"><a href="bets.html">Мои ставки</a></p>`
+         ${go}`
       : `<span class="badge-day">Письмо отправлено</span>
          <p class="done-txt">Если на <b>${esc(who)}</b> есть аккаунт, ссылка придёт в течение пары минут. Если письма нет, проверь «Спам»</p>
          <button class="auth-go" type="button" data-tab="in"><span>Ко входу</span></button>`;
@@ -242,7 +240,7 @@
       <div class="done-row"><b class="done-sum">${dot(C.balance())}</b><span class="done-cur">DEMO</span></div>
       ${kycLine()}
       ${HOME_GO}
-      <p class="auth-alt"><button type="button" data-out>Выйти и войти в другой аккаунт</button></p>`;
+      <button class="auth-go auth-go--ghost" type="button" data-out><span>Сменить аккаунт</span></button>`;
     done.hidden = false;
     return true;
   }

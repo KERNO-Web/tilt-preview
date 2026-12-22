@@ -87,9 +87,7 @@
   function acct() {
     const u = C.user(), box = $('[data-acct-box]');
     if (u) {
-      const since = u.since ? new Date(u.since) : null;
-      box.innerHTML = `<div class="mb-who">${I('user')}<span><b>${esc(u.login)}</b>${since ? `на TILT с ${since.getDate()} ${MONTHS[since.getMonth()]}` : 'игрок TILT'}</span></div>
-        <a class="mb-out" href="profile.html">${I('user')}<span>Профиль</span></a>`;
+      box.innerHTML = '';   // логин и вход в профиль уже есть в шапке
     } else {
       box.innerHTML = `<p class="mb-guest">Войди, чтобы видеть свои ставки</p>
         <a class="mb-in" href="login.html">${I('log-in')}<span>Войти</span></a>`;
@@ -131,14 +129,21 @@
      Порядок чтения: матч → мой выбор → когда → сумма, коэффициент, выигрыш. Номер и время ставки мелко внизу корешка. */
   const STAMP = { wait: 'В игре', won: 'Выиграла', lost: 'Не сыграла', void: 'Возврат' };
   const LEGMARK = { won: ['check', 'сыграл'], lost: ['x', 'не сыграл'], void: ['rotate-ccw', 'возврат'], live: ['radio', ''], wait: ['clock', ''] };
+  /* страница матча есть у открытых, идущих и тех сыгранных, что лежат в «Результатах» главной */
+  function matchPage(id) {
+    const m = MT[id]; if (!m) return '';
+    if (!/^r\d/.test(id)) return `../v6/match.html?id=${id}`;
+    const i = D.GAMES[m.g].results.findIndex((r) => r[1] === m.a && r[4] === m.b);
+    return i < 0 ? '' : `../v6/match.html?id=${m.g[0]}r${i + 1}`;
+  }
   function ticket(b) {
     const A = (v) => `${C.fmtAcc(v, b.cur)} <small>${b.cur}</small>`;
     const legs = b.legs.map((l) => {
-      const m = MT[l.m], [ic, lab] = LEGMARK[l.st], side = (k, i) => `<span class="tk-t${l.t || l.side === i ? '' : ' tk-t--o'}">${C.logo(k, 32)}${C.tshort(k)}</span>`;
+      const m = MT[l.m], [ic, lab] = LEGMARK[l.st], href = matchPage(l.m), side = (k, i) => `<span class="tk-t${l.t || l.side === i ? '' : ' tk-t--o'}">${C.logo(k, 32)}${C.tshort(k)}</span>`;
       return `<li class="tk-leg tk-leg--${l.st}" style="--g:${C.GCOL[m.g]}">
-        <div class="tk-match"><p class="tk-m">${side(m.a, 0)}<i>vs</i>${side(m.b, 1)}</p>
+        <div class="tk-match">${href ? `<a class="tk-m" href="${href}">` : '<p class="tk-m">'}${side(m.a, 0)}<i>vs</i>${side(m.b, 1)}${href ? '</a>' : '</p>'}
           <p class="tk-g"><b class="tk-chip">${C.gmark(m.g)}${C.GAME[m.g]}</b>${esc(m.ev)}</p></div>
-        <div class="tk-pick"><p class="tk-p"><b>${l.t ? esc(l.t) : 'Победа ' + esc(C.tshort(l.side ? m.b : m.a))}</b><span class="num">${l.odds.toFixed(2)}</span></p>
+        <div class="tk-pick"><p class="tk-p"><b>${l.t ? esc(l.t) : 'Победа ' + esc(C.tshort(l.side ? m.b : m.a))}</b>${b.legs.length > 1 ? `<span class="num">${l.odds.toFixed(2)}</span>` : ''}</p>
           <p class="tk-when">${I(ic)}${esc(l.txt)}${lab ? ', ' + lab : ''}</p></div>
       </li>`;
     }).join('');

@@ -62,7 +62,7 @@
 .kbtn--ghost{ font:var(--w-b) var(--t-s)/1.2 var(--f-text); text-transform:none; background:transparent; color:var(--ink); box-shadow:inset 0 0 0 2px var(--ink); clip-path:none; padding:0 20px; }
 .kbtn--ghost:hover{ background:var(--paper-2); }
 .kbtn:focus-visible{ outline:2px solid var(--ink); outline-offset:3px; }
-.klink{ display:inline-flex; align-items:center; min-height:44px; margin:-12px 0; font-size:var(--t-xs); font-weight:var(--w-b); color:var(--ink); text-decoration:underline; text-underline-offset:3px; }
+.klink{ display:inline-flex; }
 .klink:hover{ color:var(--accent-hover); }
 
 /* схемы: линии чернилами, плашки акцентом */
@@ -91,7 +91,6 @@
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 20px no-repeat; }
 
 /* селфи стоит в ряду одно: подпись встаёт сбоку, без пустой клетки */
-.proof-grid .print[data-kind="SELFIE"]:nth-child(odd):last-child{ grid-column:1 / -1; grid-template-columns:repeat(2, minmax(0,1fr)); column-gap:var(--s4); align-items:start; }
 
 /* ---------- шаги 2–3: зона загрузки ---------- */
 .drop{ position:relative; display:grid; min-height:260px; padding:var(--s5); border:3px dashed var(--ink); background:var(--field); transition:background-color var(--dur) var(--ease), border-color var(--dur) var(--ease); }
@@ -170,7 +169,11 @@
 .proof::after{ content:""; position:absolute; inset:0; z-index:-1; background:var(--kyc-board); }
 .proof:empty{ display:none; }
 .proof-h{ font:var(--w-x) var(--t-m)/1.1 var(--f-display); text-transform:uppercase; }
-.proof-grid{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:var(--s4); align-items:start; }
+.proof-grid{ display:grid; gap:var(--s3); }
+/* три фото, три одинаковые строки: оттиск слева, подпись справа */
+.proof .print{ grid-template-columns:132px minmax(0,1fr); align-items:center; gap:var(--s4); }
+.proof .print .print-img{ aspect-ratio:3 / 2; }
+.proof .print-sheet{ --m:12px; --l:7px; }
 .proof .print figcaption b{ color:var(--on-night); }
 .proof .print figcaption span{ color:var(--on-night-2); }
 .proof .print.is-empty .print-sheet{ background:color-mix(in oklab, var(--paper) 10%, var(--night)); }
@@ -218,7 +221,7 @@
 .kst{ display:grid; grid-template-columns:minmax(0,1fr); justify-items:start; gap:var(--s4); animation:stp-in 320ms var(--ease) backwards; }
 .kst-k{ font-size:var(--t-xs); font-weight:var(--w-b); color:var(--ink-3); }
 .kst-h{ font:var(--w-x) var(--t-l)/1.15 var(--f-display); text-transform:uppercase; letter-spacing:-.02em; outline:none; }
-.kst--ok .kst-h{ color:var(--ink); text-decoration:underline; text-decoration-color:var(--accent); text-decoration-thickness:.14em; text-underline-offset:.12em; }
+.kst--ok .kst-h{ color:var(--ink); }
 .kst-eta{ font-size:var(--t-m); line-height:1.4; max-width:44ch; }
 .kst-next{ display:grid; gap:var(--s3); margin-top:var(--s2); list-style:none; }
 .kst-next li{ display:flex; align-items:center; gap:var(--s4); font-weight:var(--w-m); }
@@ -251,7 +254,7 @@
 @media (max-width:860px){
   .kyc-body{ grid-template-columns:minmax(0,1fr); }
   .proof{ position:relative; top:0; }
-  .proof-grid{ grid-template-columns:repeat(3, minmax(0,1fr)); }
+  .proof-grid{ grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); }
   .drop-file{ grid-template-columns:minmax(0,1fr); }
   /* шаги: номера квадратами, подпись только у текущего */
   .ks > button, .ks-in{ justify-content:center; padding:0 12px; height:52px; }
@@ -292,7 +295,6 @@
   .stp-nav [data-next]{ flex:1; max-width:320px; white-space:normal; text-align:center; line-height:1.2; padding:8px 18px; }
   .kst-acts .kbtn{ white-space:normal; text-align:center; line-height:1.2; padding:8px 22px; }
   .proof{ padding:var(--s4); }
-    .proof-grid{ grid-template-columns:repeat(2, minmax(0,1fr)); gap:var(--s3); }
   .print-sheet{ --m:14px; --l:8px; }
   .kst-acts, .kst-acts .kbtn{ width:100%; }
 }

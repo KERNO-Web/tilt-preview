@@ -23,8 +23,8 @@
     const k = (C.read('tilt:kyc', null) || {}).status || 'NONE';
     const K = { NONE: ['Не пройдена', 'Пройти'], DRAFT: ['Не отправлена', 'Продолжить'], PENDING: ['На проверке', 'Статус заявки'], VERIFIED: ['Пройдена', 'Документы'], REJECTED: ['Отклонена', 'Отправить заново'], RESUBMIT: ['Нужны документы', 'Дослать'] }[k] || ['Не пройдена', 'Пройти'];
     const box = (t, v, s) => `<div class="ms"><dt>${t}</dt><dd><b>${v}</b><span>${s}</span></dd></div>`;
-    $('#pf-stats').innerHTML = box('Демо-счёт', `${C.money(C.balance())} DEMO`, 'для игры, не выводится')
-      + box(`${C.coin('USDT', 20)}Счёт USDT`, `${C.fmtUsdt(C.usdt() / 100)} USDT`, '<a href="wallet.html">Пополнить или вывести</a>')
+    $('#pf-stats').innerHTML = box('Демо-счёт', `${C.money(C.balance())} DEMO`, 'Для игры, не выводится')
+      + box(`${C.coin('USDT', 20)}Счёт USDT`, `${C.fmtUsdt(C.usdt() / 100)} USDT`, '<a href="wallet.html">Открыть кошелёк</a>')
       + box('Верификация', K[0], `<a href="kyc.html">${K[1]}</a>`)
       + box('Рейтинг за неделю', R.inIt ? `${R.me.place} место` : 'Пока нет', '<a href="rating.html">Вся таблица</a>');
   }

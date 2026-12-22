@@ -1,8 +1,8 @@
 /* Профиль и рейтинг: собраны из полосы «Моих ставок», чёрной панели кошелька и белого листа истории */
 .mb-stats--4{ grid-template-columns:repeat(4, minmax(0,1fr)); }
+.mb-stats--4 .ms dd{ flex-direction:column; align-items:flex-start; gap:var(--s2); }
 .mb-stats--4 .ms dd > b{ font-size:1.375rem; }
 .ms dt .coin{ margin-right:8px; }
-.ms a{ color:var(--on-night); font-weight:var(--w-b); text-decoration:underline; text-underline-offset:4px; }
 
 .pf{ display:grid; grid-template-columns:minmax(0,1fr) 440px; gap:var(--s8); align-items:start; padding-top:var(--s5); padding-bottom:var(--s8); }
 .pf--guest{ grid-template-columns:minmax(0,1fr); }

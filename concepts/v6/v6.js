@@ -47,6 +47,22 @@
     G.tours.forEach((t) => t.matches.forEach((mt) => { MATCH[mt.id] = Object.assign({ game: g, tour: t.name }, mt); }));
   }
 
+  /* идущие и сыгранные матчи: ставить нельзя, но страница матча у них есть */
+  const PAST = {};
+  for (const g in D.GAMES) {
+    const G = D.GAMES[g];
+    G.live.forEach((l) => { PAST[l.id] = { id: l.id, game: g, tour: l.tour, a: l.a, b: l.b, st: 'live', sc: l.sc.split(':').map(Number), part: l.part, bo: 3 }; });
+    G.results.forEach(([d, a, sa, sb, b, me], i) => { const id = g[0] + 'r' + (i + 1); PAST[id] = { id, game: g, tour: G.tours[i % G.tours.length].name, a, b, st: 'done', sc: [sa, sb], when: d, me, bo: sa + sb === 1 ? 1 : 3 }; });
+  }
+  /* история команд для страницы матча: демо-данные, каждая команда сыграла с тремя соседями по списку */
+  for (const g in D.GAMES) {
+    const G = D.GAMES[g], T = [...new Set([G.motd.match, ...G.tours.flatMap((t) => t.matches), ...G.live].flatMap((m) => [m.a, m.b]))];
+    for (let r = 1; r <= 2; r++) T.forEach((a, i) => { const b = T[(i + r) % T.length], id = `${g[0]}h${r}${i}`; if (a === b) return;
+      PAST[id] = { id, game: g, tour: G.tours[(i + r) % G.tours.length].name, a, b, st: 'done', sc: [[2, 0], [1, 2], [2, 1], [0, 2]][(i * 3 + r) % 4], when: `${20 - r * 3 - (i % 3)} декабря`, bo: 3 }; });
+  }
+  const FIND = (id) => MATCH[id] || PAST[id];
+  const mhref = (id) => `match.html?id=${id}`;
+
   /* ---------- рынки матча: победа в матче и ещё mt.more, которые раскрываются под строкой ---------- */
   const r2 = (v) => Math.max(1.05, Math.round(v * 100) / 100);
   function markets(mt) {
@@ -65,9 +81,10 @@
   }
 
   /* ---------- состояние ---------- */
+  const PAGE = document.body.dataset.view || 'home', MID = Q.get('id') || 'c1';   // home — линия, match — страница одного матча
   const state0 = Q.get('state') || 'empty';
   const S = {
-    game: ['cs2', 'dota', 'lol'].includes(Q.get('game')) ? Q.get('game') : 'cs2',
+    game: PAGE === 'match' && FIND(MID) ? FIND(MID).game : ['cs2', 'dota', 'lol'].includes(Q.get('game')) ? Q.get('game') : 'cs2',
     acc: C.account(),
     legs: [],           // { id, side: 'a'|'b', mk: 'win'|ключ рынка, k, t, old? }
     open: '',           // матч, у которого раскрыты рынки
@@ -187,10 +204,11 @@
     return `<button class="odd odd--${side}${fresh}" type="button" data-pick="${mt.id}" data-side="${side}" data-mk="win" aria-pressed="${on}" aria-label="Победа ${tn(team)}, коэффициент ${k2(k)}">${nm}<b class="num">${k2(k)}</b></button>`;
   }
   const moreBtn = (mt, cls) => (mt.closed ? `<span class="${cls}"></span>`
-    : `<button class="${cls}" type="button" data-open="${mt.id}" aria-expanded="${S.open === mt.id}" aria-label="${tn(mt.a)} vs ${tn(mt.b)}, ещё рынков: ${mt.more}">+${mt.more}<span class="more-w">&nbsp;${plural(mt.more, 'рынок', 'рынка', 'рынков')}</span>${I('chevron-right', 'ic ic--s chev')}</button>`);
+    : `<button class="${cls}" type="button" data-open="${mt.id}" aria-expanded="${S.open === mt.id}" aria-label="${tn(mt.a)} vs ${tn(mt.b)}, ещё рынков: ${mt.more}"><span>+${mt.more}<span class="more-w">&nbsp;${plural(mt.more, 'рынок', 'рынка', 'рынков')}</span></span>${I('chevron-right', 'ic ic--s chev')}</button>`);
   function panel(mt) {
     return `<div class="mks">${markets(mt).map((m) => `<div class="mk"><span class="mk-n">${m.name}</span><div class="mk-o">${['a', 'b'].map((sd, i) =>
-      `<button class="odd odd--mk" type="button" data-pick="${mt.id}" data-side="${sd}" data-mk="${m.key}" aria-pressed="${picked(mt.id, sd, m.key)}"><span>${m.o[i]}</span><b class="num">${k2(m.k[i])}</b></button>`).join('')}</div></div>`).join('')}</div>`;
+      `<button class="odd odd--mk" type="button" data-pick="${mt.id}" data-side="${sd}" data-mk="${m.key}" aria-pressed="${picked(mt.id, sd, m.key)}"><span>${m.o[i]}</span><b class="num">${k2(m.k[i])}</b></button>`).join('')}</div></div>`).join('')}
+      <a class="btn btn--s" href="${mhref(mt.id)}">Страница матча</a></div>`;
   }
   function row(mt) {
     const w = when(mt), open = S.open === mt.id;
@@ -212,14 +230,53 @@
     if (XD.full) return `<section class="xd xd--shut" aria-labelledby="xd-h"><div class="xd-h"><h3 class="tag" id="xd-h">Экспресс дня</h3><p class="xd-s">На сегодня приём закрыт: на&nbsp;этот экспресс уже поставили много. Завтра будет новый</p></div></section>`;
     const all = isXd();
     return `<section class="xd" aria-labelledby="xd-h">
-      <div class="xd-h"><h3 class="tag" id="xd-h">Экспресс дня</h3><p class="xd-s">Фавориты матчей дня в&nbsp;CS2, Dota&nbsp;2 и&nbsp;LoL${XP ? `. Если сыграет, коэффициент выше на&nbsp;${XP}%` : ''}</p><p class="xd-k">${XP ? `<span class="xd-b num">+${XP}%</span>` : ''}коэф. <b class="num" data-xk>${xk()}</b></p></div>
+      <div class="xd-h"><h3 class="tag" id="xd-h">Экспресс дня</h3><p class="xd-k"><b class="num" data-xk>${xk()}</b>${XP ? `<span class="xd-b num">+${XP}%</span>` : ''}</p></div>
       <ul class="xd-l">${P.map((p) => { const mt = MATCH[p.id], t = p.side === 'a' ? mt.a : mt.b, k = p.side === 'a' ? mt.k1 : mt.k2;
-        return `<li><button class="xd-o" type="button" data-pick="${p.id}" data-side="${p.side}" data-mk="win" aria-pressed="${picked(p.id, p.side, 'win')}" aria-label="Победа ${tn(t)}, коэффициент ${k2(k)}">${gmark(mt.game)}${logo(t, 28)}<span class="xd-t"><b>${tn(t)}</b><small>${tn(mt.a)} vs ${tn(mt.b)}, ${mt.time}</small></span><b class="num">${k2(k)}</b></button></li>`; }).join('')}</ul>
-      <button class="xd-go" type="button" data-xd${all ? ' disabled' : ''}>${all ? 'Уже в купоне' : S.legs.some((l) => !P.some((p) => p.id === l.id && p.side === l.side && l.mk === 'win')) ? 'Заменить купон на экспресс дня' : 'Собрать в купон'}</button>
+        return `<li><button class="xd-o" type="button" data-pick="${p.id}" data-side="${p.side}" data-mk="win" aria-pressed="${picked(p.id, p.side, 'win')}" aria-label="Победа ${tn(t)}, ${D.GAMES[mt.game].name}, коэффициент ${k2(k)}">${logo(t, 28)}<span class="xd-t"><b>${tn(t)}</b><small>${gmark(mt.game)}${mt.time}</small></span><b class="num">${k2(k)}</b></button></li>`; }).join('')}</ul>
+      <button class="xd-go" type="button" data-xd${all ? ' disabled' : ''}>${all ? 'В купоне' : S.legs.length ? 'Заменить' : 'В купон'}</button>
     </section>`;
   }
 
+  /* ---------- страница матча: афиша, все рынки, прошлые матчи команд ---------- */
+  const share = (mt) => Math.round((1 / mt.k1) / (1 / mt.k1 + 1 / mt.k2) * 100);
+  const form = (team, g) => Object.values(PAST).filter((x) => x.game === g && x.st === 'done' && (x.a === team || x.b === team)).slice(0, 3);
+  function mapsOf(x) {   // счёт по картам для идущих и сыгранных: сыграно sc[0] + sc[1] карт
+    const word = x.game === 'cs2' ? 'Карта' : 'Игра', [sa, sb] = x.sc, W = sa >= sb ? 'a' : 'b', L = W === 'a' ? 'b' : 'a', lo = Math.min(sa, sb), out = [];
+    for (let i = 0; i < Math.max(sa, sb); i++) { out.push(W); if (i < lo) out.push(L); }   // проигравший не может взять последнюю карту серии
+    if (x.st === 'live') out.push('');
+    return out.map((w, i) => ({ n: `${word} ${i + 1}`, w }));
+  }
+  function renderMatch() {
+    const x = FIND(MID) || MATCH.c1, open = !!MATCH[x.id] && !x.closed, live = x.st === 'live', done = x.st === 'done', G = D.GAMES[x.game], w = open || x.closed ? when(x) : '';
+    document.title = `${tn(x.a)} vs ${tn(x.b)}, TILT`;
+    const mid = done || live ? `<b class="mh-sc num">${x.sc[0]}<i>:</i>${x.sc[1]}</b><span>${live ? `<i class="dot" aria-hidden="true"></i>${x.part}` : 'Завершён'}</span>` : `<b class="mh-tm num">${x.time}</b><span>${w && w !== DAY[x.day] ? w : DAY[x.day]}</span>`;
+    $('#mh').innerHTML = `<div class="mh-top"><a class="btn btn--s btn--night" href="index.html?game=${x.game}">${I('chevron-left', 'ic ic--s')}Все матчи</a><p>${gmark(x.game)}<b>${x.tour}</b><span>BO${x.bo}</span></p></div>
+      <h1 class="sr">${tn(x.a)} vs ${tn(x.b)}, ${x.tour}</h1>
+      <div class="mh-t"><p class="${done && x.sc[0] < x.sc[1] ? 'is-lost' : ''}">${logo(x.a, 88)}<b>${tn(x.a)}</b></p><div class="mh-m">${mid}</div><p class="mt-b${done && x.sc[1] < x.sc[0] ? ' is-lost' : ''}">${logo(x.b, 88)}<b>${tn(x.b)}</b></p></div>`;
+    let h = '';
+    if (open) {
+      const p = share(x), dots = Array.from({ length: 40 }, (_, i) => `<i${i < Math.round(p / 2.5) ? ' class="on"' : ''}></i>`).join('');
+      const big = (sd, t, k) => `<button class="odd odd--big" type="button" data-pick="${x.id}" data-side="${sd}" data-mk="win" aria-pressed="${picked(x.id, sd, 'win')}" aria-label="Победа ${tn(t)}, коэффициент ${k2(k)}"><span class="nm">${logo(t, 36)}<span>${tn(t)}</span></span><b class="num">${k2(k)}</b></button>`;
+      const row = (m) => `<div class="mt-r"><span class="mk-n">${m.name}</span>${['a', 'b'].map((sd, i) => `<button class="odd odd--mk" type="button" data-pick="${x.id}" data-side="${sd}" data-mk="${m.key}" aria-pressed="${picked(x.id, sd, m.key)}" aria-label="${m.name}: ${m.o[i]}, коэффициент ${k2(m.k[i])}"><span>${m.o[i]}</span><b class="num">${k2(m.k[i])}</b></button>`).join('')}</div>`;
+      h = `<section aria-labelledby="mw-h"><div class="res-h"><h2 class="h2" id="mw-h">Победа в матче</h2></div>
+          <div class="mt-win">${big('a', x.a, x.k1)}${big('b', x.b, x.k2)}</div>
+          <div class="mt-p"><b class="num">${p}%</b><span class="mt-dots" role="img" aria-label="Шанс по коэффициентам: ${tn(x.a)} ${p}%, ${tn(x.b)} ${100 - p}%">${dots}</span><b class="num">${100 - p}%</b><small>Шанс на победу по коэффициентам</small></div></section>
+        <section class="mt-s" aria-labelledby="mm-h"><div class="res-h"><h2 class="h2" id="mm-h">Другие рынки</h2></div>${markets(x).map(row).join('')}</section>`;
+    } else {
+      const ms = done || live ? mapsOf(x) : [];
+      h = `<section aria-labelledby="mw-h"><div class="res-h"><h2 class="h2" id="mw-h">${done ? 'Итог по картам' : live ? 'Матч идёт' : 'Ставки закрыты'}</h2></div>
+        ${ms.length ? `<ul class="mt-maps">${ms.map((m) => `<li><span>${m.n}</span><b class="${m.w === 'a' ? 'w' : ''}">${tn(x.a)}</b><em>${m.w ? '' : '<i class="dot" aria-hidden="true"></i>идёт'}</em><b class="${m.w === 'b' ? 'w' : ''}">${tn(x.b)}</b></li>`).join('')}</ul>` : ''}
+        <p class="mt-note">${done ? (x.me && C.isDemo() ? (x.me.win ? `Твоя ставка сыграла, выплата ${money(x.me.win, 'DEMO')} DEMO` : 'Твоя ставка на этот матч не сыграла') : 'Ставки на этот матч рассчитаны') : 'Матч начался, ставки больше не принимаются'}</p>
+        <a class="btn btn--ink mt-go" href="${done && x.me && C.isDemo() ? '../v5/bets.html' : 'index.html?game=' + x.game}">${done && x.me && C.isDemo() ? 'Открыть Мои ставки' : 'К открытым матчам'}</a></section>`;
+    }
+    const col = (t) => { const L = form(t, x.game).filter((r) => r.id !== x.id);
+      return `<div class="mt-f"><h3 class="h3">${logo(t, 28)}${tn(t)}</h3>${L.length ? `<ul>${L.map((r) => { const me = r.a === t, my = r.sc[me ? 0 : 1], op = r.sc[me ? 1 : 0]; return `<li><a href="${mhref(r.id)}"><b class="mt-wl${my > op ? ' is-w' : ''}">${my > op ? 'Победа' : 'Поражение'}</b><span>${tn(me ? r.b : r.a)}</span><b class="num">${my}:${op}</b></a></li>`; }).join('')}</ul>` : '<p>Прошлых матчей пока нет</p>'}</div>`; };
+    h += `<section class="mt-s" aria-labelledby="mf-h"><div class="res-h"><h2 class="h2" id="mf-h">Прошлые матчи</h2></div><div class="mt-form">${col(x.a)}${col(x.b)}</div></section>`;
+    $('#line').innerHTML = h;
+  }
+
   function renderLine() {
+    if (PAGE === 'match') { renderMatch(); return; }
     const G = D.GAMES[S.game];
     $('#line-h').textContent = 'Матчи ' + G.name;
     let h = `<div class="grp grp--day${S.open === G.motd.match.id ? ' is-open' : ''}"><div class="grp-h"><span class="grp-n"><span class="tag">Матч дня</span>${G.motd.tour}</span></div>${row(MATCH[G.motd.match.id])}</div>`;
@@ -232,17 +289,17 @@
     const pk = (sd, t, k) => `<button class="pk pk--${sd}" type="button" data-pick="${M.id}" data-side="${sd}" data-mk="win" aria-pressed="${picked(M.id, sd, 'win')}" aria-label="Победа ${tn(t)}, коэффициент ${k2(k)}"><span>Победа ${tn(t)}</span><b class="num">${k2(k)}</b></button>`;
     $('#motd').innerHTML = `<div class="motd-top"><span class="tag">Матч дня</span><p class="motd-i"><b>${G.motd.tour}</b>BO${M.bo}, ${DAY[M.day]}</p>
         <p class="motd-c"><b class="num">${M.time}</b>${mw && !M.day ? mw : ''}</p></div>
-      <div class="motd-t"><p>${logo(M.a, 64)}<b>${tn(M.a)}</b></p><i>vs</i><p class="mt-b">${logo(M.b, 64)}<b>${tn(M.b)}</b></p></div>
-      <div class="picks">${pk('a', M.a, M.k1)}${pk('b', M.b, M.k2)}</div>${moreBtn(M, 'motd-m')}`;
-    $('#live').innerHTML = `<div class="res-h"><h2 class="h2">Идут сейчас</h2><span class="res-s">приём ставок закрыт</span></div><ul>${G.live.map((l) => `<li class="rrow">
+      <div class="motd-t"><p>${logo(M.a, 64)}<b>${tn(M.a)}</b></p><a class="btn btn--s btn--night" href="${mhref(M.id)}" aria-label="Все рынки матча: ${M.more + 1}">${M.more + 1} ${plural(M.more + 1, 'рынок', 'рынка', 'рынков')}</a><p class="mt-b">${logo(M.b, 64)}<b>${tn(M.b)}</b></p></div>
+      <div class="picks">${pk('a', M.a, M.k1)}${pk('b', M.b, M.k2)}</div>`;
+    $('#live').innerHTML = `<div class="res-h"><h2 class="h2">Идут сейчас</h2><span class="res-s">приём ставок закрыт</span></div><ul>${G.live.map((l) => `<li><a class="rrow" href="${mhref(l.id)}">
       <span class="rd"><i class="dot" aria-hidden="true"></i>${l.part}</span>
       <span class="rm"><span class="ra w">${tn(l.a)}${logo(l.a, 28)}</span><b class="rs num">${l.sc.replace(':', '&nbsp;:&nbsp;')}</b><span class="rb w">${logo(l.b, 28)}${tn(l.b)}</span></span>
-      <span class="rme">${l.tour}</span></li>`).join('')}</ul>`;
-    $('#results').innerHTML = G.results.map(([d, a, sa, sb, b, me]) => `<li class="rrow">
+      <span class="rme">${l.tour}</span></a></li>`).join('')}</ul>`;
+    $('#results').innerHTML = G.results.map(([d, a, sa, sb, b, me], i) => `<li><a class="rrow" href="${mhref(S.game[0] + 'r' + (i + 1))}">
       <span class="rd">${d}</span>
       <span class="rm"><span class="ra${sa > sb ? ' w' : ''}">${tn(a)}${logo(a, 28)}</span><b class="rs num">${sa}&nbsp;:&nbsp;${sb}</b><span class="rb${sb > sa ? ' w' : ''}">${logo(b, 28)}${tn(b)}</span></span>
-      <span class="rme">${me && C.isDemo() ? (me.win ? `<span class="pos">Выплата ${money(me.win, 'DEMO')} DEMO</span>` : 'Твоя ставка не&nbsp;сыграла') : ''}</span>
-    </li>`).join('');
+      <span class="rme">${me && C.isDemo() ? (me.win ? `<span class="pos">Выплата ${money(me.win, 'DEMO')} DEMO</span>` : 'Ставка не&nbsp;сыграла') : ''}</span>
+    </a></li>`).join('');
   }
 
   /* ---------- купон ---------- */
@@ -335,7 +392,7 @@
   /* плашка над режимом: собран экспресс дня — что даёт и чем ограничен; состав сломали — что пропало и как вернуть */
   function xdNote() {
     if (isXd()) { S.xdWas = true; return `<p class="xd-n">${I('trending-up', 'ic ic--s')}<span><b>${XP ? `Экспресс дня: коэффициент выше на&nbsp;${XP}%` : 'Это экспресс дня'}</b>${XP ? 'Состав менять нельзя' : 'Готовый купон'}${XCAP[S.acc] ? `, ставка до&nbsp;${money(XCAP[S.acc], S.acc)} ${S.acc}` : ''}</span></p>`; }
-    if (XP && S.xdWas && S.legs.length) return `<p class="xd-n xd-n--off">${I('trending-down', 'ic ic--s')}<span><b>Надбавка +${XP}% пропала</b>${S.mode !== 'express' ? 'Она только для ставки экспрессом' : 'Купон уже не совпадает с экспрессом дня. Вернуть состав: «Собрать в купон» в экспрессе дня'}</span></p>`;
+    if (XP && S.xdWas && S.legs.length) return `<p class="xd-n xd-n--off">${I('trending-down', 'ic ic--s')}<span><b>Надбавка +${XP}% пропала</b>${S.mode !== 'express' ? 'Она только для ставки экспрессом' : 'Купон уже не совпадает с экспрессом дня. Чтобы вернуть, собери его заново'}</span></p>`;
     return '';
   }
 
@@ -368,7 +425,7 @@
     offCheck();
   }
 
-  function renderAll() { renderTabs(); renderLine(); renderSlip(); renderBar(); }
+  function renderAll() { if (PAGE === 'home') renderTabs(); renderLine(); renderSlip(); renderBar(); }
 
   /* ---------- шторка: пока открыта, страница под ней заблокирована ---------- */
   const narrow = matchMedia('(max-width:1100px)');
@@ -378,7 +435,7 @@
     const was = document.body.classList.contains('sheet-open'), slip = $('#slip');
     document.body.classList.toggle('sheet-open', open);
     $('.sheet-bg').hidden = !open;
-    UNDER.forEach((q) => { $(q).inert = open; });
+    UNDER.forEach((q) => { const n = $(q); if (n) n.inert = open; });
     if (open) { slip.setAttribute('role', 'dialog'); slip.setAttribute('aria-modal', 'true'); const x = $('.slip-x'); if (x) x.focus({ preventScroll: true }); }
     else if (was) { slip.removeAttribute('role'); slip.removeAttribute('aria-modal'); const b = $('#mbar'); if (!b.hidden) b.focus({ preventScroll: true }); }
   }
@@ -427,7 +484,7 @@
       if (banner && S.open) $('.grp--day').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
       return;
     }
-    const g = t.closest('.gtab');
+    const g = t.closest('button.gtab');
     if (g) {
       S.game = g.dataset.game; S.fresh = {}; S.open = '';
       document.documentElement.dataset.game = S.game;
@@ -500,7 +557,7 @@
   function drift() {
     if (S.busy) return;
     const G = D.GAMES[S.game];
-    const pool = [G.motd.match, ...G.tours.flatMap((t) => t.matches)].map((m) => MATCH[m.id]).filter((m) => !m.closed);
+    const pool = PAGE === 'match' ? [MATCH[MID]].filter((m) => m && !m.closed) : [G.motd.match, ...G.tours.flatMap((t) => t.matches)].map((m) => MATCH[m.id]).filter((m) => !m.closed);
     const mine = pool.filter((m) => S.legs.some((l) => l.id === m.id));   // матчи из купона двигаются чаще
     const mt = mine.length && Math.random() < 0.35 ? mine[Math.floor(Math.random() * mine.length)] : pool[Math.floor(Math.random() * pool.length)];
     if (!mt) return;

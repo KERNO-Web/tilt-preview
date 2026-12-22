@@ -298,7 +298,7 @@
       function xdBlock(x) {
         const r = Number(x.payout.amount) / Math.max(1, Number(x.maxPayout.amount));
         return `<section aria-labelledby="ov-x"><div class="sec-h"><h2 class="h3" id="ov-x">Экспресс дня</h2><span>${!x.enabled ? 'снят с главной, новые ставки не принимаем' : x.full ? 'потолок выплаты достигнут, новые ставки не принимаем' : `на главной, +${x.boostPercent}% к коэффициенту`}</span>
-            <div class="ph-a"><a class="lnk" href="#settings">Настройки</a></div></div>
+            <div class="ph-a"><a class="b b--s" href="#settings">Настройки</a></div></div>
           <div class="xdr">
             <p class="xdr-l">${x.legs.map(esc).join(' + ')}<b class="num">коэф. ${esc(x.odds)}</b></p>
             <dl class="xdr-s"><div><dt>Ставок</dt><dd class="num">${num(x.bets)}</dd></div><div><dt>Поставили</dt><dd class="num">${M(x.stake, { whole: true })}</dd></div><div><dt>Если зайдёт, выплатим</dt><dd class="num">${M(x.payout, { whole: true })}</dd></div></dl>
@@ -329,8 +329,15 @@
           d.xday && d.xday.enabled && Number(d.xday.payout.amount) >= 0.8 * Number(d.xday.maxPayout.amount) && ['!', `Экспресс дня: если зайдёт, выплатим ${M(d.xday.payout)} при потолке ${M(d.xday.maxPayout)}`, '#settings', 'Изменить потолок'],
           d.unmatched && [d.unmatched, plural(d.unmatched, 'матч статистики не сопоставлен', 'матча статистики не сопоставлены', 'матчей статистики не сопоставлены'), '#sources', 'Привязать'],
         ].filter(Boolean);
+        const todo = [
+          q.kyc.count && [q.kyc.count, `${plural(q.kyc.count, 'заявка ждёт', 'заявки ждут', 'заявок ждут')} проверки личности, самая старая ${waited(q.kyc.oldestAt)}`, '#kyc', 'Проверить'],
+          q.withdrawals.count && [q.withdrawals.count, `${plural(q.withdrawals.count, 'вывод ждёт', 'вывода ждут', 'выводов ждут')} отправки на ${M(q.withdrawals.amount)}, самый старый ${waited(q.withdrawals.oldestAt)}`, '#payments', 'Открыть выводы'],
+        ].filter(Boolean);
+        const list = (rows, hot) => rows.map(([n, t, href, cta]) => `<a class="al${hot ? ' al--hot' : ''}" href="${href}"><b>${n}</b><span>${t}</span><em class="b b--s">${cta}</em></a>`).join('');
         box.innerHTML = `
           <div class="ov">
+            <section aria-labelledby="ov-a"><div class="sec-h"><h2 class="h3" id="ov-a">Ждёт тебя</h2>${al.length + todo.length ? `<span>${al.length + todo.length} ${plural(al.length + todo.length, 'пункт', 'пункта', 'пунктов')}, тревоги выделены</span>` : ''}</div>
+              ${al.length + todo.length ? `<div class="als">${list(al, true)}${list(todo)}</div>` : empty({ sm: true, title: 'Всё разобрано', text: 'Расчёты, выплаты и вебхуки сходятся' })}</section>
             <section class="cp ov-top" aria-labelledby="ov-h">
               <div class="ov-h"><div><b id="ov-h">Деньги ${P[period][1]}</b></div>
                 <div class="seg" role="group" aria-label="Период">${Object.entries(P).map(([k, [t]]) => `<button type="button" data-p="${k}" aria-pressed="${k === period}">${t}</button>`).join('')}</div></div>
@@ -348,18 +355,9 @@
                 <div class="ov-st"><dt>Выводы, ${d.withdrawals.count}</dt><dd>${amt(d.withdrawals.amount, { whole: true })}<small>USDT</small></dd>${delta(Number(d.withdrawals.amount), Number(d.prev.withdrawals.amount))}</div>
               </dl>
             </section>
-            <section aria-labelledby="ov-a"><div class="sec-h"><h2 class="h3" id="ov-a">Тревоги</h2>${al.length ? `<span>${al.length} ${plural(al.length, 'пункт', 'пункта', 'пунктов')}, сверху самое срочное</span>` : ''}</div>
-              ${al.length ? `<div class="als">${al.map(([n, t, href, cta]) => `<a class="al" href="${href}"><b>${n}</b><span>${t}</span><em>${cta}${I('arrow-right')}</em></a>`).join('')}</div>` : empty({ sm: true, title: 'Тревог нет', text: 'Расчёты, выплаты и вебхуки сходятся' })}</section>
-            ${d.xday ? xdBlock(d.xday) : ''}
             <div class="ov-row">
-              <section aria-labelledby="ov-q"><div class="sec-h"><h2 class="h3" id="ov-q">Очереди</h2><span>то, что ждёт человека</span></div>
-                <div class="qs">
-                  <a class="qcard" href="#kyc"><span>Ждут проверки KYC</span><b class="qcard-n${q.kyc.count ? ' hot' : ''}">${q.kyc.count}</b>
-                    <small>${q.kyc.count ? `Самая старая ждёт ${waited(q.kyc.oldestAt)}` : 'Все заявки проверены'}</small><em>Открыть очередь ${I('arrow-right')}</em></a>
-                  <a class="qcard" href="#payments"><span>Ждут вывода</span><b class="qcard-n${q.withdrawals.count ? ' hot' : ''}">${q.withdrawals.count}</b>
-                    <small>${q.withdrawals.count ? `На ${M(q.withdrawals.amount)}, самый старый ждёт ${waited(q.withdrawals.oldestAt)}` : 'Очередь пуста'}</small><em>Открыть выводы ${I('arrow-right')}</em></a>
-                </div></section>
-              <section aria-labelledby="ov-b"><div class="sec-h"><h2 class="h3" id="ov-b">Расход API</h2><span>за месяц, по бюджету провайдера</span><div class="ph-a"><a class="lnk" href="#sources">Источники</a></div></div>
+              ${d.xday ? xdBlock(d.xday) : ''}
+              <section aria-labelledby="ov-b"><div class="sec-h"><h2 class="h3" id="ov-b">Расход API</h2><span>за месяц, по бюджету провайдера</span><div class="ph-a"><a class="b b--s" href="#sources">Источники</a></div></div>
                 <div class="bud">${d.providers.length ? d.providers.map((p) => { const r = p.monthUsed / p.monthBudget; return `<div class="bud-r"><b>${esc(p.title)}</b>
                   <div class="bar${r >= 0.95 ? ' full' : r >= 0.8 ? ' warn' : ''}" role="meter" aria-valuemin="0" aria-valuemax="${p.monthBudget}" aria-valuenow="${p.monthUsed}" aria-label="${esc(p.title)}: израсходовано ${Math.round(r * 100)}%"><i style="width:${Math.min(100, r * 100)}%"></i></div>
                   <span class="bud-n">${num(p.monthUsed)} из ${num(p.monthBudget)}</span>
