@@ -289,7 +289,11 @@ button.more{ background:none; padding:0 8px 0 12px; } .mo-s{ display:none; }
 
 /* сцена */
 .poster{ position:relative; height:var(--scene); }
-.fig{ position:absolute; bottom:-22px; width:384px; height:calc(100% + 18px); pointer-events:none; opacity:0; transition:opacity .4s var(--ease); } .fig.is-on{ opacity:1; } .fig--b[data-hero="pudge"]{ width:348px; right:-22px; }
+.fig{ position:absolute; bottom:-22px; width:384px; height:calc(100% + 18px); pointer-events:none; opacity:0; --sx:-46px; --k:1; transform-origin:50% 100%; transform:translateX(calc(var(--sx) + var(--px,0)*7px)) scale(var(--k)); transition:opacity .28s var(--ease),transform .5s var(--ease),filter .4s var(--ease); } .fig--b{ --sx:46px; } .fig.is-on{ opacity:1; --sx:0px; } .fig--b[data-hero="bounty"]{ width:322px; right:-18px; }
+.poster[data-side="a"] .fig--a,.poster[data-side="b"] .fig--b{ --k:1.045; z-index:1; } .poster[data-side="a"] .fig--b,.poster[data-side="b"] .fig--a{ --k:.96; filter:grayscale(1); }
+/* осколки за героями, как на прежних постерах */
+.shards{ position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; transform:translateX(calc(var(--px,0)*-9px)); }
+.sh{ transition:fill .5s var(--ease); } .sh--a{ fill:var(--accent); } .sh--b{ fill:var(--ink); } .poster[data-side="b"] .sh--a{ fill:var(--ink); } .poster[data-side="b"] .sh--b{ fill:var(--accent); }
 .fig--a{ left:-48px; } .fig--b{ right:-40px; }
 .motd{ position:relative; z-index:2; display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); justify-items:center; align-content:start; row-gap:20px; column-gap:12px; width:364px; margin:0 auto; padding-top:12px; }
 .mid-t{ grid-column:1 / -1; display:grid; justify-items:center; font-size:var(--x1); color:var(--t2); } .mid-t b{ font-size:var(--x2); color:var(--t1); }
@@ -355,4 +359,28 @@ button.more{ background:none; padding:0 8px 0 12px; } .mo-s{ display:none; }
   .line{ padding-top:16px; } .row{ padding:4px 0 12px; column-gap:4px; } .gh{ column-gap:4px; } .gh{ padding:0; } .card .mks{ padding:4px 0 12px; }
   .ol{ left:0; right:0; bottom:0; } .odd{ height:44px; } .odd--a,.odd--b{ margin:0; } .odd--a{ clip-path:none; border-radius:6px; } .odd--b{ clip-path:none; border-radius:6px; }
   .mnav{ background:#FBF9F5; } .row--res{ padding:4px 0 8px; } .hb{ display:none; }
+}
+
+/* кнопки сцены как наклейки: светлый контур отделяет их от поля любого цвета */
+.pks{ filter:drop-shadow(5px 0 0 var(--page)) drop-shadow(-5px 0 0 var(--page)) drop-shadow(0 5px 0 var(--page)) drop-shadow(0 -5px 0 var(--page)); }
+.btn--scene{ box-shadow:0 0 0 5px var(--page); }
+@media (max-width:700px){ .shards{ inset:96px 0 0; height:auto; } }
+
+/* ---------- страница матча: вместо героев знаки команд, напечатанные точками ---------- */
+[data-view="match"]{ --scene:400px; }
+[data-view="match"] .fig{ width:300px; height:300px; bottom:38px; } [data-view="match"] .fig--a{ left:4px; } [data-view="match"] .fig--b{ right:4px; }
+[data-view="match"] .motd{ padding-top:44px; row-gap:28px; } [data-view="match"] .mt{ align-content:center; } [data-view="match"] .mt h2{ font-size:1.25rem; } .mt.is-lost h2{ color:var(--t3); }
+[data-view="match"] .mid-c b{ font-size:2.75rem; } .mid-c b i{ color:var(--t3); padding:0 6px; }
+[data-view="match"] .mid-c{ min-width:150px; } .shut{ grid-column:1/-1; padding:14px 20px; background:var(--ink); color:#FBF9F5; font-weight:600; box-shadow:0 0 0 5px var(--page); }
+.mrow{ display:grid; grid-template-columns:minmax(0,1fr) 210px 210px; align-items:center; min-height:58px; background:radial-gradient(circle,#BDB3A2 1.3px,transparent 1.8px) 0 100%/7px 4px repeat-x; }
+.mrow .mk-n{ grid-column:auto; font-size:var(--x2); color:var(--t1); font-weight:500; } .mrow .odd{ padding:0 18px; } .mrow .odd--a{ border-radius:6px 0 0 6px; } .mrow .odd--b{ border-radius:0 6px 6px 0; padding-left:24px; } .mrow .odd--mk b{ font-size:var(--x3); }
+.maprow{ display:grid; grid-template-columns:150px minmax(0,1fr) 90px minmax(0,1fr); align-items:center; min-height:52px; background:radial-gradient(circle,#BDB3A2 1.3px,transparent 1.8px) 0 100%/7px 4px repeat-x; } .maprow span{ color:var(--t2); } .maprow b{ font-weight:400; color:var(--t2); } .maprow b.w{ font-weight:600; color:var(--t1); } .maprow b:nth-of-type(1){ text-align:right; } .maprow em{ font-size:var(--x3); font-weight:600; text-align:center; }
+.form{ display:grid; grid-template-columns:1fr 1fr; gap:40px; padding-top:4px; } .fcol h3{ display:flex; align-items:center; gap:12px; min-height:44px; font-size:var(--x3); font-weight:600; } .fcol a{ display:grid; grid-template-columns:104px minmax(0,1fr) auto; align-items:center; min-height:46px; background:radial-gradient(circle,#BDB3A2 1.3px,transparent 1.8px) 0 100%/7px 4px repeat-x; } .fcol a span{ display:flex; align-items:center; gap:10px; } .wl{ font-size:var(--x1); color:var(--t3); } .wl.is-w{ color:var(--win); } .fcol a:hover span{ text-decoration:underline; text-underline-offset:4px; } .fcol p{ color:var(--t2); }
+@media (min-width:1101px) and (max-width:1300px){ .mrow{ grid-template-columns:minmax(0,1fr) 180px 180px; } [data-view="match"] .fig{ width:230px; height:230px; bottom:70px; } }
+@media (max-width:900px){ [data-view="match"] .fig,[data-view="match"] .fig--b{ width:240px; height:240px; bottom:60px; } }
+@media (max-width:700px){
+  [data-view="match"]{ --scene:330px; } [data-view="match"] .fig,[data-view="match"] .fig--b{ width:44%; height:150px; bottom:88px; } [data-view="match"] .fig--a{ left:6px; } [data-view="match"] .fig--b{ right:6px; }
+  [data-view="match"] .motd{ padding-top:4px; row-gap:10px; } [data-view="match"] .mid-c b{ font-size:2rem; } [data-view="match"] .mid-c{ min-width:120px; } [data-view="match"] .mt h2{ font-size:var(--x3); } .shut{ align-self:end; justify-self:stretch; text-align:center; }
+  .mrow{ grid-template-columns:1fr 1fr; gap:4px; padding:10px 0 14px; } .mrow .mk-n{ grid-column:1/-1; } .mrow .odd--a,.mrow .odd--b{ grid-area:auto; border-radius:6px; padding:0 14px; }
+  .maprow{ grid-template-columns:72px minmax(0,1fr) 56px minmax(0,1fr); } .form{ grid-template-columns:1fr; gap:16px; }
 }

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru" data-game="cs2">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Матч</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Unbounded: логотип, команды в сцене, сумма выигрыша. Всё остальное Onest с табличными цифрами -->
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@600;900&display=swap">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@600;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@600;900&display=swap" rel="stylesheet"></noscript>
+<link rel="stylesheet" href="v8.css?v=c1">
+<link rel="stylesheet" href="ticket.css?v=c1">
+</head>
+<!-- Состояния купона: ?state=empty|two|changed|placed. Счёт: ?acc=demo|usdt. Игра: ?game=cs2|dota|lol. Шторка на телефоне: ?sheet=1 -->
+<body data-page="bets" data-view="match">
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="index.html" aria-label="TILT, главная">TILT</a>
+    <div class="gtabs" id="gtabs" role="group" aria-label="К матчам игры"><a class="gtab" href="index.html?game=cs2"><b>CS2</b></a><a class="gtab" href="index.html?game=dota"><b>Dota 2</b></a><a class="gtab" href="index.html?game=lol"><b>LoL</b></a></div>
+    <div class="top-r">
+      <a class="hb hb--my" href="bets.html">Мои ставки <span class="n num" data-mybets>3</span></a>
+      <div class="acc" data-acc><button class="balance" type="button" data-acc-btn aria-haspopup="menu" aria-expanded="false"><b class="num" data-balance>9&#8239;500</b><span data-cur>DEMO</span></button></div>
+      <button class="snd" type="button" data-sound-toggle aria-pressed="true" aria-label="Звук"></button>
+      <a class="acct" href="profile.html" data-acct>kirill_s</a>
+    </div>
+  </div>
+</header>
+
+<main class="main">
+  <canvas class="field" id="field" aria-hidden="true"></canvas>
+  <div class="wrap body">
+    <div class="left">
+      <section class="poster" id="poster" aria-label="Матч">
+        <canvas class="fig fig--a" id="fig-a" aria-hidden="true"></canvas>
+        <canvas class="fig fig--b" id="fig-b" aria-hidden="true"></canvas>
+        <div class="motd" id="motd"></div>
+      </section>
+      <div class="line">
+        <div id="line"></div>
+      </div>
+    </div>
+    <aside class="rail" aria-label="Купон">
+      <section class="slip" id="slip" aria-label="Купон" tabindex="-1"></section>
+    </aside>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <b class="brand">TILT</b><span class="age">18+</span>
+    <nav aria-label="О сайте"><a href="wallet.html">Кошелёк</a><a href="rating.html">Рейтинг игроков</a><a href="rules.html">Правила ставок</a><a href="rules.html#responsible">Ответственная игра</a><a href="rules.html#support">Поддержка</a></nav>
+  </div>
+</footer>
+
+<div class="sheet-bg" data-sheet-close hidden></div>
+<button class="mbar" type="button" id="mbar" hidden aria-label="Открыть купон"></button>
+<nav class="mnav" aria-label="Разделы" id="mnav"></nav>
+
+<script src="../v5/icons.js?v=20261222d"></script>
+<script src="core.js?v=b8"></script>
+<script src="../v6/data.js?v=20261222d"></script>
+<script src="../v7/teams.js?v=1"></script>
+<script src="ticket.js?v=c1"></script>
+<script src="v8.js?v=c1"></script>
+<script src="../../lab/v8/field.js?v=c1"></script>
+<script src="../../lab/v8/figure.js?v=c1"></script>
+<script src="scene.js?v=c1"></script>
+<script src="../../lab/v8/fx.js?v=c1"></script>
+</body>
+</html>

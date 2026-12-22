@@ -22,7 +22,9 @@
 
     /* логотип команды печатается на предмете в руках героя: закрываем старый знак бумагой и ставим свой */
     function compose() {
-      const g = o.sign; img = raw; if (!raw || !g || !g.logo) return;
+      const g = o.sign; img = raw;
+      if (raw && o.tint) { const t = document.createElement('canvas'); t.width = raw.width; t.height = raw.height; const q = t.getContext('2d'); q.drawImage(raw, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#000'; q.fillRect(0, 0, t.width, t.height); img = t; return; }   // знак команды: одна краска, только точки
+      if (!raw || !g || !g.logo) return;
       const c = document.createElement('canvas'); c.width = raw.width; c.height = raw.height; const x = c.getContext('2d'); x.drawImage(raw, 0, 0);
       if (g.cover) { x.fillStyle = g.paper || '#F6EEE4'; x.beginPath(); g.cover.forEach((p, i) => (i ? x.lineTo(...p) : x.moveTo(...p))); x.closePath(); x.fill(); }
       const l = document.createElement('canvas'), k = 2, z = g.size * k; l.width = l.height = z; const y = l.getContext('2d'), a = Math.min(z / g.logo.width, z / g.logo.height);
@@ -98,7 +100,7 @@
     const ro = new ResizeObserver(() => build()); ro.observe(cv);
     const api = {
       wake(v) { v = v ? 1 : 0; if (goal === v) return; goal = v; if (RM.matches) { t = v; draw(); return; } from = t; t0 = performance.now(); kick(); },
-      async load(src, accent, sign) { const k = ++token; const i = await load(src), lg = sign ? await load(sign.src).catch(() => null) : null; if (dead || k !== token) return; raw = i; o.sign = lg ? Object.assign({}, sign, { logo: lg }) : null; if (accent) o.accent = accent; compose(); build(); if (o.onload) o.onload(api); },
+      ink(c) { o.ink = c; }, async load(src, accent, sign) { const k = ++token; const i = await load(src), lg = sign ? await load(sign.src).catch(() => null) : null; if (dead || k !== token) return; raw = i; o.sign = lg ? Object.assign({}, sign, { logo: lg }) : null; if (accent) o.accent = accent; compose(); build(); if (o.onload) o.onload(api); },
       get awake() { return goal === 1; }, get box() { return box; }, redraw: build,
       destroy() { dead = true; ro.disconnect(); removeEventListener('pointermove', move); cancelAnimationFrame(raf); },
     };

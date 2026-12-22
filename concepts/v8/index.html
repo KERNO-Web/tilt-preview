@@ -12,8 +12,9 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@600;900&display=swap">
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@600;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@600;900&display=swap" rel="stylesheet"></noscript>
-<script>(function(g){({dota:['juggernaut','pudge'],lol:['jinx','twisted-fate']}[g]||['phoenix','sas']).forEach(function(n){var l=document.createElement('link');l.rel='preload';l.as='image';l.href='../../art/v8/'+n+'.webp';document.head.appendChild(l)})})(new URLSearchParams(location.search).get('game'))</script>
-<link rel="stylesheet" href="v8.css?v=a6">
+<script>(function(g){({dota:['juggernaut','bounty'],lol:['jinx','twisted-fate']}[g]||['phoenix','darryl']).forEach(function(n){var l=document.createElement('link');l.rel='preload';l.as='image';l.href='../../art/v8/'+n+'.webp';document.head.appendChild(l)})})(new URLSearchParams(location.search).get('game'))</script>
+<link rel="stylesheet" href="v8.css?v=c1">
+<link rel="stylesheet" href="ticket.css?v=c1">
 </head>
 <!-- Состояния купона: ?state=empty|two|changed|placed. Счёт: ?acc=demo|usdt. Игра: ?game=cs2|dota|lol. Шторка на телефоне: ?sheet=1 -->
 <body data-page="bets">
@@ -23,10 +24,10 @@
     <a class="brand" href="index.html" aria-label="TILT, главная">TILT</a>
     <div class="gtabs" id="gtabs" role="group" aria-label="Игра"></div>
     <div class="top-r">
-      <a class="hb hb--my" href="../v5/bets.html">Мои ставки <span class="n num" data-mybets>3</span></a>
+      <a class="hb hb--my" href="bets.html">Мои ставки <span class="n num" data-mybets>3</span></a>
       <div class="acc" data-acc><button class="balance" type="button" data-acc-btn aria-haspopup="menu" aria-expanded="false"><b class="num" data-balance>9&#8239;500</b><span data-cur>DEMO</span></button></div>
       <button class="snd" type="button" data-sound-toggle aria-pressed="true" aria-label="Звук"></button>
-      <a class="acct" href="../v5/bets.html#acct" data-acct>kirill_s</a>
+      <a class="acct" href="profile.html" data-acct>kirill_s</a>
     </div>
   </div>
 </header>
@@ -37,6 +38,10 @@
     <div class="left">
       <section class="poster" id="poster" aria-labelledby="poster-h">
         <h1 class="sr" id="poster-h">Ставки на CS2, Dota 2 и League of Legends</h1>
+        <svg class="shards" viewBox="0 0 992 452" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <g class="sh sh--a"><path d="M-60 372 268-4l30 6z"/><path d="M40 330 330 34l12 2z"/><path d="M-90 214 96-10l26 4z"/><path d="M196 300 352 118l9 4z"/></g>
+          <g class="sh sh--b"><path d="M640 352 962-14l32 8z"/><path d="M742 338 1040 40l14 4z"/><path d="M628 214 800 8l12 3z"/><path d="M880 330 1052 146l12 5z"/></g>
+        </svg>
         <canvas class="fig fig--a" id="fig-a" aria-hidden="true"></canvas>
         <canvas class="fig fig--b" id="fig-b" aria-hidden="true"></canvas>
         <div class="motd" id="motd"></div>
@@ -58,7 +63,7 @@
 <footer class="foot">
   <div class="wrap foot-in">
     <b class="brand">TILT</b><span class="age">18+</span>
-    <nav aria-label="О сайте"><a href="../v5/wallet.html">Кошелёк</a><a href="../v5/rating.html">Рейтинг игроков</a><a href="../v6/rules.html">Правила ставок</a><a href="../v6/rules.html#responsible">Ответственная игра</a><a href="../v6/rules.html#support">Поддержка</a></nav>
+    <nav aria-label="О сайте"><a href="wallet.html">Кошелёк</a><a href="rating.html">Рейтинг игроков</a><a href="rules.html">Правила ставок</a><a href="rules.html#responsible">Ответственная игра</a><a href="rules.html#support">Поддержка</a></nav>
   </div>
 </footer>
 
@@ -70,10 +75,11 @@
 <script src="core.js?v=b8"></script>
 <script src="../v6/data.js?v=20261222d"></script>
 <script src="../v7/teams.js?v=1"></script>
-<script src="v8.js?v=a6"></script>
-<script src="../../lab/v8/field.js?v=a6"></script>
-<script src="../../lab/v8/figure.js?v=a6"></script>
-<script src="scene.js?v=a6"></script>
-<script src="../../lab/v6/fx.js?v=20261222d"></script>
+<script src="ticket.js?v=c1"></script>
+<script src="v8.js?v=c1"></script>
+<script src="../../lab/v8/field.js?v=c1"></script>
+<script src="../../lab/v8/figure.js?v=c1"></script>
+<script src="scene.js?v=c1"></script>
+<script src="../../lab/v8/fx.js?v=c1"></script>
 </body>
 </html>

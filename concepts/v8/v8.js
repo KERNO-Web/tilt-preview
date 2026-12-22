@@ -46,7 +46,21 @@
     G.tours.forEach((t) => t.matches.forEach((mt) => { MATCH[mt.id] = Object.assign({ game: g, tour: t.name }, mt); }));
   }
 
-  const mhref = (id) => `../v6/match.html?id=${id}`;
+  /* идущие и сыгранные матчи: ставить нельзя, но страница матча у них есть */
+  const PAST = {};
+  for (const g in D.GAMES) {
+    const G = D.GAMES[g];
+    G.live.forEach((l) => { PAST[l.id] = { id: l.id, game: g, tour: l.tour, a: l.a, b: l.b, st: 'live', sc: l.sc.split(':').map(Number), part: l.part, bo: 3 }; });
+    G.results.forEach(([d, a, sa, sb, b, me], i) => { const id = g[0] + 'r' + (i + 1); PAST[id] = { id, game: g, tour: G.tours[i % G.tours.length].name, a, b, st: 'done', sc: [sa, sb], when: d, me, bo: sa + sb === 1 ? 1 : 3 }; });
+  }
+  /* история команд для страницы матча: демо-данные, каждая команда сыграла с тремя соседями по списку */
+  for (const g in D.GAMES) {
+    const G = D.GAMES[g], T = [...new Set([G.motd.match, ...G.tours.flatMap((t) => t.matches), ...G.live].flatMap((m) => [m.a, m.b]))];
+    for (let r = 1; r <= 2; r++) T.forEach((a, i) => { const b = T[(i + r) % T.length], id = `${g[0]}h${r}${i}`; if (a === b) return;
+      PAST[id] = { id, game: g, tour: G.tours[(i + r) % G.tours.length].name, a, b, st: 'done', sc: [[2, 0], [1, 2], [2, 1], [0, 2]][(i * 3 + r) % 4], when: `${20 - r * 3 - (i % 3)} декабря`, bo: 3 }; });
+  }
+  const FIND = (id) => MATCH[id] || PAST[id];
+  const mhref = (id) => `match.html?id=${id}`;
 
   /* ---------- рынки матча: победа в матче и ещё mt.more, которые раскрываются под строкой ---------- */
   const r2 = (v) => Math.max(1.05, Math.round(v * 100) / 100);
@@ -67,8 +81,9 @@
 
   /* ---------- состояние ---------- */
   const state0 = Q.get('state') || 'empty';
+  const PAGE = document.body.dataset.view || 'home', MID = FIND(Q.get('id')) ? Q.get('id') : 'c1';   // home — линия, match — страница одного матча
   const S = {
-    game: ['cs2', 'dota', 'lol'].includes(Q.get('game')) ? Q.get('game') : 'cs2',
+    game: PAGE === 'match' ? FIND(MID).game : ['cs2', 'dota', 'lol'].includes(Q.get('game')) ? Q.get('game') : 'cs2',
     acc: C.account(),
     legs: [],           // { id, side: 'a'|'b', mk: 'win'|ключ рынка, k, t, old? }
     open: '',           // матч, у которого раскрыты рынки
@@ -171,6 +186,7 @@
   /* ---------- вкладки игр ---------- */
   function count(g) { const G = D.GAMES[g]; return 1 + G.tours.reduce((a, t) => a + t.matches.length, 0); }
   function renderTabs() {
+    if (PAGE !== 'home') return;
     $('#gtabs').innerHTML = ['cs2', 'dota', 'lol'].map((g) => `<button class="gtab" type="button" data-game="${g}" aria-pressed="${g === S.game}" aria-label="${D.GAMES[g].name}, матчей: ${count(g)}">
         ${gmark(g)}<b>${D.GAMES[g].name}</b><small class="num">${count(g)}</small></button>`).join('');
   }
@@ -227,12 +243,39 @@
     return `<div class="xl"><span><b>Экспресс дня <em class="num" data-xk>${xk()}</em></b><small>${xpicks().map((p) => tn(xteam(p))).join(', ')}</small></span><button class="btn" type="button" data-xd>${S.legs.length ? 'Заменить купон' : 'Собрать'}</button></div>`;
   }
 
+  const form = (team, g) => Object.values(PAST).filter((x) => x.game === g && x.st === 'done' && (x.a === team || x.b === team)).slice(0, 3);
+  function mapsOf(x) {   // счёт по картам для идущих и сыгранных: сыграно sc[0] + sc[1] карт
+    const word = x.game === 'cs2' ? 'Карта' : 'Игра', [sa, sb] = x.sc, W = sa >= sb ? 'a' : 'b', L = W === 'a' ? 'b' : 'a', lo = Math.min(sa, sb), out = [];
+    for (let i = 0; i < Math.max(sa, sb); i++) { out.push(W); if (i < lo) out.push(L); }   // проигравший не может взять последнюю карту серии
+    if (x.st === 'live') out.push('');
+    let p = 0, q = 0;
+    return out.map((w, i) => { if (w === 'a') p++; if (w === 'b') q++; return { n: `${word} ${i + 1}`, w, sc: `${p}:${q}` }; });
+  }
+  /* ---------- страница матча: сцена с логотипами команд, рынки, прошлые матчи ---------- */
+  function renderMatch() {
+    const x = FIND(MID), open = !!MATCH[x.id] && !x.closed, live = x.st === 'live', done = x.st === 'done', w = MATCH[x.id] ? when(x) : '';
+    document.title = `${tn(x.a)} vs ${tn(x.b)}, ставки`;
+    const mid = done || live ? `<b class="num">${x.sc[0]}<i>:</i>${x.sc[1]}</b><span class="${live ? 'lv' : ''}">${live ? `<i class="dot" aria-hidden="true"></i>${x.part}` : 'Завершён'}</span>` : `<b class="num">${x.time}</b><span>${w && w !== DAY[x.day] ? w : DAY[x.day]}, BO${x.bo}</span>`;
+    const nm = (sd, t) => `<div class="mt mt--${sd}${done && x.sc[sd === 'a' ? 0 : 1] < x.sc[sd === 'a' ? 1 : 0] ? ' is-lost' : ''}"><h2>${tn(t)}</h2></div>`;
+    const side = (sd, t, k) => `<button class="pk pk--${sd}" type="button" data-pick="${x.id}" data-side="${sd}" data-mk="win" aria-pressed="${picked(x.id, sd, 'win')}" aria-label="Победа ${tn(t)}, шанс ${pct(x, sd)}%, коэффициент ${k2(k)}"><span class="pk-l">Победа ${tn(t)}</span><b class="num">${k2(k)}</b><small class="num" data-pct="${sd}">${pct(x, sd)}%</small></button>`;
+    $('#motd').innerHTML = `<h1 class="sr">${tn(x.a)} vs ${tn(x.b)}, ${x.tour}</h1><p class="mid-t"><b>${x.tour}</b>${done ? `<span>${x.when}</span>` : ''}</p>
+      ${nm('a', x.a)}<p class="mid-c">${mid}</p>${nm('b', x.b)}
+      ${open ? `<div class="pks">${side('a', x.a, x.k1)}${side('b', x.b, x.k2)}</div>` : `<p class="shut">${done ? (x.me && C.isDemo() ? (x.me.win ? `Твоя ставка сыграла, выплата ${money(x.me.win, 'DEMO')} DEMO` : 'Твоя ставка не сыграла') : 'Ставки рассчитаны') : 'Матч начался, ставки закрыты'}</p>`}`;
+    let h = '';
+    if (open) h = `<section class="grp" aria-label="Другие рынки"><div class="gh"><h2>Другие рынки</h2></div>${markets(x).map((m) => `<div class="mrow"><span class="mk-n">${m.name}</span>${['a', 'b'].map((sd, i) => `<button class="odd odd--${sd} odd--mk" type="button" data-pick="${x.id}" data-side="${sd}" data-mk="${m.key}" aria-pressed="${picked(x.id, sd, m.key)}" aria-label="${m.name}: ${m.o[i]}, коэффициент ${k2(m.k[i])}"><span>${m.o[i]}</span><b class="num">${k2(m.k[i])}</b></button>`).join('')}</div>`).join('')}</section>`;
+    else if (live || done) h = `<section class="grp" aria-label="По картам"><div class="gh"><h2>По ${x.game === 'cs2' ? 'картам' : 'играм'}</h2></div>${mapsOf(x).map((m) => `<div class="maprow"><span>${m.n}</span><b class="${m.w === 'a' ? 'w' : ''}">${tn(x.a)}</b><em class="num">${m.w ? m.sc : '<i class="dot" aria-hidden="true"></i>'}</em><b class="${m.w === 'b' ? 'w' : ''}">${tn(x.b)}</b></div>`).join('')}</section>`;
+    const col = (t) => { const L = form(t, x.game).filter((r) => r.id !== x.id);
+      return `<div class="fcol"><h3>${logo(t, 28)}${tn(t)}</h3>${L.length ? `<ul>${L.map((r) => { const me = r.a === t, my = r.sc[me ? 0 : 1], op = r.sc[me ? 1 : 0], o = me ? r.b : r.a; return `<li><a href="${mhref(r.id)}"><b class="wl${my > op ? ' is-w' : ''}">${my > op ? 'Победа' : 'Поражение'}</b><span>${logo(o, 20)}${tn(o)}</span><b class="num">${my}:${op}</b></a></li>`; }).join('')}</ul>` : '<p>Прошлых матчей пока нет</p>'}</div>`; };
+    $('#line').innerHTML = h + `<section class="grp" aria-label="Прошлые матчи"><div class="gh"><h2>Прошлые матчи</h2></div><div class="form">${col(x.a)}${col(x.b)}</div></section>`;
+    tellScene(open ? x : Object.assign({}, x, { k1: 1.9, k2: 1.9 }));
+  }
   /* сцена узнаёт о матче дня, шансах и выборе игрока */
   function tellScene(M) {
-    window.TILT_SCENE = { game: S.game, id: M.id, a: M.a, b: M.b, share: share(M), side: ['a', 'b'].find((sd) => picked(M.id, sd, 'win')) || '', colors: [(TC[M.a] || ['#15120F'])[0], (TC[M.b] || ['#15120F'])[0]] };
+    window.TILT_SCENE = { page: PAGE, game: S.game, id: M.id, a: M.a, b: M.b, share: share(M), side: ['a', 'b'].find((sd) => picked(M.id, sd, 'win')) || '', colors: [(TC[M.a] || ['#15120F'])[0], (TC[M.b] || ['#15120F'])[0]] };
     document.dispatchEvent(new CustomEvent('tilt:scene', { detail: window.TILT_SCENE }));
   }
   function renderLine() {
+    if (PAGE === 'match') { renderMatch(); return; }
     const G = D.GAMES[S.game], all = G.tours.flatMap((t) => t.matches.map((mt) => MATCH[mt.id])).sort((x, y) => x.day - y.day || mins(x.time) - mins(y.time));
     const cols = '<span class="gh-a">Победа 1</span><span class="gh-b">Победа 2</span>';
     const live = !G.live.length ? '' : `<section class="grp grp--live" aria-label="В игре">${ghead('<i class="dot" aria-hidden="true"></i>В игре', '<span class="gh-s">Счёт</span>', 'ставки закрыты')}${G.live.map((l) => `<div class="card"><a class="row row--live" href="${mhref(l.id)}">
@@ -269,12 +312,10 @@
       ${removable ? `<button class="x" type="button" data-rm="${l.id}" aria-label="Убрать из купона: ${l.t}">${I('x')}</button>` : ''}
     </li>`;
   }
-  /* принтер внизу купона: из прорези выходит билет (lab/v6/fx.js) */
-  const MOUTH = '<div class="mouth" data-mouth aria-hidden="true"><i></i></div>';
+  const stampNow = () => new Date().toLocaleString('ru-RU', { timeZone: 'Europe/Moscow', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   function renderSlip() {
-    if (S.busy) { S.busy = false; if (window.TiltFX) TiltFX.stop(); C.paintBalance(); }
     const el = $('#slip'), n = S.legs.length, cur = S.acc, A = D.ACC[cur];
-    el.classList.toggle('slip--full', !!n || !!S.placed);
+    el.classList.toggle('slip--full', !!n || !!S.placed); el.classList.toggle('has-tk', !!S.placed);
     const head = (title, cnt, clear) => `<div class="slip-h">
       <h2 class="slip-tt">${title}${cnt ? ` <span class="cnt num">${cnt}</span>` : ''}</h2>
       ${clear ? '<button class="clear" type="button" data-clear>Очистить</button>' : ''}
@@ -283,26 +324,22 @@
 
     if (S.placed) {
       const P = S.placed, k = P.boost ? +(mul(P.legs) * P.boost).toFixed(2) : mul(P.legs), many = P.nos.length;
-      const line = (t, v) => `<div><dt>${t}</dt><dd class="num">${v}</dd></div>`;
-      const body = P.mode === 'single'
-        ? line(many > 1 ? 'Сумма каждой' : 'Сумма', `${money(P.stake, P.acc)} ${P.acc}`) + (many > 1 ? line('Списано всего', `${money(P.stake * many, P.acc)} ${P.acc}`) : line('Коэффициент', k2(k)))
-          + line(many > 1 ? 'Выигрыш, если сыграют все' : 'Возможный выигрыш', `${money(P.legs.reduce((a, l) => a + l.k * P.stake, 0), P.acc)} ${P.acc}`)
-        : line(P.boost ? 'Экспресс дня' : 'Экспресс', `${P.legs.length} ${plural(P.legs.length, 'исход', 'исхода', 'исходов')}`) + line('Сумма', `${money(P.stake, P.acc)} ${P.acc}`) + line('Коэффициент', k2(k)) + line('Возможный выигрыш', `${money(P.stake * k, P.acc)} ${P.acc}`);
-      el.innerHTML = head('Купон', 0, false) + `<div class="slip-scroll"><div class="done" role="status">
-        <p class="done-h">${I('check', 'ic ok')}<b>${many > 1 ? `Принято: ${many} ${plural(many, 'ставка', 'ставки', 'ставок')}` : 'Ставка принята'}</b></p>
-        <p class="done-no">${many > 1 ? 'Билеты' : 'Билет'} <b class="num">№&nbsp;${many > 1 ? P.nos[0] + '–' + P.nos[many - 1].slice(-2) : P.nos[0]}</b></p>
-        <dl class="done-d">${body}</dl>
-        <ul class="legs legs--done">${P.legs.map((l) => legHtml(l, false)).join('')}</ul>
-      </div></div>
+      const single = P.mode === 'single' && many > 1;
+      el.innerHTML = head('Купон', 0, false) + `<div class="slip-scroll"><div class="tk-box">${TILT_TICKET.html({
+        title: P.boost ? 'Экспресс дня' : P.legs.length < 2 ? 'Одиночная ставка' : single ? `Ставки по отдельности` : `Экспресс из ${P.legs.length}`,
+        no: many > 1 ? P.nos[0] + '–' + P.nos[many - 1].slice(-2) : P.nos[0], when: stampNow(),
+        legs: P.legs.map((l) => { const mt = MATCH[l.id]; return { game: mt.game, a: mt.a, b: mt.b, side: l.mk === 'win' ? l.side : '', pick: l.t, k: l.k, note: `${D.GAMES[mt.game].name}, ${DAY[mt.day]} в ${mt.time}` }; }),
+        stake: money(P.stake, P.acc), stakeL: single ? 'Каждая ставка' : 'Ставка', k: single ? '' : k2(k), winL: single ? 'Выигрыш, если сыграют все' : 'Возможный выигрыш',
+        win: money(P.mode === 'single' ? P.legs.reduce((a, l) => a + l.k * P.stake, 0) : P.stake * k, P.acc), cur: P.acc, stamp: 'Принята' }, { logo, tn })}</div></div>
       <div class="slip-foot slip-foot--done">
-        <a class="btn" href="../v5/bets.html">В Мои ставки</a>
+        <a class="btn" href="bets.html">Мои ставки</a>
         <button class="btn btn--light" type="button" data-new>Новая ставка</button>
-      </div>` + MOUTH;
+      </div>`;
       return;
     }
 
     if (!n) {
-      el.innerHTML = head('Купон', 0, false) + `<div class="slip-scroll">${xOn() ? xoffer() : ''}<p class="empty">${xOn() ? 'Или нажми на&nbsp;коэффициент в&nbsp;строке матча' : 'Нажми на&nbsp;коэффициент в&nbsp;строке матча, и&nbsp;исход появится здесь'}</p></div>` + MOUTH;
+      el.innerHTML = head('Купон', 0, false) + `<div class="slip-scroll">${xOn() ? xoffer() : ''}<p class="empty">${xOn() ? 'Или нажми на&nbsp;коэффициент в&nbsp;строке матча' : 'Нажми на&nbsp;коэффициент в&nbsp;строке матча, и&nbsp;исход появится здесь'}</p></div>`;
       return;
     }
 
@@ -336,7 +373,7 @@
       ${c.k && n > 1 ? `<div class="win win--k"><span>Общий коэффициент${isXd() && XP ? ` <em class="xd-b num">+${XP}%</em>` : ''}</span><b class="num">${k2(c.k)}</b></div>` : ''}
       <div class="win"><span>${winL}</span><b class="num" data-win></b></div>
       <div data-cta></div>
-    </div>` + MOUTH;
+    </div>`;
     paintSum();
   }
 
@@ -356,9 +393,9 @@
     $('.stake').classList.toggle('is-err', !!err && !!S.stake[cur]);
     $$('[data-q]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.q === S.stake[cur]));
     const many = S.mode === 'single' && n > 1;
-    if (!C.user()) { box.innerHTML ='<a class="cta" href="../v5/login.html"><span>Войти и поставить</span></a>'; return; }
+    if (!C.user()) { box.innerHTML ='<a class="cta" href="login.html"><span>Войти и поставить</span></a>'; return; }
     box.innerHTML = changed() ? '<button class="cta" type="button" data-accept><span>Принять новый коэффициент</span></button>'
-      : err ? (/^Не хватает/.test(err) && cur === 'USDT' ? '<a class="cta" href="../v5/wallet.html"><span>Пополнить счёт</span></a>' : `<button class="cta" type="button" disabled><span>${err}</span></button>`)
+      : err ? (/^Не хватает/.test(err) && cur === 'USDT' ? '<a class="cta" href="wallet.html"><span>Пополнить счёт</span></a>' : `<button class="cta" type="button" disabled><span>${err}</span></button>`)
       : `<button class="cta" type="button" data-place><span>${many ? 'Поставить ' + n + ' ' + plural(n, 'ставку', 'ставки', 'ставок') : n > 1 ? 'Поставить экспресс' : 'Поставить'}</span><span class="cta-sum num">${money(c.cost, cur)} ${cur}</span></button>`;
   }
 
@@ -464,7 +501,7 @@
 
   /* ставка: сумма проверяется ещё раз, баланс и чек пишутся в общее хранилище (core.js), их видят «Мои ставки» и «Кошелёк» */
   function place() {
-    if (S.busy || !C.user() || !S.legs.length || changed() || stakeError()) { renderSlip(); return; }
+    if (!C.user() || !S.legs.length || changed() || stakeError()) { renderSlip(); return; }
     const c = calc(), acc = S.acc, stake = S.stake[acc], mode = S.legs.length > 1 ? S.mode : 'single', boost = isXd() ? XB : 0;
     const groups = mode === 'express' ? [S.legs] : S.legs.map((l) => [l]);
     const nos = groups.map((legs) => {
@@ -476,21 +513,12 @@
     S.placed = { nos, legs, mode, stake, acc, boost };
     S.legs = []; S.xdWas = false;
     renderLine(); renderBar();
-    const done = () => { S.busy = false; renderSlip(); const h = $('.slip-foot .btn--light'); if (h && document.activeElement === document.body) h.focus({ preventScroll: true }); };
-    if (!window.TiltFX) { C.setAccBalance(to); done(); return; }
-    /* деньги и чек уже записаны; купон стоит на месте, пока из прорези выходит билет, потом покажет итог */
-    C.setAccBalance(to, true); S.busy = true;
-    const slip = $('#slip'), foot = $('[data-cta] .cta');
-    /* билету нужна высота: если купон стоит низко, сначала подвигаем страницу, потом печатаем */
-    const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, low = !narrow.matches && $('.rail').getBoundingClientRect().top > 140;
-    if (foot) foot.disabled = true;
-    if (low) $('.main').scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
-    const print = () => { fitSlip(); if (!S.busy || !slip.contains(foot)) return Promise.resolve(); if (foot) foot.disabled = false; return TiltFX.betPlaced({
-      slipEl: slip, buttonEl: foot, balanceEl: $('[data-balance]'), from, to, currency: acc, format: (v) => C.fmtAcc(v, acc),
-      ticket: { no: nos[0], amount: c.cost, payout: c.win, odds: c.k || legs.map((l) => l.k),
-        legs: legs.map((l) => { const mt = MATCH[l.id]; return { match: `${tn(mt.a)} vs ${tn(mt.b)}`, pick: l.t, odds: l.k, game: mt.game, gameName: D.GAMES[mt.game].name, mark: gmark(mt.game), ev: mt.tour, when: `${DAY[mt.day]} в ${mt.time}` }; }) },
-    }); };
-    new Promise((r) => setTimeout(r, low ? 450 : 0)).then(print).then(() => { if (S.busy) done(); });
+    C.setAccBalance(to, true);
+    renderSlip();
+    const be = $('[data-balance]'), fmt = (v) => C.fmtAcc(v, acc);
+    if (window.TiltFX) { TiltFX.css(); TiltFX.odometer(be, from, to, { format: fmt }); } else C.setAccBalance(to);
+    $('#slip').setAttribute('aria-live', 'polite');
+    TILT_TICKET.print($('#slip .tk-box'));   // печатается по строкам и остаётся в купоне, пока игрок сам его не уберёт
   }
 
   document.addEventListener('tilt:account', () => { S.acc = C.account(); if (!S.placed) renderSlip(); renderBar(); });
@@ -516,9 +544,8 @@
     paintSum(); renderBar();
   }
   function drift() {
-    if (S.busy) return;
     const G = D.GAMES[S.game];
-    const pool = [G.motd.match, ...G.tours.flatMap((t) => t.matches)].map((m) => MATCH[m.id]).filter((m) => !m.closed);
+    const pool = PAGE === 'match' ? [MATCH[MID]].filter((m) => m && !m.closed) : [G.motd.match, ...G.tours.flatMap((t) => t.matches)].map((m) => MATCH[m.id]).filter((m) => !m.closed);
     const mine = pool.filter((m) => S.legs.some((l) => l.id === m.id));   // матчи из купона двигаются чаще
     const mt = mine.length && Math.random() < 0.35 ? mine[Math.floor(Math.random() * mine.length)] : pool[Math.floor(Math.random() * pool.length)];
     if (!mt) return;
@@ -534,7 +561,7 @@
       b.classList.remove('is-new'); void b.offsetWidth; b.classList.add('is-new');
     });
     $$(`[data-ol="${mt.id}"]`).forEach((e) => e.style.setProperty('--p', pct(mt, 'a') + '%'));
-    if (mt.id === D.GAMES[S.game].motd.match.id) { $$('[data-pct]').forEach((e) => { e.textContent = pct(mt, e.dataset.pct) + '%'; }); tellScene(mt); }
+    if (PAGE === 'match' || mt.id === D.GAMES[S.game].motd.match.id) { $$('[data-pct]').forEach((e) => { e.textContent = pct(mt, e.dataset.pct) + '%'; }); tellScene(mt); }
     $$('[data-xk]').forEach((e) => { e.textContent = xk(); });
     xpicks().forEach((p) => $$(`[data-xo="${p.id}"]`).forEach((e) => { e.textContent = xodd(p); }));
     if (S.placed) return;
