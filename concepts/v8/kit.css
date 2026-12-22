@@ -92,3 +92,42 @@
 /* названия команд на сцене: обводка цветом фона, чтобы лучи и герои не резали буквы */
 .motd .mt h2,.motd .mid-c span,.motd .mid-t{ -webkit-text-stroke:5px var(--page); paint-order:stroke fill; stroke-linejoin:round; }
 @media (max-width:760px){ .mb-stats .ms dd > b,.wl-stats .ws dd > b{ white-space:normal; overflow-wrap:anywhere; } }
+
+/* ---------- матч ---------- */
+.mt.is-lost h2{ color:var(--t3); } .mt.is-lost .logo{ opacity:.4; filter:grayscale(1); } .hero-go .btn .ic{ width:18px; height:18px; margin-right:8px; }
+.form--one{ grid-template-columns:1fr; } .fm{ display:flex; align-items:center; gap:10px; margin-left:auto; font-size:var(--x1); font-weight:500; color:var(--t2); } .fm > span{ display:flex; gap:4px; } .fm i{ width:14px; height:14px; border-radius:50%; box-shadow:inset 0 0 0 2px #BDB3A2; } .fm i.w{ background:#1F7A46; box-shadow:none; }
+/* трансляция в строке идущего матча */
+.card{ position:relative; } .tv{ position:absolute; right:34px; top:50%; display:flex; align-items:center; gap:6px; height:36px; margin-top:-18px; padding:0 14px 0 10px; border-radius:6px; background:var(--s2,#E4DED2); color:var(--t1); font-size:var(--x2); font-weight:600; } .tv .ic{ width:16px; height:16px; } .tv:hover{ background:var(--s3); }
+
+/* ---------- гостю: DEMO на старт ---------- */
+.bonus{ display:grid; gap:14px; margin:0 20px 20px; padding-top:18px; background:radial-gradient(circle,#BDB3A2 1.5px,transparent 2px) 0 0/7px 4px repeat-x; } .bonus p{ display:grid; gap:2px; justify-items:center; color:var(--t2); font-size:var(--x2); } .bonus p b{ font:600 1.5rem/1.1 var(--fd); letter-spacing:-.04em; color:var(--t1); } .bonus .btn{ min-height:48px; justify-content:center; background:var(--ink); color:#FBF9F5; }
+.bonus--strip{ display:none; }
+
+/* ---------- мои ставки: строка вместо билета (телефон) ---------- */
+.mb-r{ display:none; }
+
+.gtab .gmark{ width:18px; height:18px; }
+/* длинная сумма не должна резаться краем билета */
+.bt-win b.is-long{ font-size:1.75rem; }
+
+/* ---------- итог ставки ---------- */
+.win-d{ position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; border:0; background:none; color:#FBF9F5; overflow:hidden auto; overscroll-behavior:contain; } .win-d:focus{ outline:none; } .win-d::backdrop{ background:#15120F; }
+/* лучи краской игры, напечатанные точками */
+.win-d::before{ content:""; position:fixed; inset:0; pointer-events:none; background:repeating-conic-gradient(from 0deg at 50% 46%,var(--g) 0 7deg,#0000 7deg 20deg); -webkit-mask:radial-gradient(circle,#000 2.6px,#0000 3.1px) 0 0/9px 9px,radial-gradient(circle at 50% 46%,#0000 180px,#000 60%); -webkit-mask-composite:source-in; mask:radial-gradient(circle,#000 2.6px,#0000 3.1px) 0 0/9px 9px,radial-gradient(circle at 50% 46%,#0000 180px,#000 60%); mask-composite:intersect; animation:win-in .5s var(--ease,ease-out) both; } @keyframes win-in{ from{ opacity:0; transform:scale(1.12); } }
+.win-in{ position:relative; display:grid; align-content:safe center; justify-items:center; gap:22px; min-height:100%; padding:24px 16px; } .win-in h2{ font:600 clamp(1.625rem,5vw,2.5rem)/1.1 var(--fd,var(--f-display)); letter-spacing:-.045em; text-align:center; text-transform:none; }
+.win-in > .bt-box{ width:min(360px,100%); } .win-in > .bt-box .bt{ box-shadow:none; }
+.win-fix{ display:grid; gap:6px; width:min(360px,100%); font-size:.9375rem; line-height:1.4; color:#CFC7BA; background:#15120F; } .win-fix b{ display:block; color:#FBF9F5; font-weight:600; }
+.win-go{ display:grid; grid-template-columns:1fr 1fr; gap:10px; width:min(360px,100%); } .win-go .btn{ display:flex; align-items:center; justify-content:center; min-height:52px; margin:0; padding:0 16px; border:0; border-radius:8px; background:#FBF9F5; color:#15120F; font:600 1rem/1.2 var(--f,var(--f-text)); text-transform:none; clip-path:none; cursor:pointer; } .win-go .btn:first-child{ background:#3A342D; color:#FBF9F5; } .win-go .btn:focus-visible{ outline:2px solid var(--g); outline-offset:3px; }
+.bt--sum .bt-top{ --top:#E4DED2; } .bt-row{ display:grid; grid-template-columns:36px minmax(0,1fr) auto; align-items:center; gap:12px; margin:0 20px; padding:10px 0; background:radial-gradient(circle,#BDB3A2 1.5px,transparent 2px) 0 100%/7px 4px repeat-x; line-height:1.3; } .bt-row > i,.mb-r > i{ display:grid; place-items:center; width:36px; height:36px; border-radius:6px; background:var(--g,#15120F); color:#15120F; font-style:normal; } .bt-row > i > b,.mb-r > i > b{ color:#FBF9F5; } .bt-row .gmark,.mb-r > i .gmark{ width:22px; height:22px; } .bt-row > span,.mb-r > span{ display:grid; min-width:0; } .bt-row > span > *,.mb-r > span > *{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .bt-row > span b,.mb-r > span b{ font-weight:600; } .bt-row small,.mb-r small{ font-size:.8125rem; color:#5C554B; } .bt-row > b{ font-size:.875rem; font-weight:500; color:#5C554B; } .bt-row--won > b{ font-size:1rem; font-weight:600; color:#1F7A46; } .bt-rest{ margin:0 20px; padding-top:12px; font-size:.875rem; color:#5C554B; } .bt--sum .bt-win b + b{ margin-top:4px; } .bt--sum .bt-eq{ display:none; } .bt--sum .bt-sum{ padding-bottom:26px; } .bt--sum .bt-win{ margin-top:6px; }
+.quiet{ position:fixed; left:50%; bottom:24px; z-index:60; display:flex; align-items:center; gap:14px; width:max-content; max-width:calc(100vw - 24px); padding:12px 12px 12px 20px; border-radius:8px; background:#15120F; color:#CFC7BA; transform:translateX(-50%); font-size:.9375rem; line-height:1.35; animation:quiet .3s var(--ease,ease-out) both; } @keyframes quiet{ from{ opacity:0; transform:translate(-50%,16px); } } .quiet p{ display:grid; gap:4px; } .quiet p span{ display:block; } .quiet b{ display:block; color:#FBF9F5; font-weight:600; } .quiet .btn{ display:flex; align-items:center; min-height:40px; margin:0; padding:0 14px; border:0; border-radius:6px; background:#3A342D; color:#FBF9F5; font:600 .9375rem/1.2 var(--f,var(--f-text)); white-space:nowrap; clip-path:none; text-transform:none; } .quiet-x{ flex:none; display:grid; place-items:center; width:40px; height:40px; border:0; background:none; color:#CFC7BA; cursor:pointer; } .quiet-x .ic{ width:20px; height:20px; }
+@media (prefers-reduced-motion:reduce){ .win-d::before,.quiet{ animation:none; } }
+
+@media (max-width:1100px){ .bonus--strip{ display:flex; align-items:center; justify-content:space-between; gap:16px; margin:0 0 24px; padding:14px 14px 14px 18px; border-radius:8px; background:var(--ink); } .bonus--strip p{ justify-items:start; font-size:var(--x1); color:#CFC7BA; } .bonus--strip p b{ font-size:1.125rem; color:#FBF9F5; } .bonus--strip .btn{ flex:none; margin:0; padding:0 16px; background:#FBF9F5; color:var(--ink); white-space:nowrap; } }
+@media (max-width:700px){
+  .gtabs{ gap:0; padding:0; } .gtab,.gtab:first-child{ padding:0 4px; gap:6px; }
+  .tv{ top:4px; right:28px; height:32px; margin:0; padding:0 8px; } .tv span{ display:none; }
+  .fcol a{ grid-template-columns:88px minmax(0,1fr) auto; }
+  .is-fold .bt-wrap{ display:none; } .is-fold.is-open .bt-wrap{ display:block; margin-top:8px; }
+  .mb-r{ display:grid; grid-template-columns:36px minmax(0,1fr) auto 16px; align-items:center; gap:12px; width:100%; min-height:60px; padding:8px 12px; border:0; border-radius:8px; background:#FFF; color:#15120F; font:500 .9375rem/1.3 var(--f,var(--f-text)); text-align:left; cursor:pointer; } .mb-rs{ justify-items:end; } .mb-r--won .mb-rs b{ color:#1F7A46; } .mb-r--lost .mb-rs b{ color:#6E665A; } .mb-r > .ic,.mb-r > svg:last-child{ width:16px; height:16px; transition:transform .2s; } .mb-r[aria-expanded="true"] > svg:last-child{ transform:rotate(180deg); }
+  .quiet{ left:12px; right:12px; bottom:calc(76px + env(safe-area-inset-bottom)); width:auto; max-width:none; transform:none; padding:12px 8px 12px 16px; gap:8px; animation-name:quiet-m; } @keyframes quiet-m{ from{ opacity:0; transform:translateY(16px); } } .quiet p{ flex:1; min-width:0; } body.has-bar .quiet{ bottom:calc(132px + env(safe-area-inset-bottom)); }
+}

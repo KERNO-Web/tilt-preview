@@ -47,10 +47,10 @@
   }
 
   /* идущие и сыгранные матчи: ставить нельзя, но страница матча у них есть */
-  const PAST = {};
+  const PAST = {}, TV = 'https://www.twitch.tv/directory';   // ссылку на трансляцию в приложении вписывает админ
   for (const g in D.GAMES) {
     const G = D.GAMES[g];
-    G.live.forEach((l) => { PAST[l.id] = { id: l.id, game: g, tour: l.tour, a: l.a, b: l.b, st: 'live', sc: l.sc.split(':').map(Number), part: l.part, bo: 3 }; });
+    G.live.forEach((l) => { PAST[l.id] = { id: l.id, game: g, tour: l.tour, a: l.a, b: l.b, st: 'live', sc: l.sc.split(':').map(Number), part: l.part, bo: 3, tv: TV }; });
     G.results.forEach(([d, a, sa, sb, b, me], i) => { const id = g[0] + 'r' + (i + 1); PAST[id] = { id, game: g, tour: G.tours[i % G.tours.length].name, a, b, st: 'done', sc: [sa, sb], when: d, me, bo: sa + sb === 1 ? 1 : 3 }; });
   }
   /* история команд для страницы матча: демо-данные, каждая команда сыграла с тремя соседями по списку */
@@ -216,7 +216,7 @@
   }
   const cap = (t) => t[0].toUpperCase() + t.slice(1);
   const ghead = (title, cols, note = '') => `<div class="gh"><h2>${title}${note ? `<small>${note}</small>` : ''}</h2>${cols}</div>`;
-  const form = (team, g) => Object.values(PAST).filter((x) => x.game === g && x.st === 'done' && (x.a === team || x.b === team)).slice(0, 3);
+  const form = (team, g, n = 3) => Object.values(PAST).filter((x) => x.game === g && x.st === 'done' && (x.a === team || x.b === team)).slice(0, n);
   function mapsOf(x) {   // счёт по картам для идущих и сыгранных: сыграно sc[0] + sc[1] карт
     const word = x.game === 'cs2' ? 'Карта' : 'Игра', [sa, sb] = x.sc, W = sa >= sb ? 'a' : 'b', L = W === 'a' ? 'b' : 'a', lo = Math.min(sa, sb), out = [];
     for (let i = 0; i < Math.max(sa, sb); i++) { out.push(W); if (i < lo) out.push(L); }   // проигравший не может взять последнюю карту серии
@@ -225,21 +225,30 @@
     return out.map((w, i) => { if (w === 'a') p++; if (w === 'b') q++; return { n: `${word} ${i + 1}`, w, sc: `${p}:${q}` }; });
   }
   /* ---------- страница матча: сцена с логотипами команд, ставки, прошлые матчи ---------- */
+  const PLAY = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>';
+  const bonus = (strip) => C.user() ? '' : `<div class="bonus${strip ? ' bonus--strip' : ''}"><p><b class="num">10\u202F000 DEMO</b><span>на старт после регистрации</span></p><a class="btn" href="login.html">Создать аккаунт</a></div>`;
   function renderMatch() {
     const x = FIND(MID), open = !!MATCH[x.id] && !x.closed, live = x.st === 'live', done = x.st === 'done', w = MATCH[x.id] ? when(x) : '';
     document.title = `${tn(x.a)} vs ${tn(x.b)}, ставки`;
     const mid = done || live ? `<b class="num">${x.sc[0]}<i>:</i>${x.sc[1]}</b><span class="${live ? 'lv' : ''}">${live ? `<i class="dot" aria-hidden="true"></i>${x.part}` : 'Завершён'}</span>` : `<b class="num">${x.time}</b><span>${w && w !== DAY[x.day] ? w : DAY[x.day]}, BO${x.bo}</span>`;
-    const nm = (sd, t) => `<div class="mt mt--${sd}${done && x.sc[sd === 'a' ? 0 : 1] < x.sc[sd === 'a' ? 1 : 0] ? ' is-lost' : ''}"><h2>${tn(t)}</h2></div>`;
+    const nm = (sd, t) => `<div class="mt mt--${sd}${done && x.sc[sd === 'a' ? 0 : 1] < x.sc[sd === 'a' ? 1 : 0] ? ' is-lost' : ''}">${logo(t, 64)}<h2>${tn(t)}</h2></div>`;
     const side = (sd, t, k) => `<button class="pk pk--${sd}" type="button" data-pick="${x.id}" data-side="${sd}" data-mk="win" aria-pressed="${picked(x.id, sd, 'win')}" aria-label="Победа ${tn(t)}, шанс ${pct(x, sd)}%, коэффициент ${k2(k)}"><span class="pk-l">Победа ${tn(t)}</span><b class="num">${k2(k)}</b><small class="num" data-pct="${sd}">${pct(x, sd)}%</small></button>`;
     $('#motd').innerHTML = `<h1 class="sr">${tn(x.a)} vs ${tn(x.b)}, ${x.tour}</h1><p class="mid-t"><b>${x.tour}</b>${done ? `<span>${x.when}</span>` : ''}</p>
       ${nm('a', x.a)}<p class="mid-c">${mid}</p>${nm('b', x.b)}
-      ${open ? `<div class="pks">${side('a', x.a, x.k1)}${side('b', x.b, x.k2)}</div>` : `<p class="shut">${done ? (x.me && C.isDemo() ? (x.me.win ? `Твоя ставка сыграла, выплата ${money(x.me.win, 'DEMO')} DEMO` : 'Твоя ставка не сыграла') : 'Ставки рассчитаны') : 'Матч начался, ставки закрыты'}</p>`}`;
+      ${open ? `<div class="pks">${side('a', x.a, x.k1)}${side('b', x.b, x.k2)}</div>` : `<p class="shut">${done ? (x.me && C.isDemo() ? (x.me.win ? `Твоя ставка сыграла, выплата ${money(x.me.win, 'DEMO')} DEMO` : 'Твоя ставка не сыграла') : 'Ставки рассчитаны') : 'Матч начался, ставки закрыты'}</p>`}
+      <div class="hero-go">${x.tv ? `<a class="btn" href="${x.tv}" target="_blank" rel="noopener noreferrer">${PLAY}Смотреть</a>` : ''}<span class="hero-all"><a class="tkb" href="matches.html?game=${x.game}">Матчи ${D.GAMES[x.game].name}<span class="num">${count(x.game)}</span></a></span></div>`;
     let h = '';
     if (open) h = `<section class="grp" aria-label="Другие ставки"><div class="gh"><h2>Другие ставки</h2></div>${markets(x).map((m) => `<div class="mrow"><span class="mk-n">${m.name}</span>${['a', 'b'].map((sd, i) => `<button class="odd odd--${sd} odd--mk" type="button" data-pick="${x.id}" data-side="${sd}" data-mk="${m.key}" aria-pressed="${picked(x.id, sd, m.key)}" aria-label="${m.name}: ${m.o[i]}, коэффициент ${k2(m.k[i])}"><span>${m.o[i]}</span><b class="num">${k2(m.k[i])}</b></button>`).join('')}</div>`).join('')}</section>`;
     else if (live || done) h = `<section class="grp" aria-label="По картам"><div class="gh"><h2>По ${x.game === 'cs2' ? 'картам' : 'играм'}</h2></div>${mapsOf(x).map((m) => `<div class="maprow"><span>${m.n}</span><b class="${m.w === 'a' ? 'w' : ''}">${tn(x.a)}</b><em class="num">${m.w ? m.sc : '<i class="dot" aria-hidden="true"></i>'}</em><b class="${m.w === 'b' ? 'w' : ''}">${tn(x.b)}</b></div>`).join('')}</section>`;
-    const col = (t) => { const L = form(t, x.game).filter((r) => r.id !== x.id);
-      return `<div class="fcol"><h3>${logo(t, 28)}${tn(t)}</h3>${L.length ? `<ul>${L.map((r) => { const me = r.a === t, my = r.sc[me ? 0 : 1], op = r.sc[me ? 1 : 0], o = me ? r.b : r.a; return `<li><a href="${mhref(r.id)}"><b class="wl${my > op ? ' is-w' : ''}">${my > op ? 'Победа' : 'Поражение'}</b><span>${logo(o, 20)}${tn(o)}</span><b class="num">${my}:${op}</b></a></li>`; }).join('')}</ul>` : '<p>Прошлых матчей пока нет</p>'}</div>`; };
-    $('#line').innerHTML = h + `<section class="grp" aria-label="Прошлые матчи"><div class="gh"><h2>Прошлые матчи</h2></div><div class="form">${col(x.a)}${col(x.b)}</div></section>`;
+    const past = (t) => form(t, x.game, 6).filter((r) => r.id !== x.id).slice(0, 5);
+    const col = (t, L) => { const W = (r) => (r.a === t) === (r.sc[0] > r.sc[1]);
+      return L.length ? `<div class="fcol"><h3>${logo(t, 28)}${tn(t)}<span class="fm"><span aria-hidden="true">${[...L].reverse().map((r) => `<i${W(r) ? ' class="w"' : ''}></i>`).join('')}</span>${L.filter(W).length} из ${L.length}</span></h3><ul>${L.map((r) => { const me = r.a === t, o = me ? r.b : r.a;
+        return `<li><a href="${mhref(r.id)}"><b class="wl${W(r) ? ' is-w' : ''}">${W(r) ? 'Победа' : 'Поражение'}</b><span>${logo(o, 20)}${tn(o)}</span><b class="num">${r.sc[me ? 0 : 1]}:${r.sc[me ? 1 : 0]}</b></a></li>`; }).join('')}</ul></div>` : ''; };
+    const met = Object.values(PAST).filter((r) => r.game === x.game && r.st === 'done' && r.id !== x.id && [r.a, r.b].includes(x.a) && [r.a, r.b].includes(x.b)).slice(0, 3), fa = past(x.a), fb = past(x.b);
+    if (met.length) h += `<section class="grp grp--res" aria-label="Личные встречи"><div class="gh"><h2>Личные встречи</h2><span class="gh-s">Счёт</span></div><ul>${met.map((r) => `<li><a class="row row--res" href="${mhref(r.id)}"><span class="t"><small>${r.when}</small></span>
+      <span class="${r.sc[0] > r.sc[1] ? 'w' : ''}">${team(r.a, 'a')}</span><b class="sc num"><span>${r.sc[0]}</span><i>:</i><span>${r.sc[1]}</span></b><span class="${r.sc[1] > r.sc[0] ? 'w' : ''}">${team(r.b, 'b')}</span><span class="me"></span></a></li>`).join('')}</ul></section>`;
+    if (fa.length || fb.length) h += `<section class="grp" aria-label="Форма команд"><div class="gh"><h2>Форма команд</h2></div><div class="form${fa.length && fb.length ? '' : ' form--one'}">${col(x.a, fa)}${col(x.b, fb)}</div></section>`;
+    $('#line').innerHTML = h;
     tellScene(open ? x : Object.assign({}, x, { k1: 1.9, k2: 1.9 }));
   }
   /* сцена узнаёт о матче дня, шансах и выборе игрока */
@@ -250,7 +259,7 @@
   const lineOf = (g) => { const G = D.GAMES[g]; return [G.motd.match, ...G.tours.flatMap((t) => t.matches)].map((mt) => MATCH[mt.id]).sort((x, y) => x.day - y.day || mins(x.time) - mins(y.time)); };
   const liveRow = (g, l, tag) => `<div class="card"><a class="row row--live" href="${mhref(l.id)}">
       <span class="t"><span class="t-1"><b class="lv">${cap(l.part)}</b>${tag ? `<span class="tg" style="--accent:${ACCENT[g]}">${gmark(g)}${D.GAMES[g].name}</span>` : ''}</span><small>${l.tour}</small></span>
-      ${team(l.a, 'a')}<b class="sc num">${l.sc.split(':').map((n) => `<span>${n}</span>`).join('<i>:</i>')}</b>${team(l.b, 'b')}<span class="more">${I('chevron-right', 'ic ic--s')}</span></a></div>`;
+      ${team(l.a, 'a')}<b class="sc num">${l.sc.split(':').map((n) => `<span>${n}</span>`).join('<i>:</i>')}</b>${team(l.b, 'b')}<span class="more">${I('chevron-right', 'ic ic--s')}</span></a><a class="tv" href="${TV}" target="_blank" rel="noopener noreferrer" aria-label="Смотреть ${tn(l.a)} vs ${tn(l.b)}">${PLAY}<span>Смотреть</span></a></div>`;
   const liveBlock = (gs, tag, max = 99) => { const L = gs.flatMap((g) => D.GAMES[g].live.map((l) => liveRow(g, l, tag))).slice(0, max); return L.length ? `<section class="grp grp--live" aria-label="Идут сейчас">${ghead('<i class="dot" aria-hidden="true"></i>Идут сейчас', '<span class="gh-s">Счёт</span>', 'ставки закрыты')}${L.join('')}</section>` : ''; };
   /* «Все матчи»: у каждой игры плашка, под ней турниры, идущие матчи и результаты */
   const h3head = (title, cols, note = '') => ghead(title, cols, note).replace('<h2>', '<h3>').replace('</h2>', '</h3>');
@@ -269,12 +278,12 @@
   function renderLine() {
     if (PAGE === 'match') { renderMatch(); return; }
     if (ALLP && !S.only) {
-      $('#line').innerHTML = `<div class="near"><p>${plural2(GAMES.reduce((a, g) => a + count(g), 0))}, время московское</p><p>Точки под командами: у кого шансов больше</p></div>` + GAMES.map(gameBlock).join('');
+      $('#line').innerHTML = bonus(1) + `<div class="near"><p>${plural2(GAMES.reduce((a, g) => a + count(g), 0))}, время московское</p><p>Точки под командами: у кого шансов больше</p></div>` + GAMES.map(gameBlock).join('');
       return;
     }
     /* главная: ближайшие матчи по играм, выбранная в шапке игра первой */
     const G = D.GAMES[S.game], order = [S.game, ...GAMES.filter((g) => g !== S.game)];
-    $('#line').innerHTML = ALLP ? gameBlock(S.game) : `<div class="near"><h2>Ближайшие матчи</h2><p>время московское</p><p>Точки под командами: у кого шансов больше</p></div>`
+    $('#line').innerHTML = ALLP ? gameBlock(S.game) : bonus(1) + `<div class="near"><h2>Ближайшие матчи</h2><p>время московское</p><p>Точки под командами: у кого шансов больше</p></div>`
       + order.map((g) => { const L = lineOf(g), N = L.filter((x) => x.id !== G.motd.match.id && !x.closed).slice(0, 4);
         return `<section class="gs" aria-labelledby="gs-${g}" style="--accent:${ACCENT[g]}"><div class="gs-h">${gmark(g)}<h3 id="gs-${g}">${D.GAMES[g].name}</h3><small>${plural2(L.length)}</small><a class="btn" href="matches.html?game=${g}" aria-label="Все матчи ${D.GAMES[g].name}">Все${I('chevron-right', 'ic ic--s')}</a></div>${N.map((x) => row(x)).join('')}</section>`; }).join('')
       + liveBlock(GAMES, true, 6);
@@ -328,7 +337,7 @@
     }
 
     if (!n) {
-      el.innerHTML = head('Купон', 0, false) + `<div class="slip-scroll"><div class="slip-no"><i aria-hidden="true"><b></b><b></b></i><b>Ставок пока нет</b><p>Нажми на&nbsp;коэффициент у&nbsp;команды, и&nbsp;она появится здесь</p></div></div>`;
+      el.innerHTML = head('Купон', 0, false) + `<div class="slip-scroll"><div class="slip-no"><i aria-hidden="true"><b></b><b></b></i><b>Ставок пока нет</b><p>Нажми на&nbsp;коэффициент у&nbsp;команды, и&nbsp;она появится здесь</p></div>${bonus()}</div>`;
       return;
     }
 

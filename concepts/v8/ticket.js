@@ -27,7 +27,7 @@
       <div class="bt-b bt-top"><div class="bt-t">${one ? `<b>${gm(games[0])}${GN[games[0]]}</b><small>${t.title}</small>` : `<b>${t.title}</b><small>${games.map((g) => GN[g]).join(', ')}</small>`}</div><span class="bt-no num">№ ${t.no}<br>${t.when}</span></div>
       ${t.legs.map(leg).join('')}${fold ? `<button class="bt-more" type="button" data-bt-more>Ещё ${rest} ${w}</button>` : ''}
       <div class="bt-b bt-sum"><div class="bt-eq"><span><small>${t.stakeL || 'Ставка'}</small><b class="num">${t.stake}</b></span>${t.k ? `<i>×</i><span><small>${t.kL ? t.kL : t.legs.length > 1 ? 'Общий коэф.' : 'Коэффициент'}</small><b class="num">${t.k}</b></span>` : ''}</div>
-        <div class="bt-win"><small>${t.winL || 'Возможный выигрыш'}</small><b class="num">${t.st === 'lost' ? '' : coin(t.cur)}${t.win} <em>${t.cur}</em></b></div></div>
+        <div class="bt-win"><small>${t.winL || 'Возможный выигрыш'}</small><b class="num${String(t.win).length > 9 ? ' is-long' : ''}">${t.st === 'lost' ? '' : coin(t.cur)}${t.win} <em>${t.cur}</em></b></div></div>
       <div class="bt-b bt-code">${bars(t.no)}</div>
       ${t.stamp ? `<div class="bt-stamp">${t.stamp}</div>` : ''}</div>`;
   }

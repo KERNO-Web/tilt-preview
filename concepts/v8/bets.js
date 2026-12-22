@@ -161,21 +161,31 @@
     const n = dayName(t); return /,/.test(n) ? n.split(',')[0].toLowerCase() : n;
   }
   /* сколько билетов показать сразу и сколько добавлять */
-  const STEP = 12, LEFT = {};
-  function block(key, title, items) {
+  const STEP = 12, LEFT = {}, OPEN = 3;   // на телефоне первые три активные билетом, остальные строкой
+  const ROW = { wait: 'выигрыш', won: 'выплата', lost: 'не сыграла', void: 'возврат' }, GC = { cs2: '#FF7A2A', dota: '#F0444B', lol: '#9C7FF0' };
+  function cell(b, fold) {
+    if (!fold) return `<div class="mb-c"><div>${ticket(b)}</div></div>`;
+    const l = b.legs[0], m = MT[l.m], many = b.legs.length > 1, tm = (x) => C.tshort(x.side ? MT[x.m].b : MT[x.m].a);
+    return `<div class="mb-c is-fold"><div><button class="mb-r mb-r--${b.st}" type="button" aria-expanded="false"${many ? '' : ` style="--g:${GC[m.g]}"`}><i>${many ? `<b class="num">${b.legs.length}</b>` : C.gmark(m.g)}</i>
+      <span><b>${many ? `Экспресс из ${b.legs.length}` : l.t ? esc(l.t) : 'Победа ' + esc(tm(l))}</b><small>${many ? b.legs.map(tm).join(', ') : `${C.tshort(m.a)} vs ${C.tshort(m.b)}${[l.mid.big, l.mid.small].filter(Boolean).map((x) => ', ' + x.toLowerCase()).join('')}`}</small></span>
+      <span class="mb-rs"><b class="num">${C.fmtAcc(b.pay, b.cur)}</b><small>${ROW[b.st]}</small></span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>${ticket(b)}</div></div>`;
+  }
+  function block(key, title, items, open = 0) {
     LEFT[key] = items.slice(STEP);
-    return `<section class="mb-day" aria-label="${title}"><h2 class="mb-day-h">${title}<span>${items.length} ${C.plural(items.length, 'ставка', 'ставки', 'ставок')}</span></h2><div class="mb-grid">${items.slice(0, STEP).map(ticket).join('')}</div>
+    return `<section class="mb-day" aria-label="${title}"><h2 class="mb-day-h">${title}<span>${items.length} ${C.plural(items.length, 'ставка', 'ставки', 'ставок')}</span></h2><div class="mb-grid">${items.slice(0, STEP).map((b, i) => cell(b, i >= open)).join('')}</div>
       ${LEFT[key].length ? `<div class="mb-next"><button type="button" data-next="${key}">Показать ещё ${Math.min(STEP, LEFT[key].length)}</button></div>` : ''}</section>`;
   }
   /* билеты разной высоты встают без дыр и по порядку слева направо: высота билета → сколько строк сетки он занимает */
+  const phone = matchMedia('(max-width:700px)');
   function masonry() {
-    document.querySelectorAll('.mb-grid').forEach((g) => { const c = [...g.children], h = c.map((x) => x.firstElementChild.offsetHeight + 5); c.forEach((x, i) => { x.style.gridRowEnd = 'span ' + Math.ceil((h[i] + 28) / 4); }); g.classList.add('is-set'); });
+    document.querySelectorAll('.mb-grid').forEach((g) => { const c = [...g.children], h = c.map((x) => x.firstElementChild.offsetHeight + 5); c.forEach((x, i) => { x.style.gridRowEnd = 'span ' + Math.ceil((h[i] + (phone.matches && x.matches('.is-fold:not(.is-open)') ? 4 : 28)) / 4); }); g.classList.add('is-set'); });
   }
   addEventListener('resize', masonry); if (document.fonts) document.fonts.ready.then(masonry);
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-bt-more]')) setTimeout(masonry);
+    const f = e.target.closest('.mb-r'); if (f) { f.setAttribute('aria-expanded', f.closest('.mb-c').classList.toggle('is-open')); masonry(); return; }
     const b = e.target.closest('[data-next]'); if (!b) return;
-    const k = b.dataset.next, L = LEFT[k]; b.closest('.mb-day').querySelector('.mb-grid').insertAdjacentHTML('beforeend', L.slice(0, STEP).map(ticket).join('')); LEFT[k] = L.slice(STEP); masonry();
+    const k = b.dataset.next, L = LEFT[k]; b.closest('.mb-day').querySelector('.mb-grid').insertAdjacentHTML('beforeend', L.slice(0, STEP).map((x) => cell(x, true)).join('')); LEFT[k] = L.slice(STEP); masonry();
     if (LEFT[k].length) b.textContent = `Показать ещё ${Math.min(STEP, LEFT[k].length)}`; else b.parentElement.remove();
   });
   function list() {
@@ -186,7 +196,7 @@
       return;
     }
     const live = rows.filter((b) => b.st === 'wait'), done = rows.filter((b) => b.st !== 'wait');
-    $('#mb-list').innerHTML = (live.length ? block('w', 'В игре', live) : '') + (done.length ? block('d', 'Рассчитаны', done) : '');
+    $('#mb-list').innerHTML = (live.length ? block('w', 'В игре', live, OPEN) : '') + (done.length ? block('d', 'Рассчитаны', done) : '');
     masonry();
   }
 
