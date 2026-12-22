@@ -198,7 +198,10 @@
     const on = picked(mt.id, side, 'win'), fresh = S.fresh[mt.id + side + 'win'] ? ' is-new' : '';
     return `<button class="odd odd--${side}${fresh}" type="button" data-pick="${mt.id}" data-side="${side}" data-mk="win" aria-pressed="${on}" aria-label="Победа ${tn(team)}, коэффициент ${k2(k)}"><b class="num">${k2(k)}</b></button>`;
   }
-  const team = (k, side, z = 28) => `<span class="tm tm--${side}">${logo(k, z)}<span>${tn(k)}</span></span>`;
+  /* на кого уже поставил и ждёт итога: у демо-игрока четыре готовые ставки (bets.js SEED) и всё, что поставлено в этом браузере */
+  const mine = () => (!C.user() ? [] : [...(C.isDemo() ? ['cl1:a', 'dl1:a', 'c3:a', 'd2:a'] : []), ...C.bets().flatMap((b) => b.legs.filter((l) => !/^(Больше|Меньше)/.test(l.t || '')).map((l) => `${l.m}:${l.side ? 'b' : 'a'}`))]);
+  const mineTag = (id, side) => (id && mine().includes(`${id}:${side}`) ? `<em class="mine">${I('check')}<span>Твоя ставка</span></em>` : '');
+  const team = (k, side, z = 28, id = '') => `<span class="tm tm--${side}">${logo(k, z)}<span>${tn(k)}</span>${mineTag(id, side)}</span>`;
   const moreBtn = (mt) => (mt.closed ? '<span class="more"></span>'
     : `<button class="more" type="button" data-open="${mt.id}" aria-expanded="${S.open === mt.id}" aria-label="${tn(mt.a)} vs ${tn(mt.b)}, ещё ставок: ${mt.more}"><span class="num mo-l">Ещё ${mt.more}</span><span class="num mo-s">+${mt.more}</span>${I('chevron-right', 'ic ic--s chev')}</button>`);
   function panel(mt) {
@@ -211,7 +214,7 @@
     const open = S.open === mt.id, sub = mt.closed ? 'начинается' : [o.bare || mt.day ? DAY[mt.day] : '', 'BO' + mt.bo].filter(Boolean).join(', ');
     return `<div class="card${open ? ' is-open' : ''}" style="--accent:${ACCENT[mt.game]}"><div class="row${mt.closed ? ' row--shut' : ''}"${mt.closed ? '' : ` data-row="${mt.id}"`}>
       <span class="t"><span class="t-1"><b class="num">${mt.time}</b>${o.bare ? '' : `<span>${sub}</span>`}</span><small>${o.bare ? sub : mt.tour}</small></span>
-      ${team(mt.a, 'a')}${odd(mt, 'a')}${odd(mt, 'b')}${team(mt.b, 'b')}${moreBtn(mt)}${oline(mt)}
+      ${team(mt.a, 'a', 28, mt.id)}${odd(mt, 'a')}${odd(mt, 'b')}${team(mt.b, 'b', 28, mt.id)}${moreBtn(mt)}${oline(mt)}
     </div>${open ? panel(mt) : ''}</div>`;
   }
   const cap = (t) => t[0].toUpperCase() + t.slice(1);
@@ -231,7 +234,7 @@
     const x = FIND(MID), open = !!MATCH[x.id] && !x.closed, live = x.st === 'live', done = x.st === 'done', w = MATCH[x.id] ? when(x) : '';
     document.title = `${tn(x.a)} vs ${tn(x.b)}, ставки`;
     const mid = done || live ? `<b class="num">${x.sc[0]}<i>:</i>${x.sc[1]}</b><span class="${live ? 'lv' : ''}">${live ? `<i class="dot" aria-hidden="true"></i>${x.part}` : 'Завершён'}</span>` : `<b class="num">${x.time}</b><span>${w && w !== DAY[x.day] ? w : DAY[x.day]}, BO${x.bo}</span>`;
-    const nm = (sd, t) => `<div class="mt mt--${sd}${done && x.sc[sd === 'a' ? 0 : 1] < x.sc[sd === 'a' ? 1 : 0] ? ' is-lost' : ''}">${logo(t, 64)}<h2>${tn(t)}</h2></div>`;
+    const nm = (sd, t) => `<div class="mt mt--${sd}${done && x.sc[sd === 'a' ? 0 : 1] < x.sc[sd === 'a' ? 1 : 0] ? ' is-lost' : ''}">${logo(t, 64)}<h2>${tn(t)}</h2>${done ? '' : mineTag(x.id, sd)}</div>`;
     const side = (sd, t, k) => `<button class="pk pk--${sd}" type="button" data-pick="${x.id}" data-side="${sd}" data-mk="win" aria-pressed="${picked(x.id, sd, 'win')}" aria-label="Победа ${tn(t)}, шанс ${pct(x, sd)}%, коэффициент ${k2(k)}"><span class="pk-l">Победа ${tn(t)}</span><b class="num">${k2(k)}</b><small class="num" data-pct="${sd}">${pct(x, sd)}%</small></button>`;
     $('#motd').innerHTML = `<h1 class="sr">${tn(x.a)} vs ${tn(x.b)}, ${x.tour}</h1><p class="mid-t"><b>${x.tour}</b>${done ? `<span>${x.when}</span>` : ''}</p>
       ${nm('a', x.a)}<p class="mid-c">${mid}</p>${nm('b', x.b)}
@@ -259,7 +262,7 @@
   const lineOf = (g) => { const G = D.GAMES[g]; return [G.motd.match, ...G.tours.flatMap((t) => t.matches)].map((mt) => MATCH[mt.id]).sort((x, y) => x.day - y.day || mins(x.time) - mins(y.time)); };
   const liveRow = (g, l, tag) => `<div class="card"><a class="row row--live" href="${mhref(l.id)}">
       <span class="t"><span class="t-1"><b class="lv">${cap(l.part)}</b>${tag ? `<span class="tg" style="--accent:${ACCENT[g]}">${gmark(g)}${D.GAMES[g].name}</span>` : ''}</span><small>${l.tour}</small></span>
-      ${team(l.a, 'a')}<b class="sc num">${l.sc.split(':').map((n) => `<span>${n}</span>`).join('<i>:</i>')}</b>${team(l.b, 'b')}<span class="more">${I('chevron-right', 'ic ic--s')}</span></a><a class="tv" href="${TV}" target="_blank" rel="noopener noreferrer" aria-label="Смотреть ${tn(l.a)} vs ${tn(l.b)}">${PLAY}<span>Смотреть</span></a></div>`;
+      ${team(l.a, 'a', 28, l.id)}<b class="sc num">${l.sc.split(':').map((n) => `<span>${n}</span>`).join('<i>:</i>')}</b>${team(l.b, 'b', 28, l.id)}<span class="more">${I('chevron-right', 'ic ic--s')}</span></a><a class="tv" href="${TV}" target="_blank" rel="noopener noreferrer" aria-label="Смотреть ${tn(l.a)} vs ${tn(l.b)}">${PLAY}<span>Смотреть</span></a></div>`;
   const liveBlock = (gs, tag, max = 99) => { const L = gs.flatMap((g) => D.GAMES[g].live.map((l) => liveRow(g, l, tag))).slice(0, max); return L.length ? `<section class="grp grp--live" aria-label="Идут сейчас">${ghead('<i class="dot" aria-hidden="true"></i>Идут сейчас', '<span class="gh-s">Счёт</span>', 'ставки закрыты')}${L.join('')}</section>` : ''; };
   /* «Все матчи»: у каждой игры плашка, под ней турниры, идущие матчи и результаты */
   const h3head = (title, cols, note = '') => ghead(title, cols, note).replace('<h2>', '<h3>').replace('</h2>', '</h3>');
@@ -289,7 +292,7 @@
       + liveBlock(GAMES, true, 6);
     const M = MATCH[G.motd.match.id], w = when(M);
     const side = (sd, t, k) => `<button class="pk pk--${sd}" type="button" data-pick="${M.id}" data-side="${sd}" data-mk="win" aria-pressed="${picked(M.id, sd, 'win')}" aria-label="Победа ${tn(t)}, шанс ${pct(M, sd)}%, коэффициент ${k2(k)}"><span class="pk-l">Победа ${tn(t)}</span><b class="num">${k2(k)}</b><small class="num" data-pct="${sd}">${pct(M, sd)}%</small></button>`;
-    const nm = (sd, t) => `<div class="mt mt--${sd}">${logo(t, 64)}<h2>${tn(t)}</h2></div>`;
+    const nm = (sd, t) => `<div class="mt mt--${sd}">${logo(t, 64)}<h2>${tn(t)}</h2>${mineTag(M.id, sd)}</div>`;
     $('#motd').innerHTML = `<p class="mid-t"><b>Матч дня</b><span>${G.motd.tour}</span></p>
       ${nm('a', M.a)}<p class="mid-c"><b class="num">${M.time}</b><span>${w && !M.day ? w : DAY[M.day]}, BO${M.bo}</span></p>${nm('b', M.b)}
       <div class="pks">${side('a', M.a, M.k1)}${side('b', M.b, M.k2)}</div>
@@ -304,8 +307,9 @@
     const k = l.old != null
       ? `<span class="k k--chg"><s class="num">${k2(l.old)}</s><b class="num">${k2(l.k)}</b></span>`
       : `<b class="k num">${k2(l.k)}</b>`;
-    return `<li class="leg${l.old != null ? ' leg--chg' : ''}">
-      <div class="leg-t"><b>${l.t}</b><small>${tn(mt.a)} vs ${tn(mt.b)}, ${day}${mt.time}</small>${l.old != null ? '<small class="chg">Коэффициент изменился</small>' : ''}</div>
+    return `<li class="leg${l.old != null ? ' leg--chg' : ''}" style="--accent:${ACCENT[mt.game]}">
+      <i class="leg-l">${!/^(Больше|Меньше)/.test(l.t) ? logo(l.side === 'a' ? mt.a : mt.b, 26) : gmark(mt.game)}</i>
+      <div class="leg-t"><b>${l.t}</b><small>${/^(Больше|Меньше)/.test(l.t) ? `${tn(mt.a)} vs ${tn(mt.b)}` : 'vs ' + tn(l.side === 'a' ? mt.b : mt.a)}, ${day.replace(' ', '&nbsp;')}${mt.time}</small>${l.old != null ? '<small class="chg">Коэффициент изменился</small>' : ''}</div>
       ${k}
       ${removable ? `<button class="x" type="button" data-rm="${l.id}" aria-label="Убрать из купона: ${l.t}">${I('x')}</button>` : ''}
     </li>`;
@@ -378,7 +382,7 @@
   function paintSum() {
     const box = $('[data-cta]'); if (!box) return;
     const c = calc(), cur = S.acc, n = S.legs.length, err = stakeError(), hint = $('#stake-h');
-    $('[data-win]').innerHTML = err ? '—' : `${C.coin(cur, 22).replace('class="coin"', 'class="coin coin--sum"')}${money(c.win, cur)} <small>${cur}</small>`;
+    $('[data-win]').className = 'num' + (err ? '' : TILT_TICKET.longSum(money(c.win, cur))); $('[data-win]').innerHTML = err ? '—' : `${C.coin(cur, 22).replace('class="coin"', 'class="coin coin--sum"')}${money(c.win, cur)} <small>${cur}</small>`;
     hint.textContent = err && S.stake[cur] ? err : lim(cur); hint.classList.toggle('is-err', !!err && !!S.stake[cur]);
     $('.stake').classList.toggle('is-err', !!err && !!S.stake[cur]);
     $$('[data-q]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.q === S.stake[cur]));

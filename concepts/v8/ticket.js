@@ -27,33 +27,37 @@
       <div class="bt-b bt-top"><div class="bt-t">${one ? `<b>${gm(games[0])}${GN[games[0]]}</b><small>${t.title}</small>` : `<b>${t.title}</b><small>${games.map((g) => GN[g]).join(', ')}</small>`}</div><span class="bt-no num">№ ${t.no}<br>${t.when}</span></div>
       ${t.legs.map(leg).join('')}${fold ? `<button class="bt-more" type="button" data-bt-more>Ещё ${rest} ${w}</button>` : ''}
       <div class="bt-b bt-sum"><div class="bt-eq"><span><small>${t.stakeL || 'Ставка'}</small><b class="num">${t.stake}</b></span>${t.k ? `<i>×</i><span><small>${t.kL ? t.kL : t.legs.length > 1 ? 'Общий коэф.' : 'Коэффициент'}</small><b class="num">${t.k}</b></span>` : ''}</div>
-        <div class="bt-win"><small>${t.winL || 'Возможный выигрыш'}</small><b class="num${String(t.win).length > 9 ? ' is-long' : ''}">${t.st === 'lost' ? '' : coin(t.cur)}${t.win} <em>${t.cur}</em></b></div></div>
+        <div class="bt-win"><small>${t.winL || 'Возможный выигрыш'}</small><b class="num${longSum(t.win)}">${t.st === 'lost' ? '' : coin(t.cur)}${t.win} <em>${t.cur}</em></b></div></div>
       <div class="bt-b bt-code">${bars(t.no)}</div>
       ${t.stamp ? `<div class="bt-stamp">${t.stamp}</div>` : ''}</div>`;
   }
+  const longSum = (v) => (String(v).length > 13 ? ' is-xl' : String(v).length > 9 ? ' is-long' : '');   // чем длиннее сумма, тем мельче
   /* печать: каждая строка выходит отдельно и успевает прочитаться */
   async function print(box, { onStamp } = {}) {
     const tk = box.querySelector(".bt"), fx = window.TiltFX, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
     if (!tk) return; const H = tk.offsetHeight, ends = [...tk.querySelectorAll('.bt-b')].map((b) => b.offsetTop + b.offsetHeight), st = tk.querySelector('.bt-stamp');
     const scroll = box.closest('.slip-scroll');
+    /* вся печать: один исход выходит спокойно, каждый следующий добавляет чуть-чуть, иначе экспресс из десяти печатался бы 12 секунд */
+    const all = 2700 + 80 * Math.max(0, ends.length - 4), slow = ends.map((to, i) => Math.max(280, (to - (ends[i - 1] || 0)) * 5.6)), pace = Math.min(1, all / slow.reduce((n, ms) => n + ms + 150, 0));
     if (still) {   // анимации в системе выключены: без движения, строки просто проявляются по очереди
       const bl = [...tk.querySelectorAll('.bt-b'), ...(st ? [st] : [])];
-      bl.forEach((b, i) => b.animate([{ opacity: 0 }, { opacity: 0, offset: i * 420 / (i * 420 + 260) }, { opacity: 1 }], { duration: i * 420 + 260, fill: 'backwards' }));
-      setTimeout(() => { if (fx && fx.snd && box.isConnected) { fx.snd.stamp(); fx.snd.receipt(); } if (onStamp) onStamp(); }, bl.length * 420); return;
+      const step = Math.min(420, all / bl.length);
+      bl.forEach((b, i) => b.animate([{ opacity: 0 }, { opacity: 0, offset: i * step / (i * step + 260) }, { opacity: 1 }], { duration: i * step + 260, fill: 'backwards' }));
+      setTimeout(() => { if (fx && fx.snd && box.isConnected) { fx.snd.stamp(); fx.snd.receipt(); } if (onStamp) onStamp(); }, bl.length * step); return;
     }
     let skip = false, y = 0; const jump = () => { skip = true; }; box.addEventListener('click', jump);
     const feed = (v) => { y = v; box.style.height = v + 'px'; if (scroll) scroll.scrollTop = scroll.scrollHeight; };
     const wait = (ms) => new Promise((r) => { const t0 = performance.now(); (function f(n) { skip || n - t0 >= ms ? r() : requestAnimationFrame(f); })(t0); });
     box.classList.add('is-print'); if (st) st.style.opacity = 0; feed(0); await wait(180);
-    for (const to of ends) {
-      if (!box.isConnected) return; const from = y, ms = Math.max(280, (to - from) * 5.6); if (fx && fx.snd && !skip) fx.snd.feed(ms);
+    for (const [i, to] of ends.entries()) {
+      if (!box.isConnected) return; const from = y, ms = slow[i] * pace; if (fx && fx.snd && !skip) fx.snd.feed(ms);
       await new Promise((r) => { const t0 = performance.now(); (function f(n) { const k = skip ? 1 : Math.min(1, (n - t0) / ms); feed(from + (to - from) * k); k < 1 && box.isConnected ? requestAnimationFrame(f) : r(); })(t0); });
-      await wait(150);
+      await wait(150 * pace);
     }
     box.classList.remove('is-print'); box.style.height = ''; if (scroll) scroll.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }); box.removeEventListener('click', jump);
     if (st) { st.style.opacity = ''; if (!still) st.animate([{ transform: 'rotate(-8deg) scale(1.9)', opacity: 0 }, { transform: 'rotate(-8deg) scale(.94)', opacity: 1, offset: .6 }, { transform: 'rotate(-8deg) scale(1)', opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.3,.7,.3,1)' }); if (fx && fx.snd) { fx.snd.stamp(); setTimeout(() => fx.snd.receipt(), 140); } }
     if (onStamp) onStamp();
   }
   document.addEventListener('click', (e) => { const m = e.target.closest('[data-bt-more]'); if (m) { m.closest('.bt').querySelectorAll('.bt-leg[hidden]').forEach((l) => { l.hidden = false; }); m.remove(); } });
-  window.TILT_TICKET = { html, print, GC };
+  window.TILT_TICKET = { html, print, GC, longSum };
 })();

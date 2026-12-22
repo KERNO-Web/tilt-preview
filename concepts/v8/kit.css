@@ -105,12 +105,24 @@
 .bonus{ display:grid; gap:14px; margin:0 20px 20px; padding-top:18px; background:radial-gradient(circle,#BDB3A2 1.5px,transparent 2px) 0 0/7px 4px repeat-x; } .bonus p{ display:grid; gap:2px; justify-items:center; color:var(--t2); font-size:var(--x2); } .bonus p b{ font:600 1.5rem/1.1 var(--fd); letter-spacing:-.04em; color:var(--t1); } .bonus .btn{ min-height:48px; justify-content:center; background:var(--ink); color:#FBF9F5; }
 .bonus--strip{ display:none; }
 
+/* ---------- на кого поставил: одна галочка везде ---------- */
+:root{ --ck:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
+.mine{ display:inline-flex; flex:none; align-items:center; gap:4px; height:22px; padding:0 8px 0 6px; border-radius:4px; background:var(--ink); color:#FBF9F5; font:600 .75rem/1 var(--f); letter-spacing:0; white-space:nowrap; } .mine .ic{ width:12px; height:12px; stroke-width:3.5; }
+.mt .mine{ margin-top:-4px; } .motd:has(.mine) .mt{ align-self:start; }
+/* выбрана в купоне: краска под всей командой, соперник бледнее */
+.row:has(> .odd--a[aria-pressed="true"]) > .tm--a,.row:has(> .odd--b[aria-pressed="true"]) > .tm--b{ height:42px; background:color-mix(in srgb,var(--accent) 30%,var(--page)); } .row > .tm--a{ justify-self:end; border-radius:8px 0 0 8px; } .row > .tm--b{ justify-self:start; border-radius:0 8px 8px 0; }
+.row:has(> .odd--a[aria-pressed="true"]) > .odd--a{ border-radius:0; } .row:has(> .odd--b[aria-pressed="true"]) > .odd--b{ border-radius:0; }
+.row:has(> .odd--a[aria-pressed="true"]) > .tm--b > :not(.mine),.row:has(> .odd--b[aria-pressed="true"]) > .tm--a > :not(.mine),.motd:has(.pk--a[aria-pressed="true"]) .mt--b > :not(.mine),.motd:has(.pk--b[aria-pressed="true"]) .mt--a > :not(.mine){ opacity:.45; }
+.pk[aria-pressed="true"] .pk-l{ font-weight:600; } .pk[aria-pressed="true"] .pk-l::before{ content:""; display:inline-block; width:1em; height:1em; margin-right:6px; vertical-align:-.12em; background:currentColor; -webkit-mask:var(--ck) center/contain no-repeat; mask:var(--ck) center/contain no-repeat; }
+.slip .leg{ grid-template-columns:40px minmax(0,1fr) auto 40px; column-gap:10px; min-height:56px; } .leg-l{ display:grid; place-items:center; width:40px; height:40px; border-radius:6px; background:color-mix(in srgb,var(--accent) 24%,#FFF); font-style:normal; } .slip .leg .x{ margin-left:-6px; } .slip .leg-t small{ white-space:normal; }
+
 /* ---------- мои ставки: строка вместо билета (телефон) ---------- */
 .mb-r{ display:none; }
 
 .gtab .gmark{ width:18px; height:18px; }
-/* длинная сумма не должна резаться краем билета */
-.bt-win b.is-long{ font-size:1.75rem; }
+/* длинная сумма не режется краем билета и не распирает купон */
+.bt-win b.is-long{ font-size:1.5rem; } .bt-win b.is-xl{ font-size:1.125rem; } .bt-win .is-xl .coin{ width:22px; height:22px; }
+.slip-foot{ grid-template-columns:minmax(0,1fr); } .slip .win{ flex-wrap:wrap; row-gap:4px; } .slip .win b{ margin-left:auto; white-space:nowrap; } .slip .win b.is-long{ font-size:var(--x3); } .slip .win b.is-xl{ font-size:1rem; }
 
 /* ---------- итог ставки ---------- */
 .win-d{ position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; border:0; background:none; color:#FBF9F5; overflow:hidden auto; overscroll-behavior:contain; } .win-d:focus{ outline:none; } .win-d::backdrop{ background:#15120F; }
@@ -127,7 +139,10 @@
 /* над плашкой купона */
 @media (max-width:1100px){ body.has-bar .quiet{ bottom:80px; } }
 @media (max-width:1100px){ .bonus--strip{ display:flex; align-items:center; justify-content:space-between; gap:16px; margin:0 0 24px; padding:14px 14px 14px 18px; border-radius:8px; background:var(--ink); } .bonus--strip p{ justify-items:start; font-size:var(--x1); color:#CFC7BA; } .bonus--strip p b{ font-size:1.125rem; color:#FBF9F5; } .bonus--strip .btn{ flex:none; margin:0; padding:0 16px; background:#FBF9F5; color:var(--ink); white-space:nowrap; } }
+@media (max-width:1300px){ .row .mine{ width:22px; padding:0; justify-content:center; } .row .mine span{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); } }
 @media (max-width:700px){
+  .row > .tm--a,.row > .tm--b{ justify-self:start; border-radius:6px; } .row:has(> .odd--a[aria-pressed="true"]) > .tm--a,.row:has(> .odd--b[aria-pressed="true"]) > .tm--b{ height:24px; padding-left:6px; } .row .mine{ width:auto; height:18px; padding:0 6px 0 4px; font-size:.6875rem; } .row .mine span{ position:static; width:auto; height:auto; clip-path:none; }
+  .row:has(> .odd--a[aria-pressed="true"]) > .odd--a{ border-radius:6px 0 0 6px; } .row:has(> .odd--b[aria-pressed="true"]) > .odd--b{ border-radius:0 6px 6px 0; }
   .gtabs{ gap:0; padding:0; } .gtab,.gtab:first-child{ padding:0 4px; gap:6px; }
   .tv{ top:4px; right:28px; height:32px; margin:0; padding:0 8px; } .tv span{ display:none; }
   .fcol a{ grid-template-columns:88px minmax(0,1fr) auto; }
