@@ -255,7 +255,7 @@
     const demoBox = `
       <div class="ws ws--acc"><dt>Демо-счёт</dt><dd><b>${C.money(demo / 100)} DEMO</b><span>Для игры, не выводится</span>${use('DEMO')}</dd></div>`;
     const rest = `
-      <div class="ws"><dt>Заявки на вывод</dt><dd><b>${fmt(frozen, 'USDT')}</b><span>${hold.length ? `${hold.length} ${plural(hold.length, 'заявка', 'заявки', 'заявок')}, деньги заморожены до отправки` : 'Заявок нет'}</span></dd></div>
+      <div class="ws"><dt>Заявки на вывод</dt><dd><b>${window.TILT_COIN('USDT', 22, '../v5/').replace('class="coin"', 'class="coin coin--sum"')}${fmt(frozen, 'USDT')}</b><span>${hold.length ? `${hold.length} ${plural(hold.length, 'заявка', 'заявки', 'заявок')}, деньги заморожены до отправки` : 'Заявок нет'}</span></dd></div>
       <div class="ws"><dt>Верификация</dt><dd><b class="ws-kyc ws-kyc--${kc || 'no'}">${k === 'VERIFIED' ? I('shield-check') : ''}${kt}</b><span>Нужна для вывода</span><a class="ws-link" href="kyc.html">${kl}</a></dd></div>`;
     el.innerHTML = usdtBox + demoBox + rest;
     $('#wl-more').innerHTML = rest;
@@ -361,7 +361,7 @@
     else if (d.status === 'CREDITED') {
       const cr = Number((d.credited || {}).amount || 0), after = bal('USDT');
       body = `<div class="wl-done">
-        <div class="wl-done-top"><div class="wl-done-sum"><span class="wl-done-l">Зачислено на счёт</span><b class="wl-done-n" aria-label="${fmt(cr)}">+${dot(cr)}</b><span class="wl-done-cur">USDT</span></div>
+        <div class="wl-done-top"><div class="wl-done-sum"><span class="wl-done-l">Зачислено на счёт</span><b class="wl-done-n" aria-label="${fmt(cr)}">+${dot(cr)}</b><span class="wl-done-cur">${window.TILT_COIN('USDT', 22, '../v5/').replace('class="coin"', 'class="coin coin--sum"')}USDT</span></div>
         <span class="wl-stamp wl-stamp--ok wl-stamp--big" aria-hidden="true">Зачислено</span></div>
         <p class="wl-done-bal">Счёт USDT теперь <b class="num" data-count-to="${after}" data-count-from="${Math.max(0, after - cr)}">${fmt(after)}</b></p>${tx}
         <div class="wl-acts"><button type="button" class="wl-ghost" data-dep-again>Пополнить ещё</button>${C.account() === 'USDT' ? '<a class="wl-ghost" href="index.html">К матчам</a>' : '<button type="button" class="wl-ghost wl-ghost--hi" data-use="USDT">Ставить с USDT</button>'}</div></div>`;
@@ -446,7 +446,7 @@
           <input id="wd-memo" class="wl-in wl-in--mono" autocomplete="off" spellcheck="false" value="${esc(dr.memo)}" aria-describedby="wd-memo-h">
           <div class="wl-hint" id="wd-memo-h">Биржи в сети TON просят memo. Без него перевод может не дойти</div></div>` : ''}
         <div class="wl-fld" id="f-amount"><div class="wl-fld-row"><label for="wd-amount">Сумма</label><span>Доступно <b class="num" data-wd-avail>${fmt(bal('USDT'))}</b></span></div>
-          <div class="wl-amt"><input id="wd-amount" class="wl-in num" inputmode="decimal" autocomplete="off" value="${esc(dr.amount)}" aria-describedby="wd-amount-h"><span>USDT</span></div>
+          <div class="wl-amt"><input id="wd-amount" class="wl-in num" inputmode="decimal" autocomplete="off" value="${esc(dr.amount)}" aria-describedby="wd-amount-h"><span>${window.TILT_COIN('USDT', 22, '../v5/').replace('class="coin"', 'class="coin coin--sum"')}USDT</span></div>
           <div class="wl-quick" role="group" aria-label="Быстрая сумма"><button type="button" data-pct="25">25%</button><button type="button" data-pct="50">50%</button><button type="button" data-pct="100">Всё</button></div>
           <div class="wl-hint" id="wd-amount-h"></div></div>
         <dl class="wl-sum" id="wd-sum"></dl>
@@ -577,7 +577,7 @@
       APPROVED: `<div class="wl-now"><b>Заявку одобрили</b><p>Готовим перевод в сети ${SHORT[w.network]}. Отменить уже нельзя</p></div>`,
       SENDING: `<div class="wl-now"><b>Отправляем</b><p>Перевод ушёл в сеть, ждём подтверждения</p>${tx}</div>`,
       CHECKING: `<div class="wl-now"><b>Отправляем</b><p>Сверяем статус перевода с платёжным шлюзом. Деньги заморожены, на счёт они не вернутся, пока не станет ясно, ушёл ли перевод</p>${tx}</div>`,
-      COMPLETED: `<div class="wl-done"><div class="wl-done-top"><div class="wl-done-sum"><span class="wl-done-l">Отправлено</span><b class="wl-done-n" aria-label="${rec}">${dot(w.receive.amount)}</b><span class="wl-done-cur">USDT</span></div>
+      COMPLETED: `<div class="wl-done"><div class="wl-done-top"><div class="wl-done-sum"><span class="wl-done-l">Отправлено</span><b class="wl-done-n" aria-label="${rec}">${dot(w.receive.amount)}</b><span class="wl-done-cur">${window.TILT_COIN('USDT', 22, '../v5/').replace('class="coin"', 'class="coin coin--sum"')}USDT</span></div>
         <span class="wl-stamp wl-stamp--ok wl-stamp--big" aria-hidden="true">Отправлено</span></div><p class="wl-done-bal">Со счёта списано ${amt}, из них ${fmt(w.fee.amount)} комиссия сети</p>${tx}
         <div class="wl-acts"><button type="button" class="wl-ghost" data-wd-new>Новый вывод</button></div></div>`,
       REJECTED: `<div class="wl-done wl-done--bad"><div class="wl-done-top"><div class="wl-done-sum"><span class="wl-done-l">Вывод отклонён</span><b class="wl-done-t">${amt} вернули на счёт</b></div><span class="wl-stamp wl-stamp--bad wl-stamp--big" aria-hidden="true">Отклонено</span></div>

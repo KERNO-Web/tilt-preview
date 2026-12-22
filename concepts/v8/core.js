@@ -141,6 +141,7 @@
     const a = core.account(), v = core.accBalance(a);
     $$('[data-balance]').forEach((e) => { e.dataset.value = v; e.textContent = core.fmtAcc(v, a); });
     $$('[data-cur]').forEach((e) => (e.textContent = a));
+    $$('[data-acc-btn]').forEach((b) => { const o = b.querySelector('.coin'), c = coin(a, 20); if (o) o.remove(); if (c) b.insertAdjacentHTML('afterbegin', c); });
     $$('[data-acc-btn]').forEach((b) => b.setAttribute('aria-label', `Счёт для ставок: ${a}, ${core.fmtAcc(v, a)}. Сменить счёт`));
     $$('[data-acc-opt]').forEach((o) => {
       const k = o.dataset.accOpt; o.setAttribute('aria-checked', String(k === a));

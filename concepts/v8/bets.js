@@ -23,7 +23,7 @@
     r11: { g: 'lol', ev: 'CBLOL 2027', a: 'liquid', b: 'furia', st: 'done', sc: '0:2', win: 1 },
   };
   for (const g in D.GAMES) {
-    const G = D.GAMES[g], soon = (mt, ev) => { MT[mt.id] = { g, ev, a: mt.a, b: mt.b, st: 'soon', when: `${D.DAY(mt.day)} в ${mt.time}` }; };
+    const G = D.GAMES[g], soon = (mt, ev) => { MT[mt.id] = { g, ev, a: mt.a, b: mt.b, st: 'soon', time: mt.time, day: D.DAY(mt.day) }; };
     soon(G.motd.match, G.motd.tour);
     G.tours.forEach((t) => t.matches.forEach((mt) => soon(mt, t.name)));
     G.live.forEach((l) => { MT[l.id] = { g, ev: l.tour, a: l.a, b: l.b, st: 'live', sc: l.sc, part: l.part }; });
@@ -52,17 +52,19 @@
   /* исход события и статус ставки */
   function legState(L) {
     const m = MT[L.m];
-    if (!m) return { st: 'wait', txt: '' };
-    if (m.st === 'live') return { st: 'live', txt: `идёт, ${m.part}, ${m.sc}` };
-    if (m.st === 'soon') return { st: 'wait', txt: m.when };
-    if (m.st === 'void') return { st: 'void', txt: m.note };
-    return { st: m.win === L.side ? 'won' : 'lost', txt: `итог ${m.sc}` };
+    const own = !L.t || /^Победа [^:,]+$/.test(L.t);   // ставка на победу в матче, а не на карту или тотал
+    if (!m) return { st: 'wait', mid: { big: 'Ждёт', txt: true, small: 'расчёта' } };
+    if (m.st === 'live') return { st: 'live', mid: { big: m.sc, small: m.part, live: true } };
+    if (m.st === 'soon') return { st: 'wait', mid: { big: m.time, small: m.day } };
+    if (m.st === 'void') return { st: 'void', mid: { big: 'Отменён', txt: true, small: 'матч' }, result: 'возвращён' };
+    const ok = m.win === L.side;
+    return { st: ok ? 'won' : 'lost', mid: { big: m.sc, small: 'итог' }, win: own ? 'ab'[m.win] : '', result: ok ? 'сыграл' : 'не сыграл' };
   }
   function build(raw, own) {
     const legs = raw.legs.map((l) => (Array.isArray(l) ? { m: l[0], side: l[1], odds: l[2] } : { m: l.m, side: l.side, odds: l.odds, t: l.t }))
       .filter((l) => MT[l.m]).map((l) => ({ ...l, ...legState(l) }));
     if (!legs.length) return null;
-    /* надбавка экспресса дня: только пока в билете нет возвратов, иначе это уже другой экспресс */
+    /* надбавка старых ставок, пока в билете нет возвратов */
     const boost = raw.boost && !legs.some((l) => l.st === 'void') ? +raw.boost : 1;
     const base = +legs.reduce((a, l) => a * (l.st === 'void' ? 1 : l.odds), 1).toFixed(2);   // как в купоне: сначала кэф до сотых, потом надбавка
     const odds = boost > 1 ? +(base * boost).toFixed(2) : base;
@@ -78,8 +80,11 @@
       games: [...new Set(legs.map((l) => MT[l.m].g))],
       pay: st === 'won' ? R(raw.amount * odds) : st === 'void' ? raw.amount : st === 'wait' ? R(raw.amount * odds) : 0 };
   }
+  /* bets.html?many=1 — посмотреть страницу, когда ставок много */
+  if (new URLSearchParams(location.search).get('many')) { const done = ['r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8', 'r9', 'r10', 'r11'];
+    for (let i = 0; i < 40; i++) { const n = i % 4 === 3 ? 2 + (i % 6) : 1; SEED.push({ no: String(481540 - i * 7), d: 3 + (i >> 2), time: `${10 + (i * 5) % 12}:${10 + (i * 7) % 49}`, amount: [500, 1000, 250, 2000][i % 4], legs: Array.from({ length: n }, (_, k) => [done[(i * 3 + k) % 11], (i + k) % 3 ? 0 : 1, +(1.3 + ((i * 7 + k * 5) % 15) / 10).toFixed(2)]) }); } }
   const ALL = [...C.bets().map((b) => build(b, true)), ...(C.isDemo() ? SEED.map((b) => build(b)) : [])].filter(Boolean);
-  C.betTitle = (b) => { const l = b.legs[0], m = MT[l.m]; return b.xd ? 'Экспресс дня' : b.legs.length > 1 ? `Экспресс из ${b.legs.length}` : `${C.tshort(m.a)} vs ${C.tshort(m.b)}`; };
+  C.betTitle = (b) => { const l = b.legs[0], m = MT[l.m]; return b.legs.length > 1 ? `Экспресс из ${b.legs.length}` : `${C.tshort(m.a)} vs ${C.tshort(m.b)}`; };
   C.myBets = ALL;                          // профиль и рейтинг считают по этим же ставкам
   if (!$('#mb-list')) return;
 
@@ -100,11 +105,12 @@
     const wait = MINE.filter((b) => b.st === 'wait'), done = MINE.filter((b) => b.st === 'won' || b.st === 'lost');
     const won = done.filter((b) => b.st === 'won');
     const net = done.reduce((a, b) => a + (b.st === 'won' ? b.pay - b.amount : -b.amount), 0);
+    const coin = C.coin(cur, 22).replace('class="coin"', 'class="coin coin--sum"');
     const sign = net > 0 ? '+' : net < 0 ? '−' : '';
     const squares = done.map((b) => `<i class="${b.st === 'won' ? 'w' : ''}"></i>`).join('');
     $('#mb-stats').innerHTML = `
-      <div class="ms"><dt>В игре</dt><dd><b>${M(wait.reduce((a, b) => a + b.amount, 0))} ${cur}</b><span>${wait.length ? `${wait.length} ${C.plural(wait.length, 'ставка', 'ставки', 'ставок')}, можно выиграть ${M(wait.reduce((a, b) => a + b.pay, 0))} ${cur}` : 'ставок в игре нет'}</span></dd></div>
-      <div class="ms"><dt>Итог</dt><dd>${done.length ? `<b class="${net > 0 ? 'ms-up' : ''}">${sign}${M(Math.abs(net))} ${cur}</b><span>по ${done.length} рассчитанным</span>` : '<span>появится, когда рассчитаем первую ставку</span>'}</dd></div>
+      <div class="ms"><dt>В игре</dt><dd><b>${coin}${M(wait.reduce((a, b) => a + b.amount, 0))} ${cur}</b><span>${wait.length ? `${wait.length} ${C.plural(wait.length, 'ставка', 'ставки', 'ставок')}, можно выиграть ${M(wait.reduce((a, b) => a + b.pay, 0))} ${cur}` : 'ставок в игре нет'}</span></dd></div>
+      <div class="ms"><dt>Итог</dt><dd>${done.length ? `<b class="${net > 0 ? 'ms-up' : ''}">${coin}${sign}${M(Math.abs(net))} ${cur}</b><span>по ${done.length} рассчитанным</span>` : '<span>появится, когда рассчитаем первую ставку</span>'}</dd></div>
       <div class="ms"><dt>Угадано</dt><dd>${done.length ? `<b>${won.length} из ${done.length}</b><span class="ms-sq" aria-hidden="true">${squares}</span>` : '<span>пока нечего считать</span>'}</dd></div>`;
   }
 
@@ -128,7 +134,6 @@
   /* ---------- билет ставки: слева на что поставил, справа деньги ----------
      Порядок чтения: матч → мой выбор → когда → сумма, коэффициент, выигрыш. Номер и время ставки мелко внизу корешка. */
   const STAMP = { wait: 'В игре', won: 'Выиграла', lost: 'Не сыграла', void: 'Возврат' };
-  const LEGMARK = { won: ['check', 'сыграл'], lost: ['x', 'не сыграл'], void: ['rotate-ccw', 'возврат'], live: ['radio', ''], wait: ['clock', ''] };
   /* страница матча есть у открытых, идущих и тех сыгранных, что лежат в «Результатах» главной */
   function matchPage(id) {
     const m = MT[id]; if (!m) return '';
@@ -140,8 +145,8 @@
   function ticket(b) {   // тот же билет, что печатается в купоне (ticket.js)
     const M = (v) => C.fmtAcc(v, b.cur), [rl, rv] = b.st === 'won' ? ['Выплата', b.pay] : b.st === 'lost' ? ['Выплата', 0] : b.st === 'void' ? ['Вернули на счёт', b.pay] : ['Возможный выигрыш', b.pay];
     return `<article class="bt-wrap bt-wrap--${b.st}" aria-label="Ставка № ${b.no}, ${STAMP[b.st].toLowerCase()}">${TILT_TICKET.html({
-      title: b.xd ? 'Экспресс дня' : b.legs.length > 1 ? `Экспресс из ${b.legs.length}` : 'Одиночная ставка', no: b.no, when: b.fresh ? 'только что' : `${dayShort(b.day)} в ${b.time}`, st: b.st,
-      legs: b.legs.map((l) => { const m = MT[l.m]; return { game: m.g, a: m.a, b: m.b, side: l.t ? '' : l.side ? 'b' : 'a', pick: l.t ? esc(l.t) : 'Победа ' + esc(C.tshort(l.side ? m.b : m.a)), k: l.odds, note: `${esc(l.txt)}${LEGMARK[l.st][1] ? ', ' + LEGMARK[l.st][1] : ''}`, st: l.st, href: matchPage(l.m) }; }),
+      title: b.legs.length > 1 ? `Экспресс из ${b.legs.length}` : 'Одиночная ставка', fold: true, no: b.no, when: b.fresh ? 'только что' : `${dayShort(b.day)} в ${b.time}`, st: b.st,
+      legs: b.legs.map((l) => { const m = MT[l.m]; return { game: m.g, a: m.a, b: m.b, side: l.t ? '' : l.side ? 'b' : 'a', pick: l.t ? esc(l.t) : 'Победа ' + esc(C.tshort(l.side ? m.b : m.a)), k: l.odds, ev: esc(m.ev), mid: l.mid, win: l.win, result: l.result, st: l.st, href: matchPage(l.m) }; }),
       stake: M(b.amount), k: b.odds.toFixed(2), kL: b.xd ? `Коэф. с +${b.xd}%` : '', winL: rl, win: M(rv), cur: b.cur, stamp: STAMP[b.st] }, { logo: mlogo, tn: C.tshort })}</article>`;
   }
 
@@ -155,19 +160,34 @@
   function dayShort(t) {
     const n = dayName(t); return /,/.test(n) ? n.split(',')[0].toLowerCase() : n;
   }
-  function block(title, items) {
-    return `<section class="mb-day" aria-label="${title}"><h2 class="mb-day-h">${title}<span>${items.length} ${C.plural(items.length, 'ставка', 'ставки', 'ставок')}</span></h2><div class="mb-grid">${items.map(ticket).join('')}</div></section>`;
+  /* сколько билетов показать сразу и сколько добавлять */
+  const STEP = 12, LEFT = {};
+  function block(key, title, items) {
+    LEFT[key] = items.slice(STEP);
+    return `<section class="mb-day" aria-label="${title}"><h2 class="mb-day-h">${title}<span>${items.length} ${C.plural(items.length, 'ставка', 'ставки', 'ставок')}</span></h2><div class="mb-grid">${items.slice(0, STEP).map(ticket).join('')}</div>
+      ${LEFT[key].length ? `<div class="mb-next"><button type="button" data-next="${key}">Показать ещё ${Math.min(STEP, LEFT[key].length)}</button></div>` : ''}</section>`;
   }
+  /* билеты разной высоты встают без дыр и по порядку слева направо: высота билета → сколько строк сетки он занимает */
+  function masonry() {
+    document.querySelectorAll('.mb-grid').forEach((g) => { const c = [...g.children], h = c.map((x) => x.firstElementChild.offsetHeight + 5); c.forEach((x, i) => { x.style.gridRowEnd = 'span ' + Math.ceil((h[i] + 28) / 4); }); g.classList.add('is-set'); });
+  }
+  addEventListener('resize', masonry); if (document.fonts) document.fonts.ready.then(masonry);
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-bt-more]')) setTimeout(masonry);
+    const b = e.target.closest('[data-next]'); if (!b) return;
+    const k = b.dataset.next, L = LEFT[k]; b.closest('.mb-day').querySelector('.mb-grid').insertAdjacentHTML('beforeend', L.slice(0, STEP).map(ticket).join('')); LEFT[k] = L.slice(STEP); masonry();
+    if (LEFT[k].length) b.textContent = `Показать ещё ${Math.min(STEP, LEFT[k].length)}`; else b.parentElement.remove();
+  });
   function list() {
     const rows = mine().filter((b) => byGame(b) && (F.st === 'all' || b.st === F.st));
     if (!rows.length) {
       const t = { wait: 'Сейчас ничего не ждёт расчёта', won: 'Выигрышей пока нет', lost: 'Проигрышей нет', void: 'Возвратов не было', all: `Ставок со счёта ${C.account()} пока нет` }[F.st];
-      $('#mb-list').innerHTML = `<div class="mb-empty"><p><b>${t}${F.g !== 'all' ? ` в ${C.GAME[F.g]}` : ''}.</b> Нажми на коэффициент в линии, и чек появится здесь</p><a class="auth-go" href="${C.HOME}"><span>К матчам</span></a></div>`;
+      $('#mb-list').innerHTML = `<div class="mb-empty"><p><b>${t}${F.g !== 'all' ? ` в ${C.GAME[F.g]}` : ''}.</b> Нажми на коэффициент в линии, и билет появится здесь</p><a class="auth-go" href="${C.HOME}"><span>К матчам</span></a></div>`;
       return;
     }
-    const live = rows.filter((b) => b.st === 'wait'), days = [];
-    rows.filter((b) => b.st !== 'wait').forEach((b) => { let d = days.find((x) => x.t === b.day); if (!d) days.push((d = { t: b.day, items: [] })); d.items.push(b); });
-    $('#mb-list').innerHTML = (live.length ? block('В игре', live) : '') + days.map((d) => block(dayName(d.t), d.items)).join('');
+    const live = rows.filter((b) => b.st === 'wait'), done = rows.filter((b) => b.st !== 'wait');
+    $('#mb-list').innerHTML = (live.length ? block('w', 'В игре', live) : '') + (done.length ? block('d', 'Рассчитаны', done) : '');
+    masonry();
   }
 
   acct(); stats(); bar(); list();

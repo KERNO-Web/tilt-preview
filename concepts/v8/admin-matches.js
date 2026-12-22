@@ -344,7 +344,7 @@
           <label class="ck"><input type="checkbox" name="top"><i></i><span>Показать в топе<small>Матч станет кандидатом в «Матч дня»</small></span></label></div></div>
         <div class="am-step"><i>5</i><div><h3>Рынки и коэффициенты</h3>
           <div class="fld" data-f="markets"><div class="am-mk" data-mk></div><span class="fld-e" aria-live="polite"></span></div>
-          <label class="ck" data-maps-ck><input type="checkbox" name="maps"><i></i><span>Добавить рынки на карты<small>Победа на каждой карте серии</small></span></label>
+          <label class="ck" data-maps-ck><input type="checkbox" name="maps"><i></i><span>Добавить ставки на карты<small>Победа на каждой карте серии</small></span></label>
           <div class="am-mk" data-mk-maps hidden></div></div></div>
       </div>
       <aside class="am-pv" aria-labelledby="am-pv-h"><b id="am-pv-h">Так матч будет в ленте</b><div class="pv" data-pv></div><p data-pv-note></p></aside>`;

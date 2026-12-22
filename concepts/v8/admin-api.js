@@ -90,7 +90,6 @@
     margin: { CS2: 6, DOTA2: 6.5, LOL: 7 },
     betLimits: { minDEMO: '1000', maxDEMO: '500000', minUSDT: '100', maxUSDT: '50000', maxPayoutUSDT: '500000', maxLegs: 10, dailyWinUSDT: '0' },
     bonuses: { registrationDEMO: '1000000', firstDepositPercent: 0, firstDepositMaxUSDT: '0' },
-    xday: { enabled: true, boostPercent: 10, maxStakeUSDT: '5000', maxPayoutUSDT: '1000000' },
     withdraw: { manualAboveUSDT: '50000', firstAlwaysManual: true, riskAlwaysManual: true, dailyLimitUSDT: '500000' },
     networks: NETS.map((n) => ({ ...n })),
   });
@@ -336,7 +335,7 @@
     st.invalidWebhooks = { count: 3, lastAt: iso(now - 26 * H) };
     st.workerErrors = [
       { at: iso(now - 38 * MIN), provider: 'pandascore', code: 'RATE_LIMIT', message: '429 Too Many Requests: лимит в час исчерпан' },
-      { at: iso(now - 2 * H - 11 * MIN), provider: 'oddspapi', code: 'PROVIDER_ERROR', message: 'Матч op:44133 пропал из линии, рынки закрыты' },
+      { at: iso(now - 2 * H - 11 * MIN), provider: 'oddspapi', code: 'PROVIDER_ERROR', message: 'Матч op:44133 пропал из линии, ставки закрыты' },
       { at: iso(now - 5 * H), provider: 'dltv', code: 'PROVIDER_ERROR', message: 'Таймаут 10 с при запросе live-состояния' },
       { at: iso(now - 9 * H), provider: 'oddspapi', code: 'VALIDATION', message: 'Коэффициент 0.98 отброшен: меньше 1.01' },
       { at: iso(now - 26 * H), provider: 'mockpay', code: 'PROVIDER_ERROR', message: 'Вебхук с неверной подписью отклонён' },
@@ -550,7 +549,7 @@
   const P = '/api/admin';
   function reg(method, path, fn) {
     api.route(method, P + path, (ctx) => {
-      if (!S) { S = load(); if (!S.settings.xday) S.settings.xday = DEFAULT_SETTINGS().xday; xdayRisk(); }   // xdayRisk заодно пишет настройки витрине: после пересева они не разъедутся
+      if (!S) { S = load(); delete S.settings.xday; }
       if (FAIL && method === 'GET' && path.includes(FAIL)) api.fail('INTERNAL', 'Сервер не ответил. Попробуй ещё раз');
       const out = fn(ctx);
       if (method !== 'GET') save();
@@ -563,28 +562,6 @@
   const low = (s) => String(s || '').toLowerCase();
 
   /* обзор */
-  /* экспресс дня: засеянные ставки других игроков плюс USDT-ставки с витрины в этом браузере (tilt:bets) */
-  function xdayRisk() {
-    const X = S.settings.xday, boost = 1 + Number(X.boostPercent) / 100;
-    let mine = [];
-    try { mine = (JSON.parse(localStorage.getItem('tilt:bets') || '[]') || []).filter((b) => b.xd && b.cur === 'USDT'); } catch (e) { /* пусто */ }
-    /* засеянные 37 ставок считаем по кэфу 4.16; свои — по кэфу, с которым каждая принята (как в чеке: до сотых, потом надбавка) */
-    const kOf = (b) => +(+b.legs.reduce((a, l) => a * l.odds, 1).toFixed(2) * (+b.boost || 1)).toFixed(2);
-    const last = mine[0], k = last ? kOf(last) : +(4.16 * boost).toFixed(2);
-    const bets = 37 + mine.length, stake = 124050 + mine.reduce((a, b) => a + Math.round(b.amount * 100), 0);
-    const payout = Math.round(124050 * 4.16 * boost) + mine.reduce((a, b) => a + Math.round(b.amount * 100 * kOf(b)), 0);
-    const full = payout >= Number(X.maxPayoutUSDT);
-    try { localStorage.setItem('tilt:xday', JSON.stringify({ ...X, full })); } catch (e) { /* витрина возьмёт значения по умолчанию */ }
-    return { enabled: !!X.enabled, full, boostPercent: Number(X.boostPercent), legs: last ? last.legs.map((l) => l.t) : ['Победа FaZe', 'Победа Falcons', 'Победа G2'], odds: k.toFixed(2),
-      bets, stake: { amount: String(stake), currency: 'USDT' }, payout: { amount: String(payout), currency: 'USDT' },
-      maxStake: { amount: String(X.maxStakeUSDT), currency: 'USDT' }, maxPayout: { amount: String(X.maxPayoutUSDT), currency: 'USDT' } };
-  }
-  reg('POST', '/xday', ({ body }) => {
-    const on = !!(body && body.enabled);
-    if (on !== !!S.settings.xday.enabled) audit('settings.update', 'settings', 'settings', 'xday.enabled: ' + S.settings.xday.enabled, String(on));
-    S.settings.xday.enabled = on;
-    return xdayRisk();
-  });
   reg('GET', '/overview', ({ query }) => {
     const period = ['day', 'week', 'month'].includes(query.period) ? query.period : 'day';
     const now = Date.now(), span = period === 'month' ? 30 * D : period === 'week' ? 7 * D : D;
@@ -623,7 +600,6 @@
       settleIncomplete: S.matches.filter((m) => m.settleIncomplete).length,
       resultAlarms: S.matches.filter((m) => m.resultAlarm).length,
       withdrawalAlarms: allPays().filter((p) => p.type === 'withdrawal' && p.alarm).length, // сверх контракта: тревоги выводов на обзоре
-      xday: xdayRisk(),   // сверх контракта: все ставят один билет, админ видит, сколько отдадим, если он зайдёт
     };
   });
 
@@ -660,7 +636,7 @@
     if (ts(b.startTime) < Date.now() - 5 * MIN) api.fail('VALIDATION', 'Время начала уже прошло', 'startTime');
     if (![1, 2, 3, 5].includes(Number(b.bestOf))) api.fail('VALIDATION', 'Формат серии: BO1, BO3 или BO5', 'bestOf');
     const mkts = Array.isArray(b.markets) ? b.markets : [];
-    if (!mkts.some((x) => x.type === 'MATCH_WINNER')) api.fail('VALIDATION', 'Нужен рынок «Победа в матче»', 'markets');
+    if (!mkts.some((x) => x.type === 'MATCH_WINNER')) api.fail('VALIDATION', 'Нужна ставка «Победа в матче»', 'markets');
     mkts.forEach((x) => { if (!(x.odds1 >= 1010 && x.odds2 >= 1010)) api.fail('VALIDATION', 'Коэффициент от 1.01', 'markets'); });
     let tournamentId = b.tournamentId;
     if (!tournamentId) { const t = { id: 'tr' + (S.seq++), game: b.game, name: String(b.tournamentName).trim() }; S.tournaments.push(t); tournamentId = t.id; }
@@ -1086,21 +1062,15 @@
     const L = next.betLimits;
     if (Number(L.minDEMO) > Number(L.maxDEMO)) api.fail('VALIDATION', 'Минимальная ставка DEMO больше максимальной', 'betLimits.minDEMO');
     if (Number(L.minUSDT) > Number(L.maxUSDT)) api.fail('VALIDATION', 'Минимальная ставка USDT больше максимальной', 'betLimits.minUSDT');
-    const X = next.xday;
-    if (!(Number(X.boostPercent) >= 0 && Number(X.boostPercent) <= 50)) api.fail('VALIDATION', 'Надбавка экспресса дня: от 0 до 50%', 'xday.boostPercent');
-    if (!(Number(X.maxStakeUSDT) > 0)) api.fail('VALIDATION', 'Ставка на экспресс дня: больше нуля. Чтобы закрыть приём, сними его с главной', 'xday.maxStakeUSDT');
-    if (!(Number(X.maxPayoutUSDT) > 0)) api.fail('VALIDATION', 'Потолок выплаты экспресса дня: больше нуля', 'xday.maxPayoutUSDT');
-    if (Number(X.maxStakeUSDT) > Number(L.maxUSDT)) api.fail('VALIDATION', 'Потолок экспресса дня больше общей максимальной ставки', 'xday.maxStakeUSDT');
     if (!next.networks.some((n) => n.enabled)) api.fail('VALIDATION', 'Хотя бы одна сеть должна быть включена', 'networks');
     const changed = [];
     const diff = (a, c, path) => { if (a && typeof a === 'object') { Object.keys({ ...a, ...c }).forEach((k) => diff(a[k], c && c[k], path ? path + '.' + k : k)); } else if (String(a) !== String(c)) changed.push({ path, before: a, after: c }); };
     diff(S.settings, next, '');
     S.settings = next;
-    xdayRisk();   // пишет настройки экспресса дня витрине вместе с флагом «потолок выплаты достигнут»
     changed.forEach((c) => audit('settings.update', 'settings', 'settings', c.path + ': ' + c.before, String(c.after)));
     return { settings: next, changed };
   });
-  reg('POST', '/reset', () => { S = seedState(); xdayRisk(); return { ok: true }; }); // только mock: пересев данных
+  reg('POST', '/reset', () => { S = seedState(); return { ok: true }; }); // только mock: пересев данных
 
   /* журнал */
   reg('GET', '/audit', ({ query }) => {

@@ -1,0 +1,89 @@
+/* Общие детали поверх экранов: кнопка-билет, пара коэффициентов с отрывной линией, линия по играм, сетка билетов.
+   Один файл с макетом (tilt-preview/concepts/v8/kit.css). Косых срезов у кнопок нет: форма взята у билета. */
+:root{
+  --bites:radial-gradient(circle var(--bite) at 0 50%,#0000 96%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle var(--bite) at 100% 50%,#0000 96%,#000) 100% 0/51% 100% no-repeat;
+  --arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E");
+}
+
+/* ---------- кнопка-билет: корешок справа, над и под линией отрыва выкушены полукруги ---------- */
+.cta,.auth-go:not(.auth-go--ghost),.wl-go,.kbtn:not(.kbtn--ghost),.mb-in,.nf-go,.tkb{
+  --stub:56px; --tint:rgba(21,18,15,.1); --hole:rgba(21,18,15,.5);
+  position:relative; display:flex; align-items:center; justify-content:center; min-height:52px; padding:8px calc(var(--stub) + 14px) 8px 20px; border-radius:8px; clip-path:none;
+  background-image:radial-gradient(circle,var(--hole) 1.4px,transparent 1.9px),linear-gradient(var(--tint) 0 0); background-size:4px 7px,var(--stub) 100%; background-position:right calc(var(--stub) - 2px) top 3px,right 0 top 0; background-repeat:repeat-y,no-repeat;
+  -webkit-mask:radial-gradient(circle 6px at calc(100% - var(--stub)) 0,#0000 96%,#000) 0 0/100% 51% no-repeat,radial-gradient(circle 6px at calc(100% - var(--stub)) 100%,#0000 96%,#000) 0 100%/100% 51% no-repeat;
+  mask:radial-gradient(circle 6px at calc(100% - var(--stub)) 0,#0000 96%,#000) 0 0/100% 51% no-repeat,radial-gradient(circle 6px at calc(100% - var(--stub)) 100%,#0000 96%,#000) 0 100%/100% 51% no-repeat;
+}
+.cta::after,.auth-go:not(.auth-go--ghost)::after,.wl-go::after,.kbtn:not(.kbtn--ghost)::after,.mb-in::after,.nf-go::after{ content:""; position:absolute; right:0; top:0; bottom:0; width:var(--stub); background:currentColor; -webkit-mask:var(--arrow) 50%/20px no-repeat; mask:var(--arrow) 50%/20px no-repeat; transition:transform .25s cubic-bezier(.22,1,.36,1); }
+.kbtn:not(.kbtn--ghost) > .ic:last-child{ display:none; }
+/* сумма стоит на корешке вместо стрелки */
+.cta:has(.cta-sum){ --stub:128px; } .cta:has(.cta-sum)::after{ content:none; } .cta-sum{ position:absolute; right:0; top:0; bottom:0; width:var(--stub); display:grid; place-items:center; }
+.cta:disabled,.wl-go:disabled,.kbtn:not(.kbtn--ghost):disabled,.auth-go:not(.auth-go--ghost):disabled{ padding:8px 20px; background-image:none; -webkit-mask:none; mask:none; } .cta:disabled::after,.wl-go:disabled::after,.kbtn:not(.kbtn--ghost):disabled::after,.auth-go:not(.auth-go--ghost):disabled::after{ content:none; }
+.cta:disabled:has(.cta-sum){ padding-right:calc(var(--stub) + 14px); }
+.cta:focus-visible,.auth-go:focus-visible,.wl-go:focus-visible,.kbtn:focus-visible,.mb-in:focus-visible,.nf-go:focus-visible,.tkb:focus-visible,.pk:focus-visible{ outline:2px solid currentColor; outline-offset:-5px; }
+@media (hover:hover){ .cta:hover::after,.auth-go:hover::after,.wl-go:hover::after,.kbtn:hover::after,.mb-in:hover::after,.nf-go:hover::after{ transform:translateX(3px); } }
+.ap-tag,.badge-day,.is-top .rtt-p{ clip-path:none; border-radius:4px; }
+
+/* ---------- пара коэффициентов: один билет, надорванный посередине ---------- */
+.pk--a,.odd--a{ --r:4px; clip-path:none; margin-right:0; background-image:radial-gradient(circle at 100% 50%,var(--dots,var(--page)) 1.4px,transparent 1.9px); background-size:3px 7px; background-position:100% 3px; background-repeat:repeat-y; border-radius:8px 0 0 8px;
+  -webkit-mask:radial-gradient(circle var(--r) at 100% 0,#0000 96%,#000) 0 0/100% 51% no-repeat,radial-gradient(circle var(--r) at 100% 100%,#0000 96%,#000) 0 100%/100% 51% no-repeat; mask:radial-gradient(circle var(--r) at 100% 0,#0000 96%,#000) 0 0/100% 51% no-repeat,radial-gradient(circle var(--r) at 100% 100%,#0000 96%,#000) 0 100%/100% 51% no-repeat; }
+.pk--b,.odd--b{ --r:4px; clip-path:none; margin-left:0; background-image:radial-gradient(circle at 0 50%,var(--dots,var(--page)) 1.4px,transparent 1.9px); background-size:3px 7px; background-position:0 3px; background-repeat:repeat-y; border-radius:0 8px 8px 0;
+  -webkit-mask:radial-gradient(circle var(--r) at 0 0,#0000 96%,#000) 0 0/100% 51% no-repeat,radial-gradient(circle var(--r) at 0 100%,#0000 96%,#000) 0 100%/100% 51% no-repeat; mask:radial-gradient(circle var(--r) at 0 0,#0000 96%,#000) 0 0/100% 51% no-repeat,radial-gradient(circle var(--r) at 0 100%,#0000 96%,#000) 0 100%/100% 51% no-repeat; }
+.odd--a{ padding-right:0; } .odd--b{ padding-left:0; } .odd--a.odd--mk{ padding-right:18px; } .odd--b.odd--mk{ padding-left:18px; }
+.pk--a,.pk--b{ --r:10px; padding:0 24px; border-radius:10px 0 0 10px; } .pk--b{ border-radius:0 10px 10px 0; }
+
+/* ---------- сцена: все матчи и остальные ставки на матч дня ---------- */
+.hero-go{ grid-column:1 / -1; display:flex; justify-content:center; gap:14px; margin-top:-2px; }
+.hero-go > *{ min-height:48px; }
+.hero-go .btn{ background:var(--s1); border-radius:8px; box-shadow:0 0 0 5px var(--page); margin:0; padding:0 18px; }
+.hero-all{ filter:drop-shadow(5px 0 0 var(--page)) drop-shadow(-5px 0 0 var(--page)) drop-shadow(0 5px 0 var(--page)) drop-shadow(0 -5px 0 var(--page)); }
+.tkb{ --stub:52px; --tint:var(--accent); min-height:48px; padding-left:22px; padding-right:calc(var(--stub) + 18px); background-color:#FFF; color:var(--t1); font-weight:700; font-size:var(--x2); line-height:1.2; white-space:nowrap; transition:background-color .15s; }
+.tkb .num{ position:absolute; right:0; top:0; bottom:0; width:var(--stub); display:grid; place-items:center; font:600 1.0625rem/1 var(--fd); letter-spacing:-.03em; }
+@media (hover:hover){ .tkb:hover{ background-color:#FBF3E8; } }
+
+/* ---------- линия по играм ---------- */
+.near{ display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 12px; margin-bottom:14px; } .near h2,.all-h h1{ font:600 1.5rem/1.15 var(--fd); letter-spacing:-.035em; } .near p{ color:var(--t2); font-size:var(--x1); } .near p + p{ margin-left:auto; }
+.gs + .gs,.gs + .grp{ margin-top:36px; }
+.gs-h{ position:relative; isolation:isolate; display:flex; align-items:center; gap:14px; min-height:82px; padding:0 14px 20px 18px; color:#15120F; }
+/* краска игры книзу рассыпается точками */
+.gs-h::before{ content:""; position:absolute; inset:0; z-index:-1; border-radius:8px 8px 0 0; background:var(--accent);
+  -webkit-mask:linear-gradient(#000 0 0) 0 0/100% calc(100% - 20px) no-repeat,radial-gradient(circle at 4px 4px,#000 3.9px,#0000 4.4px) 0 100%/8px 26px repeat-x,radial-gradient(circle at 4px 12px,#000 3.1px,#0000 3.6px) 4px 100%/8px 26px repeat-x,radial-gradient(circle at 4px 20px,#000 2px,#0000 2.5px) 0 100%/8px 26px repeat-x;
+  mask:linear-gradient(#000 0 0) 0 0/100% calc(100% - 20px) no-repeat,radial-gradient(circle at 4px 4px,#000 3.9px,#0000 4.4px) 0 100%/8px 26px repeat-x,radial-gradient(circle at 4px 12px,#000 3.1px,#0000 3.6px) 4px 100%/8px 26px repeat-x,radial-gradient(circle at 4px 20px,#000 2px,#0000 2.5px) 0 100%/8px 26px repeat-x; }
+.gs-h .gmark{ width:34px; height:34px; } .gs-h h2,.gs-h h3{ font:600 1.375rem/1 var(--fd); letter-spacing:-.035em; white-space:nowrap; } .gs-h small{ font-size:var(--x2); font-weight:500; white-space:nowrap; }
+.gs-h .btn{ margin-left:auto; background:var(--page); } .gs-h .btn .ic{ margin-left:6px; margin-right:-4px; }
+.t small .tg{ font-weight:600; color:var(--t1); }
+.live-one .row--live .t{ gap:2px; }
+
+/* ---------- все матчи ---------- */
+[data-view="all"] .field{ top:-64px; height:300px; -webkit-mask:linear-gradient(90deg,transparent 22%,#000 56%); mask:linear-gradient(90deg,transparent 22%,#000 56%); }
+.all-h{ position:relative; display:grid; align-content:center; gap:8px; min-height:190px; padding-right:360px; } .all-h h1{ font-size:clamp(1.75rem,3.2vw,2.75rem); line-height:1.1; } .all-h p{ color:var(--t2); }
+.all-fig{ position:absolute; right:0; bottom:8px; width:min(400px,46%); height:150px; opacity:0; transition:opacity .28s; pointer-events:none; } .all-fig.is-on{ opacity:1; }
+[data-view="all"] .line{ padding-top:28px; }
+.gtab--all .s{ display:none; }
+
+/* ---------- мои ставки: билеты по порядку слева направо, разная высота без дыр (useMasonry) ---------- */
+.mb-grid{ display:grid; columns:auto; grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr)); gap:28px; align-items:start; } .mb-grid > *{ margin-bottom:0; }
+.mb-grid.is-set{ grid-auto-rows:4px; row-gap:0; }
+.mb-next{ display:flex; justify-content:center; margin-top:8px; } .mb-next .btn,.mb-next button{ min-height:48px; padding:0 28px; border:0; border-radius:8px; background:var(--paper-2,#E4DED2); color:#15120F; font:600 .9375rem/1.2 var(--f); cursor:pointer; } .mb-next button:hover{ background:#D6CEBF; }
+
+/* знак монеты рядом с суммой */
+.coin--sum{ width:1.1em; height:1.1em; vertical-align:-.18em; margin-right:.3em; } .balance .coin{ width:20px; height:20px; margin-right:-2px; } .stake .coin{ width:20px; height:20px; margin-right:6px; } .stake span{ display:flex; align-items:center; } .win b .coin--sum{ width:22px; height:22px; vertical-align:-3px; }
+
+@media (min-width:1101px) and (max-width:1300px){ .pk--a,.pk--b{ padding:0 18px; } .hero-go{ gap:12px; } .hero-go .btn{ padding:0 12px; } .tkb{ --stub:44px; padding-left:16px; padding-right:calc(var(--stub) + 14px); } }
+@media (max-width:900px){ .all-h{ min-height:150px; padding-right:45%; } }
+@media (max-width:700px){
+  [data-view="home"]{ --scene:440px; } .hero-go{ gap:12px; margin:0; } .hero-go > *{ flex:1 1 0; } .hero-go .btn{ padding:0 8px; } .tkb{ --stub:46px; width:100%; padding-left:12px; padding-right:calc(var(--stub) + 10px); }
+  [data-view="home"] .motd{ grid-template-rows:auto auto 1fr auto; row-gap:12px; } [data-view="home"] .fig,[data-view="home"] .fig--b[data-hero]{ bottom:68px; }
+  .pk--a,.pk--b{ padding:0 16px; } .odd--a{ border-radius:6px 0 0 6px; } .odd--b{ border-radius:0 6px 6px 0; } .row,.gh{ column-gap:0; } .row .tm{ padding-right:8px; }
+  .near p + p{ display:none; } .near{ margin-bottom:12px; } .gs-h{ min-height:74px; gap:10px; padding:0 10px 20px 12px; } .gs-h .gmark{ width:28px; height:28px; } .gs-h h2,.gs-h h3{ font-size:1.125rem; } .gs-h small{ font-size:var(--x1); } .gs-h .btn{ min-height:40px; padding:0 12px; }
+  .gtab--all .l{ display:none; } .gtab--all .s{ display:inline; } .gtabs:has(.gtab--all){ grid-template-columns:.7fr 1fr 1.2fr 1fr; } .gtab--all .gmark{ display:none; }
+  .all-h{ min-height:124px; } .all-fig{ height:110px; } [data-view="all"] .field{ height:230px; -webkit-mask:linear-gradient(90deg,transparent 34%,#000 74%); mask:linear-gradient(90deg,transparent 34%,#000 74%); }
+  .mb-grid{ gap:20px; }
+}
+
+/* купон пуст: контур билета точками */
+.slip-no{ display:grid; justify-items:center; gap:4px; padding:12px 28px 32px; text-align:center; } .slip-no > b{ font-size:var(--x3); } .slip-no p{ max-width:26ch; font-size:var(--x1); color:var(--t2); }
+.slip-no i{ position:relative; width:148px; height:84px; margin-bottom:16px; border-radius:8px; background:radial-gradient(circle,#A79C8A 1.5px,transparent 2px) 98px 12px/4px 8px repeat-y,var(--page); -webkit-mask:radial-gradient(circle 9px at 100px 0,#0000 97%,#000) 0 0/100% 51% no-repeat,radial-gradient(circle 9px at 100px 100%,#0000 97%,#000) 0 100%/100% 51% no-repeat; mask:radial-gradient(circle 9px at 100px 0,#0000 97%,#000) 0 0/100% 51% no-repeat,radial-gradient(circle 9px at 100px 100%,#0000 97%,#000) 0 100%/100% 51% no-repeat; }
+.slip-no i b{ position:absolute; left:18px; top:24px; width:62px; height:10px; border-radius:2px; background:#D6CEBF; } .slip-no i b + b{ top:48px; width:40px; } .slip-no i::after{ content:""; position:absolute; right:14px; top:32px; width:20px; height:20px; border-radius:50%; background:var(--accent); }
+/* названия команд на сцене: обводка цветом фона, чтобы лучи и герои не резали буквы */
+.motd .mt h2,.motd .mid-c span,.motd .mid-t{ -webkit-text-stroke:5px var(--page); paint-order:stroke fill; stroke-linejoin:round; }
+@media (max-width:760px){ .mb-stats .ms dd > b,.wl-stats .ws dd > b{ white-space:normal; overflow-wrap:anywhere; } }

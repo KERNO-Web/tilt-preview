@@ -62,7 +62,7 @@
   const FIND = (id) => MATCH[id] || PAST[id];
   const mhref = (id) => `match.html?id=${id}`;
 
-  /* ---------- рынки матча: победа в матче и ещё mt.more, которые раскрываются под строкой ---------- */
+  /* ---------- ставки на матч: победа в матче и ещё mt.more, которые раскрываются под строкой ---------- */
   const r2 = (v) => Math.max(1.05, Math.round(v * 100) / 100);
   function markets(mt) {
     const a = tn(mt.a), b = tn(mt.b), pa = (1 / mt.k1) / (1 / mt.k1 + 1 / mt.k2), pair = (p) => [r2(0.94 / p), r2(0.94 / (1 - p))];
@@ -84,9 +84,10 @@
   const PAGE = document.body.dataset.view || 'home', MID = FIND(Q.get('id')) ? Q.get('id') : 'c1';   // home — линия, match — страница одного матча
   const S = {
     game: PAGE === 'match' ? FIND(MID).game : ['cs2', 'dota', 'lol'].includes(Q.get('game')) ? Q.get('game') : 'cs2',
+    only: ['cs2', 'dota', 'lol'].includes(Q.get('game')) ? Q.get('game') : '',   // «Все матчи»: выбранная игра или все
     acc: C.account(),
-    legs: [],           // { id, side: 'a'|'b', mk: 'win'|ключ рынка, k, t, old? }
-    open: '',           // матч, у которого раскрыты рынки
+    legs: [],           // { id, side: 'a'|'b', mk: 'win'|ключ ставки, k, t, old? }
+    open: '',           // матч, у которого раскрыты ставки
     mode: 'express',
     stake: { DEMO: D.ACC.DEMO.stake, USDT: D.ACC.USDT.stake },
     placed: null,       // { nos, legs, mode, stake, acc }
@@ -130,17 +131,7 @@
   /* ---------- расчёт ---------- */
   const changed = () => S.legs.some((l) => l.old != null);
   const mul = (legs) => +legs.reduce((a, l) => a * l.k, 1).toFixed(2);   // как в чеке: коэффициент до сотых, потом сумма
-  /* экспресс дня: все ставят один и тот же билет, поэтому у него надбавка к кэфу, свой потолок ставки и выключатель.
-     Настройки приходят из админки (tilt:xday, деньги в центах). Надбавка только на полный состав в режиме «Экспресс» */
-  const XD = (() => { const d = { enabled: true, boostPercent: 10, maxStakeUSDT: '5000' }; try { return { ...d, ...JSON.parse(localStorage.getItem('tilt:xday') || '{}') }; } catch (e) { return d; } })();
-  const XB = 1 + Math.max(0, +XD.boostPercent || 0) / 100, XCAP = { USDT: (+XD.maxStakeUSDT || 0) / 100 };
-  const XP = Math.round((XB - 1) * 100);
-  function isXd() {
-    if (!XD.enabled || XD.full || S.mode !== 'express' || S.legs.length < 2) return false;   // full: админка насчитала выплату выше потолка
-    const P = xpicks();
-    return P.length === S.legs.length && P.every((p) => picked(p.id, p.side, 'win'));
-  }
-  const total = () => (isXd() ? +(mul(S.legs) * XB).toFixed(2) : mul(S.legs));
+  const total = () => mul(S.legs);
   function calc() {
     const n = S.legs.length, st = S.stake[S.acc];
     if (S.mode === 'single' && n > 1) return { cost: st * n, win: S.legs.reduce((a, l) => a + st * l.k, 0), k: null };
@@ -168,15 +159,13 @@
   const takes = (p, nk, base) => p === 'any' || (p === 'up' && nk >= base);
 
   /* ---------- проверка суммы: пустая строка, если всё в порядке ---------- */
-  const xcap = (a) => (isXd() && XCAP[a] && XCAP[a] < C.LIMIT[a][1] ? XCAP[a] : 0);
-  const lim = (a) => `От ${money(C.LIMIT[a][0], a)} до ${money(xcap(a) || C.LIMIT[a][1], a)} ${a}${xcap(a) ? ' на экспресс дня' : ''}`;
+  const lim = (a) => `От ${money(C.LIMIT[a][0], a)} до ${money(C.LIMIT[a][1], a)} ${a}`;
   function stakeError() {
     const a = S.acc, st = S.stake[a], [lo, hi] = C.LIMIT[a], c = calc();
     if (C.breakUntil()) { const d = new Date(C.breakUntil()); return `Перерыв до ${d.getDate()}.${String(d.getMonth() + 1).padStart(2, '0')}, ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; }
     if (!st) return 'Укажи сумму';
     if (st < lo) return `Минимум ${money(lo, a)} ${a}`;
     if (st > hi) return `Максимум ${money(hi, a)} ${a}`;
-    if (xcap(a) && st > xcap(a)) return `На экспресс дня максимум ${money(xcap(a), a)} ${a}`;
     const dl = C.dayLimit(a), left = Math.max(0, dl - C.stakedToday(a));
     if (dl && c.cost > left) return `Твой лимит: осталось ${money(left, a)} ${a}`;
     if (c.cost > bal(a)) return `Не хватает ${money(c.cost - bal(a), a)} ${a}`;
@@ -185,9 +174,12 @@
 
   /* ---------- вкладки игр ---------- */
   function count(g) { const G = D.GAMES[g]; return 1 + G.tours.reduce((a, t) => a + t.matches.length, 0); }
+  const GAMES = ['cs2', 'dota', 'lol'], ALLP = PAGE === 'all', ACCENT = { cs2: '#FF7A2A', dota: '#F0444B', lol: '#9C7FF0' }, plural2 = (n) => `${n} ${plural(n, 'матч', 'матча', 'матчей')}`;
+  const ALL_L = '<b><span class="l">Все матчи</span><span class="s">Все</span></b>';
   function renderTabs() {
-    if (PAGE !== 'home') return;
-    $('#gtabs').innerHTML = ['cs2', 'dota', 'lol'].map((g) => `<button class="gtab" type="button" data-game="${g}" aria-pressed="${g === S.game}" aria-label="${D.GAMES[g].name}, матчей: ${count(g)}">
+    if (PAGE === 'match') return;
+    $('#gtabs').innerHTML = (ALLP ? `<button class="gtab gtab--all" type="button" data-game="" aria-pressed="${!S.only}">${ALL_L}</button>` : `<a class="gtab gtab--all" href="matches.html">${ALL_L}</a>`)
+      + GAMES.map((g) => `<button class="gtab" type="button" data-game="${g}" aria-pressed="${g === (ALLP ? S.only : S.game)}" aria-label="${D.GAMES[g].name}, матчей: ${count(g)}">
         ${gmark(g)}<b>${D.GAMES[g].name}</b><small class="num">${count(g)}</small></button>`).join('');
   }
 
@@ -206,43 +198,22 @@
   }
   const team = (k, side, z = 28) => `<span class="tm tm--${side}">${logo(k, z)}<span>${tn(k)}</span></span>`;
   const moreBtn = (mt) => (mt.closed ? '<span class="more"></span>'
-    : `<button class="more" type="button" data-open="${mt.id}" aria-expanded="${S.open === mt.id}" aria-label="${tn(mt.a)} vs ${tn(mt.b)}, ещё рынков: ${mt.more}"><span class="num mo-l">Ещё ${mt.more}</span><span class="num mo-s">+${mt.more}</span>${I('chevron-right', 'ic ic--s chev')}</button>`);
+    : `<button class="more" type="button" data-open="${mt.id}" aria-expanded="${S.open === mt.id}" aria-label="${tn(mt.a)} vs ${tn(mt.b)}, ещё ставок: ${mt.more}"><span class="num mo-l">Ещё ${mt.more}</span><span class="num mo-s">+${mt.more}</span>${I('chevron-right', 'ic ic--s chev')}</button>`);
   function panel(mt) {
     return `<div class="mks">${markets(mt).map((m) => `<div class="mk"><span class="mk-n">${m.name}</span>${['a', 'b'].map((sd, i) =>
       `<button class="odd odd--mk" type="button" data-pick="${mt.id}" data-side="${sd}" data-mk="${m.key}" aria-pressed="${picked(mt.id, sd, m.key)}"><span>${m.o[i]}</span><b class="num">${k2(m.k[i])}</b></button>`).join('')}</div>`).join('')}
       <a class="btn" href="${mhref(mt.id)}">Страница матча</a></div>`;
   }
-  /* строка: время и турнир, команда вплотную к своему коэффициенту, зеркально вторая. Нажатие мимо кнопок раскрывает рынки */
-  function row(mt) {
-    const open = S.open === mt.id;
-    return `<div class="card${open ? ' is-open' : ''}"><div class="row${mt.closed ? ' row--shut' : ''}"${mt.closed ? '' : ` data-row="${mt.id}"`}>
-      <span class="t"><span class="t-1"><b class="num">${mt.time}</b><span>${mt.closed ? 'начинается' : 'BO' + mt.bo}</span></span><small>${mt.tour}</small></span>
+  /* строка: время и турнир, команда вплотную к своему коэффициенту, зеркально вторая. Нажатие мимо кнопок раскрывает ставки */
+  function row(mt, o = {}) {
+    const open = S.open === mt.id, sub = mt.closed ? 'начинается' : [o.day && mt.day ? DAY[mt.day] : '', 'BO' + mt.bo].filter(Boolean).join(', ');
+    return `<div class="card${open ? ' is-open' : ''}" style="--accent:${ACCENT[mt.game]}"><div class="row${mt.closed ? ' row--shut' : ''}"${mt.closed ? '' : ` data-row="${mt.id}"`}>
+      <span class="t"><span class="t-1"><b class="num">${mt.time}</b><span>${sub}</span></span><small>${o.tag ? `<span class="tg">${D.GAMES[mt.game].name} </span>` : ''}${mt.tour}</small></span>
       ${team(mt.a, 'a')}${odd(mt, 'a')}${odd(mt, 'b')}${team(mt.b, 'b')}${moreBtn(mt)}${oline(mt)}
     </div>${open ? panel(mt) : ''}</div>`;
   }
   const cap = (t) => t[0].toUpperCase() + t.slice(1);
   const ghead = (title, cols, note = '') => `<div class="gh"><h2>${title}${note ? `<small>${note}</small>` : ''}</h2>${cols}</div>`;
-  /* ---------- экспресс дня: фаворит матча дня в каждой игре, одной кнопкой в купон ---------- */
-  function xpicks() {
-    return ['cs2', 'dota', 'lol'].map((g) => { const M = MATCH[D.GAMES[g].motd.match.id]; return M.closed ? null : { id: M.id, side: M.k1 <= M.k2 ? 'a' : 'b' }; }).filter(Boolean);
-  }
-  const xk = () => k2(+(mul(xpicks().map((p) => makeLeg(p.id, p.side, 'win'))) * XB).toFixed(2));
-  const xOn = () => XD.enabled && !XD.full && xpicks().length > 1;
-  const xteam = (p) => { const mt = MATCH[p.id]; return p.side === 'a' ? mt.a : mt.b; };
-  const xodd = (p) => k2(makeLeg(p.id, p.side, 'win').k);
-  /* в пустом купоне: состав, общий коэффициент и одна кнопка */
-  function xoffer() {
-    return `<div class="xo"><div class="xo-h"><b>Экспресс дня</b>${XP ? `<span>+${XP}% к&nbsp;коэффициенту</span>` : ''}</div>
-      <ul>${xpicks().map((p) => { const mt = MATCH[p.id]; return `<li>${logo(xteam(p), 28)}<span><b>Победа ${tn(xteam(p))}</b><small>${D.GAMES[mt.game].name}, ${mt.time}</small></span><b class="num" data-xo="${p.id}">${xodd(p)}</b></li>`; }).join('')}</ul>
-      <p class="xo-k"><span>Общий коэффициент</span><b class="num" data-xk>${xk()}</b></p>
-      <button class="cta cta--light" type="button" data-xd><span>Собрать экспресс дня</span></button></div>`;
-  }
-  /* на телефоне пустой купон не виден: то же предложение одной строкой в линии */
-  function xline() {
-    if (!xOn() || isXd()) return '';
-    return `<div class="xl"><span><b>Экспресс дня <em class="num" data-xk>${xk()}</em></b><small>${xpicks().map((p) => tn(xteam(p))).join(', ')}</small></span><button class="btn" type="button" data-xd>${S.legs.length ? 'Заменить купон' : 'Собрать'}</button></div>`;
-  }
-
   const form = (team, g) => Object.values(PAST).filter((x) => x.game === g && x.st === 'done' && (x.a === team || x.b === team)).slice(0, 3);
   function mapsOf(x) {   // счёт по картам для идущих и сыгранных: сыграно sc[0] + sc[1] карт
     const word = x.game === 'cs2' ? 'Карта' : 'Игра', [sa, sb] = x.sc, W = sa >= sb ? 'a' : 'b', L = W === 'a' ? 'b' : 'a', lo = Math.min(sa, sb), out = [];
@@ -251,7 +222,7 @@
     let p = 0, q = 0;
     return out.map((w, i) => { if (w === 'a') p++; if (w === 'b') q++; return { n: `${word} ${i + 1}`, w, sc: `${p}:${q}` }; });
   }
-  /* ---------- страница матча: сцена с логотипами команд, рынки, прошлые матчи ---------- */
+  /* ---------- страница матча: сцена с логотипами команд, ставки, прошлые матчи ---------- */
   function renderMatch() {
     const x = FIND(MID), open = !!MATCH[x.id] && !x.closed, live = x.st === 'live', done = x.st === 'done', w = MATCH[x.id] ? when(x) : '';
     document.title = `${tn(x.a)} vs ${tn(x.b)}, ставки`;
@@ -262,7 +233,7 @@
       ${nm('a', x.a)}<p class="mid-c">${mid}</p>${nm('b', x.b)}
       ${open ? `<div class="pks">${side('a', x.a, x.k1)}${side('b', x.b, x.k2)}</div>` : `<p class="shut">${done ? (x.me && C.isDemo() ? (x.me.win ? `Твоя ставка сыграла, выплата ${money(x.me.win, 'DEMO')} DEMO` : 'Твоя ставка не сыграла') : 'Ставки рассчитаны') : 'Матч начался, ставки закрыты'}</p>`}`;
     let h = '';
-    if (open) h = `<section class="grp" aria-label="Другие рынки"><div class="gh"><h2>Другие рынки</h2></div>${markets(x).map((m) => `<div class="mrow"><span class="mk-n">${m.name}</span>${['a', 'b'].map((sd, i) => `<button class="odd odd--${sd} odd--mk" type="button" data-pick="${x.id}" data-side="${sd}" data-mk="${m.key}" aria-pressed="${picked(x.id, sd, m.key)}" aria-label="${m.name}: ${m.o[i]}, коэффициент ${k2(m.k[i])}"><span>${m.o[i]}</span><b class="num">${k2(m.k[i])}</b></button>`).join('')}</div>`).join('')}</section>`;
+    if (open) h = `<section class="grp" aria-label="Другие ставки"><div class="gh"><h2>Другие ставки</h2></div>${markets(x).map((m) => `<div class="mrow"><span class="mk-n">${m.name}</span>${['a', 'b'].map((sd, i) => `<button class="odd odd--${sd} odd--mk" type="button" data-pick="${x.id}" data-side="${sd}" data-mk="${m.key}" aria-pressed="${picked(x.id, sd, m.key)}" aria-label="${m.name}: ${m.o[i]}, коэффициент ${k2(m.k[i])}"><span>${m.o[i]}</span><b class="num">${k2(m.k[i])}</b></button>`).join('')}</div>`).join('')}</section>`;
     else if (live || done) h = `<section class="grp" aria-label="По картам"><div class="gh"><h2>По ${x.game === 'cs2' ? 'картам' : 'играм'}</h2></div>${mapsOf(x).map((m) => `<div class="maprow"><span>${m.n}</span><b class="${m.w === 'a' ? 'w' : ''}">${tn(x.a)}</b><em class="num">${m.w ? m.sc : '<i class="dot" aria-hidden="true"></i>'}</em><b class="${m.w === 'b' ? 'w' : ''}">${tn(x.b)}</b></div>`).join('')}</section>`;
     const col = (t) => { const L = form(t, x.game).filter((r) => r.id !== x.id);
       return `<div class="fcol"><h3>${logo(t, 28)}${tn(t)}</h3>${L.length ? `<ul>${L.map((r) => { const me = r.a === t, my = r.sc[me ? 0 : 1], op = r.sc[me ? 1 : 0], o = me ? r.b : r.a; return `<li><a href="${mhref(r.id)}"><b class="wl${my > op ? ' is-w' : ''}">${my > op ? 'Победа' : 'Поражение'}</b><span>${logo(o, 20)}${tn(o)}</span><b class="num">${my}:${op}</b></a></li>`; }).join('')}</ul>` : '<p>Прошлых матчей пока нет</p>'}</div>`; };
@@ -274,29 +245,39 @@
     window.TILT_SCENE = { page: PAGE, game: S.game, id: M.id, a: M.a, b: M.b, share: share(M), side: ['a', 'b'].find((sd) => picked(M.id, sd, 'win')) || '', colors: [(TC[M.a] || ['#15120F'])[0], (TC[M.b] || ['#15120F'])[0]] };
     document.dispatchEvent(new CustomEvent('tilt:scene', { detail: window.TILT_SCENE }));
   }
+  const lineOf = (g) => { const G = D.GAMES[g]; return [G.motd.match, ...G.tours.flatMap((t) => t.matches)].map((mt) => MATCH[mt.id]).sort((x, y) => x.day - y.day || mins(x.time) - mins(y.time)); };
+  const liveRow = (g, l, tag) => `<div class="card"><a class="row row--live" href="${mhref(l.id)}">
+      <span class="t"><span class="t-1"><b class="lv">${cap(l.part)}</b></span><small>${tag ? `<span class="tg">${D.GAMES[g].name} </span>` : ''}${l.tour}</small></span>
+      ${team(l.a, 'a')}<b class="sc num">${l.sc.split(':').map((n) => `<span>${n}</span>`).join('<i>:</i>')}</b>${team(l.b, 'b')}<span class="more">${I('chevron-right', 'ic ic--s')}</span></a></div>`;
+  const liveBlock = (gs, tag, max = 99) => { const L = gs.flatMap((g) => D.GAMES[g].live.map((l) => liveRow(g, l, tag))).slice(0, max); return L.length ? `<section class="grp grp--live" aria-label="Идут сейчас">${ghead('<i class="dot" aria-hidden="true"></i>Идут сейчас', '<span class="gh-s">Счёт</span>', 'ставки закрыты')}${L.join('')}</section>` : ''; };
+  /* «Все матчи»: по дням, потом идущие и результаты */
+  function renderAllMatches() {
+    const gs = S.only ? [S.only] : GAMES, L = gs.flatMap(lineOf).sort((x, y) => x.day - y.day || mins(x.time) - mins(y.time)), tag = !S.only;
+    $('#all-t').textContent = S.only ? 'Матчи ' + D.GAMES[S.only].name : 'Все матчи'; $('#all-n').textContent = plural2(L.length) + ', время московское';
+    $('#line').innerHTML = [0, 1, 2].map((d) => { const X = L.filter((x) => x.day === d); return X.length ? `<section class="grp" aria-label="${cap(DAY[d])}">${ghead(cap(DAY[d]), '<span class="gh-a">Победа 1</span><span class="gh-b">Победа 2</span>' + (d ? '' : '<span class="gh-m">Точки под командами: у кого шансов больше</span>'))}${X.map((x) => row(x, { tag })).join('')}</section>` : ''; }).join('') + liveBlock(gs, tag);
+    $('#results').innerHTML = gs.flatMap((g) => D.GAMES[g].results.slice(0, S.only ? 99 : 3).map(([d, a, sa, sb, b, me], i) => `<li><a class="row row--res" href="${mhref(g[0] + 'r' + (i + 1))}">
+      <span class="t"><small>${tag ? `<span class="tg">${D.GAMES[g].name} </span>` : ''}${d}</small></span>
+      <span class="${sa > sb ? 'w' : ''}">${team(a, 'a')}</span><b class="sc num"><span>${sa}</span><i>:</i><span>${sb}</span></b><span class="${sb > sa ? 'w' : ''}">${team(b, 'b')}</span>
+      <span class="me">${me && C.isDemo() ? (me.win ? `<span class="pos num">+${money(me.win, 'DEMO')}</span>` : 'не сыграла') : ''}</span></a></li>`)).join('');
+    if (window.TILT_SCENE_G !== S.only) { window.TILT_SCENE_G = S.only; document.dispatchEvent(new CustomEvent('tilt:all', { detail: S.only })); }
+  }
   function renderLine() {
     if (PAGE === 'match') { renderMatch(); return; }
-    const G = D.GAMES[S.game], all = G.tours.flatMap((t) => t.matches.map((mt) => MATCH[mt.id])).sort((x, y) => x.day - y.day || mins(x.time) - mins(y.time));
-    const cols = '<span class="gh-a">Победа 1</span><span class="gh-b">Победа 2</span>';
-    const live = !G.live.length ? '' : `<section class="grp grp--live" aria-label="В игре">${ghead('<i class="dot" aria-hidden="true"></i>В игре', '<span class="gh-s">Счёт</span>', 'ставки закрыты')}${G.live.map((l) => `<div class="card"><a class="row row--live" href="${mhref(l.id)}">
-      <span class="t"><span class="t-1"><b class="lv">${cap(l.part)}</b></span><small>${l.tour}</small></span>
-      ${team(l.a, 'a')}<b class="sc num">${l.sc.split(':').map((n) => `<span>${n}</span>`).join('<i>:</i>')}</b>${team(l.b, 'b')}<span class="more">${I('chevron-right', 'ic ic--s')}</span></a></div>`).join('')}</section>`;
-    let h = '';   // сначала то, на что можно поставить: лайв с закрытым приёмом идёт после «Сегодня»
-    [0, 1, 2].forEach((d, i) => { const L = all.filter((x) => x.day === d); if (L.length) h += `<section class="grp" aria-label="${cap(DAY[d])}">${ghead(cap(DAY[d]), cols + (h ? '' : '<span class="gh-m">Точки под командами: у кого шансов больше</span>'))}${L.map(row).join('')}</section>`; if (!i) h += xline() + live; });
-    $('#line').innerHTML = h;
+    if (ALLP) { renderAllMatches(); return; }
+    /* главная: ближайшие матчи по играм, выбранная в шапке игра первой */
+    const G = D.GAMES[S.game], order = [S.game, ...GAMES.filter((g) => g !== S.game)];
+    $('#line').innerHTML = `<div class="near"><h2>Ближайшие матчи</h2><p>время московское</p><p>Точки под командами: у кого шансов больше</p></div>`
+      + order.map((g) => { const L = lineOf(g), N = L.filter((x) => x.id !== G.motd.match.id && !x.closed).slice(0, 4);
+        return `<section class="gs" aria-labelledby="gs-${g}" style="--accent:${ACCENT[g]}"><div class="gs-h">${gmark(g)}<h3 id="gs-${g}">${D.GAMES[g].name}</h3><small>${plural2(L.length)}</small><a class="btn" href="matches.html?game=${g}" aria-label="Все матчи ${D.GAMES[g].name}">Все${I('chevron-right', 'ic ic--s')}</a></div>${N.map((x) => row(x, { day: true })).join('')}</section>`; }).join('')
+      + liveBlock(GAMES, true, 6);
     const M = MATCH[G.motd.match.id], w = when(M);
     const side = (sd, t, k) => `<button class="pk pk--${sd}" type="button" data-pick="${M.id}" data-side="${sd}" data-mk="win" aria-pressed="${picked(M.id, sd, 'win')}" aria-label="Победа ${tn(t)}, шанс ${pct(M, sd)}%, коэффициент ${k2(k)}"><span class="pk-l">Победа ${tn(t)}</span><b class="num">${k2(k)}</b><small class="num" data-pct="${sd}">${pct(M, sd)}%</small></button>`;
     const nm = (sd, t) => `<div class="mt mt--${sd}">${logo(t, 64)}<h2>${tn(t)}</h2></div>`;
     $('#motd').innerHTML = `<p class="mid-t"><b>Матч дня</b><span>${G.motd.tour}</span></p>
       ${nm('a', M.a)}<p class="mid-c"><b class="num">${M.time}</b><span>${w && !M.day ? w : DAY[M.day]}, BO${M.bo}</span></p>${nm('b', M.b)}
       <div class="pks">${side('a', M.a, M.k1)}${side('b', M.b, M.k2)}</div>
-      <a class="btn btn--scene" href="${mhref(M.id)}">Ещё ${M.more} ${plural(M.more, 'рынок', 'рынка', 'рынков')}</a>`;
+      <div class="hero-go"><a class="btn" href="${mhref(M.id)}">Ещё ${M.more} ${plural(M.more, 'ставка', 'ставки', 'ставок')}</a><span class="hero-all"><a class="tkb" href="matches.html">Все матчи<span class="num">${GAMES.reduce((a, g) => a + count(g), 0)}</span></a></span></div>`;
     tellScene(M);
-    $('#results').innerHTML = G.results.map(([d, a, sa, sb, b, me], i) => `<li><a class="row row--res" href="${mhref(S.game[0] + 'r' + (i + 1))}">
-      <span class="t"><small>${d}</small></span>
-      <span class="${sa > sb ? 'w' : ''}">${team(a, 'a')}</span><b class="sc num"><span>${sa}</span><i>:</i><span>${sb}</span></b><span class="${sb > sa ? 'w' : ''}">${team(b, 'b')}</span>
-      <span class="me">${me && C.isDemo() ? (me.win ? `<span class="pos num">+${money(me.win, 'DEMO')}</span>` : 'не сыграла') : ''}</span>
-    </a></li>`).join('');
   }
 
   /* ---------- купон ---------- */
@@ -323,12 +304,12 @@
     </div>`;
 
     if (S.placed) {
-      const P = S.placed, k = P.boost ? +(mul(P.legs) * P.boost).toFixed(2) : mul(P.legs), many = P.nos.length;
+      const P = S.placed, k = mul(P.legs), many = P.nos.length;
       const single = P.mode === 'single' && many > 1;
       el.innerHTML = head('Купон', 0, false) + `<div class="slip-scroll"><div class="bt-box">${TILT_TICKET.html({
-        title: P.boost ? 'Экспресс дня' : P.legs.length < 2 ? 'Одиночная ставка' : single ? `Ставки по отдельности` : `Экспресс из ${P.legs.length}`,
+        title: P.legs.length < 2 ? 'Одиночная ставка' : single ? `Ставки по отдельности` : `Экспресс из ${P.legs.length}`,
         no: many > 1 ? P.nos[0] + '–' + P.nos[many - 1].slice(-2) : P.nos[0], when: stampNow(),
-        legs: P.legs.map((l) => { const mt = MATCH[l.id]; return { game: mt.game, a: mt.a, b: mt.b, side: l.mk === 'win' ? l.side : '', pick: l.t, k: l.k, note: `${D.GAMES[mt.game].name}, ${DAY[mt.day]} в ${mt.time}` }; }),
+        legs: P.legs.map((l) => { const mt = MATCH[l.id]; return { game: mt.game, a: mt.a, b: mt.b, side: l.mk === 'win' ? l.side : '', pick: l.t, k: l.k, ev: mt.tour, mid: { big: mt.time, small: DAY[mt.day] } }; }),
         stake: money(P.stake, P.acc), stakeL: single ? 'Каждая ставка' : 'Ставка', k: single ? '' : k2(k), winL: single ? 'Выигрыш, если сыграют все' : 'Возможный выигрыш',
         win: money(P.mode === 'single' ? P.legs.reduce((a, l) => a + l.k * P.stake, 0) : P.stake * k, P.acc), cur: P.acc, stamp: 'Принята' }, { logo, tn })}</div></div>
       <div class="slip-foot slip-foot--done">
@@ -339,7 +320,7 @@
     }
 
     if (!n) {
-      el.innerHTML = head('Купон', 0, false) + `<div class="slip-scroll">${xOn() ? xoffer() : ''}<p class="empty">${xOn() ? 'Или нажми на&nbsp;коэффициент в&nbsp;строке матча' : 'Нажми на&nbsp;коэффициент в&nbsp;строке матча, и&nbsp;исход появится здесь'}</p></div>`;
+      el.innerHTML = head('Купон', 0, false) + `<div class="slip-scroll"><div class="slip-no"><i aria-hidden="true"><b></b><b></b></i><b>Ставок пока нет</b><p>Нажми на&nbsp;коэффициент у&nbsp;команды, и&nbsp;она появится здесь</p></div></div>`;
       return;
     }
 
@@ -356,7 +337,6 @@
     el.innerHTML = head('Купон', n, true) + `<div class="slip-scroll">
       <ul class="legs">${S.legs.map((l) => legHtml(l, true)).join('')}</ul>
       <div class="slip-in">
-        ${xdNote()}
         ${modeHtml}
         ${guest ? '' : `<div class="fld"><div class="acc-s" role="group" aria-label="Счёт">${acc}</div></div>`}
         <div class="fld fld--pol"><label class="fld-l" for="pol">Если коэффициент изменится</label>
@@ -366,29 +346,22 @@
     </div>
     <div class="slip-foot">
       <div class="fld fld--sum"><label class="fld-l" for="stake">${stakeL}</label>
-          <div class="stake"><input id="stake" class="num" inputmode="decimal" value="${S.stake[cur] ? money(S.stake[cur], cur) : ''}" autocomplete="off" aria-describedby="stake-h"><span>${cur}</span></div>
+          <div class="stake"><input id="stake" class="num" inputmode="decimal" value="${S.stake[cur] ? money(S.stake[cur], cur) : ''}" autocomplete="off" aria-describedby="stake-h"><span>${C.coin(cur, 20)}${cur}</span></div>
           <p class="stake-h" id="stake-h" role="status">${lim(cur)}</p>
           <div class="quick">${A.quick.map((q) => `<button type="button" data-q="${q}" aria-pressed="${q === S.stake[cur]}" class="num">${money(q, cur)}</button>`).join('')}</div>
         </div>
-      ${c.k && n > 1 ? `<div class="win win--k"><span>Общий коэффициент${isXd() && XP ? ` <em class="xd-b num">+${XP}%</em>` : ''}</span><b class="num">${k2(c.k)}</b></div>` : ''}
+      ${c.k && n > 1 ? `<div class="win win--k"><span>Общий коэффициент</span><b class="num">${k2(c.k)}</b></div>` : ''}
       <div class="win"><span>${winL}</span><b class="num" data-win></b></div>
       <div data-cta></div>
     </div>`;
     paintSum();
   }
 
-  /* плашка над режимом: собран экспресс дня — что даёт и чем ограничен; состав сломали — что пропало и как вернуть */
-  function xdNote() {
-    if (isXd()) { S.xdWas = true; return `<p class="xd-n"><span><b>${XP ? `Экспресс дня: коэффициент выше на&nbsp;${XP}%` : 'Это экспресс дня'}</b>${XP ? 'Состав менять нельзя' : 'Готовый купон'}${XCAP[S.acc] ? `, ставка до&nbsp;${money(XCAP[S.acc], S.acc)} ${S.acc}` : ''}</span></p>`; }
-    if (XP && S.xdWas && S.legs.length) return `<p class="xd-n xd-n--off"><span><b>Надбавка +${XP}% пропала</b>${S.mode !== 'express' ? 'Она только для ставки экспрессом' : 'Купон уже не совпадает с экспрессом дня. Чтобы вернуть, собери его заново'}</span></p>`;
-    return '';
-  }
-
   /* всё, что зависит от суммы: обновляется при вводе без перерисовки поля */
   function paintSum() {
     const box = $('[data-cta]'); if (!box) return;
     const c = calc(), cur = S.acc, n = S.legs.length, err = stakeError(), hint = $('#stake-h');
-    $('[data-win]').innerHTML = err ? '—' : `${money(c.win, cur)} <small>${cur}</small>`;
+    $('[data-win]').innerHTML = err ? '—' : `${C.coin(cur, 22).replace('class="coin"', 'class="coin coin--sum"')}${money(c.win, cur)} <small>${cur}</small>`;
     hint.textContent = err && S.stake[cur] ? err : lim(cur); hint.classList.toggle('is-err', !!err && !!S.stake[cur]);
     $('.stake').classList.toggle('is-err', !!err && !!S.stake[cur]);
     $$('[data-q]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.q === S.stake[cur]));
@@ -452,14 +425,6 @@
   document.addEventListener('click', (e) => {
     const t = e.target;
     if (t.closest('[data-sound-toggle]')) { if (window.TiltFX) TiltFX.sound(localStorage.getItem('tilt:sound') === 'off'); paintSound(); return; }
-    if (t.closest('[data-xd]')) {
-      S.placed = null; S.fresh = {};
-      S.legs = xpicks().map((p) => makeLeg(p.id, p.side, 'win'));   // готовый купон: ровно его состав, иначе надбавки не будет
-      S.mode = 'express';
-      renderLine(); renderSlip(); renderBar();
-      if (narrow.matches) sheet(true); else { const sl = $('#slip'); if (sl) sl.focus({ preventScroll: true }); }
-      return;
-    }
     const p = t.closest('[data-pick]');
     if (p) {
       const { pick: id, side, mk } = p.dataset;
@@ -481,6 +446,7 @@
     }
     const g = t.closest('button.gtab');
     if (g) {
+      if (ALLP) { S.only = g.dataset.game; S.open = ''; const u = new URL(location.href); if (S.only) u.searchParams.set('game', S.only); else u.searchParams.delete('game'); history.replaceState(null, '', u); document.documentElement.dataset.game = S.only || 'cs2'; keep(() => { renderTabs(); renderLine(); }); return; }
       S.game = g.dataset.game; S.fresh = {}; S.open = '';
       document.documentElement.dataset.game = S.game;
       const url = new URL(location.href); url.searchParams.set('game', S.game); history.replaceState(null, '', url);
@@ -489,7 +455,7 @@
       return;
     }
     if (t.closest('[data-rm]')) { const id = t.closest('[data-rm]').dataset.rm; S.legs = S.legs.filter((l) => l.id !== id); renderLine(); renderSlip(); renderBar(); if (!S.legs.length) sheet(false); return; }
-    if (t.closest('[data-clear]')) { S.legs = []; S.xdWas = false; renderLine(); renderSlip(); renderBar(); sheet(false); return; }
+    if (t.closest('[data-clear]')) { S.legs = []; renderLine(); renderSlip(); renderBar(); sheet(false); return; }
     if (t.closest('.acc-o')) { keep(() => C.setAccount(t.closest('.acc-o').dataset.acc)); return; }
     if (t.closest('[data-q]')) { S.stake[S.acc] = +t.closest('[data-q]').dataset.q; $('#stake').value = money(S.stake[S.acc], S.acc); paintSum(); renderBar(); return; }
     if (t.closest('[data-accept]')) { S.legs.forEach((l) => { delete l.old; }); renderSlip(); renderBar(); return; }
@@ -502,16 +468,16 @@
   /* ставка: сумма проверяется ещё раз, баланс и чек пишутся в общее хранилище (core.js), их видят «Мои ставки» и «Кошелёк» */
   function place() {
     if (!C.user() || !S.legs.length || changed() || stakeError()) { renderSlip(); return; }
-    const c = calc(), acc = S.acc, stake = S.stake[acc], mode = S.legs.length > 1 ? S.mode : 'single', boost = isXd() ? XB : 0;
+    const c = calc(), acc = S.acc, stake = S.stake[acc], mode = S.legs.length > 1 ? S.mode : 'single';
     const groups = mode === 'express' ? [S.legs] : S.legs.map((l) => [l]);
     const nos = groups.map((legs) => {
       const no = C.nextNo ? C.nextNo() : String(482191 + C.bets().length);
-      C.addBet({ no, time: D.NOW, cur: acc, amount: stake, ...(boost ? { xd: 1, boost } : {}), legs: legs.map((l) => ({ m: l.id, side: l.side === 'a' ? 0 : 1, mk: l.mk, odds: l.k, t: l.t })) });
+      C.addBet({ no, time: D.NOW, cur: acc, amount: stake, legs: legs.map((l) => ({ m: l.id, side: l.side === 'a' ? 0 : 1, mk: l.mk, odds: l.k, t: l.t })) });
       return no;
     });
     const from = bal(acc), to = from - c.cost, legs = S.legs.slice();
-    S.placed = { nos, legs, mode, stake, acc, boost };
-    S.legs = []; S.xdWas = false;
+    S.placed = { nos, legs, mode, stake, acc };
+    S.legs = [];
     renderLine(); renderBar();
     C.setAccBalance(to, true);
     renderSlip();
@@ -545,7 +511,7 @@
   }
   function drift() {
     const G = D.GAMES[S.game];
-    const pool = PAGE === 'match' ? [MATCH[MID]].filter((m) => m && !m.closed) : [G.motd.match, ...G.tours.flatMap((t) => t.matches)].map((m) => MATCH[m.id]).filter((m) => !m.closed);
+    const pool = PAGE === 'match' ? [MATCH[MID]].filter((m) => m && !m.closed) : GAMES.flatMap(lineOf).filter((m) => !m.closed);
     const mine = pool.filter((m) => S.legs.some((l) => l.id === m.id));   // матчи из купона двигаются чаще
     const mt = mine.length && Math.random() < 0.35 ? mine[Math.floor(Math.random() * mine.length)] : pool[Math.floor(Math.random() * pool.length)];
     if (!mt) return;
@@ -561,9 +527,7 @@
       b.classList.remove('is-new'); void b.offsetWidth; b.classList.add('is-new');
     });
     $$(`[data-ol="${mt.id}"]`).forEach((e) => e.style.setProperty('--p', pct(mt, 'a') + '%'));
-    if (PAGE === 'match' || mt.id === D.GAMES[S.game].motd.match.id) { $$('[data-pct]').forEach((e) => { e.textContent = pct(mt, e.dataset.pct) + '%'; }); tellScene(mt); }
-    $$('[data-xk]').forEach((e) => { e.textContent = xk(); });
-    xpicks().forEach((p) => $$(`[data-xo="${p.id}"]`).forEach((e) => { e.textContent = xodd(p); }));
+    if (PAGE === 'match' || (!ALLP && mt.id === G.motd.match.id)) { $$('[data-pct]').forEach((e) => { e.textContent = pct(mt, e.dataset.pct) + '%'; }); tellScene(mt); }
     if (S.placed) return;
     const p = policy(), flash = new Set();
     let hit = false;
