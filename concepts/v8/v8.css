@@ -279,7 +279,7 @@ button.more{ background:none; padding:0 8px 0 12px; } .mo-s{ display:none; }
 @media (prefers-reduced-motion:reduce){ *,*::before,*::after{ animation:none !important; transition:none !important; } }
 
 /* ================= v8 ================= */
-.main{ position:relative; }
+.main{ position:relative; overflow-x:clip; }
 .top{ background:none; position:relative; }
 .gtab[aria-pressed="true"]{ background:var(--ink); color:#FBF9F5; } .gtab[aria-pressed="true"] small{ color:#CFC7BA; }
 .hb,.balance{ background:var(--s2); }
