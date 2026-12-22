@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Правила ставок — TILT</title>
+<title>Правила ставок, TILT</title>
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,7 +12,7 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;600;900&display=swap">
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;600;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;600;900&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="v6.css?v=20261222a">
+<link rel="stylesheet" href="v6.css?v=20261222b">
 </head>
 <!-- Состояния купона: ?state=empty|two|changed|placed. Счёт: ?acc=demo|usdt. Игра: ?game=cs2|dota|lol. Шторка на телефоне: ?sheet=1 -->
 <body data-page="rules">
@@ -41,14 +41,14 @@
   <ul>
     <li>Ставки принимаются до начала матча. Когда матч начался, коэффициенты закрываются</li>
     <li>На одну ставку можно поставить <b>от 10 до 5&nbsp;000 DEMO</b> или <b>от 1 до 500 USDT</b></li>
-    <li>Если коэффициент вырос, пока ставка лежала в купоне, купон молча возьмёт новый. Если упал, покажет старый и новый, и без твоего согласия ставка не примется. Правило меняется в купоне: «Спрашивать меня», «Принимать, если вырос» или «Принимать любой»</li>
+    <li>Если коэффициент вырос, пока ставка лежала в купоне, ставка пройдёт по новому. Если упал, покажет старый и новый, и без твоего согласия ставка не примется. Правило меняется в купоне: «Спрашивать меня», «Принимать, если вырос» или «Принимать любой»</li>
   </ul>
   <h2 id="kinds">Одиночная и экспресс</h2>
   <ul>
     <li><b>Одиночная:</b> один исход. Выигрыш равен сумме, умноженной на коэффициент</li>
     <li><b>Экспресс:</b> несколько исходов, коэффициенты перемножаются. Выиграет, только если сыграют все</li>
     <li>Из одного матча в купон можно взять один исход</li>
-    <li><b>Экспресс дня:</b> готовый экспресс из фаворитов матчей дня. Если сыграет, коэффициент выше на <span data-xd-p>10</span>%. Надбавка только на полный состав экспрессом: убрал или добавил исход — она пропадает. Если исход вернули, надбавки тоже нет. Ставка на экспресс дня до <span data-xd-cap>50</span> USDT</li>
+    <li><b>Экспресс дня:</b> готовый экспресс из фаворитов матчей дня. Если сыграет, коэффициент выше на <span data-xd-p>10</span>%. Надбавка только на полный состав экспрессом: убрал или добавил исход, и она пропадает. Если исход вернули, надбавки тоже нет. Ставка на экспресс дня до <span data-xd-cap>50</span> USDT</li>
   </ul>
   <h2 id="settle">Расчёт и возврат</h2>
   <ul>
@@ -76,8 +76,8 @@
 </footer>
 
 <nav class="mnav" aria-label="Разделы" id="mnav"></nav>
-<script src="../v5/icons.js?v=20261222a"></script>
-<script src="../v5/core.js?v=20261222a"></script>
+<script src="../v5/icons.js?v=20261222b"></script>
+<script src="../v5/core.js?v=20261222b"></script>
 <script>/* цифры экспресса дня из админки (tilt:xday), по умолчанию 10% и 50 USDT */
 try { const x = JSON.parse(localStorage.getItem('tilt:xday') || '{}'); if (x.boostPercent != null) document.querySelector('[data-xd-p]').textContent = x.boostPercent; if (x.maxStakeUSDT) document.querySelector('[data-xd-cap]').textContent = String(Number(x.maxStakeUSDT) / 100).replace('.', ','); } catch (e) { /* остаются значения по умолчанию */ }</script>
 </body>

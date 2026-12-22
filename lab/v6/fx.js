@@ -98,7 +98,7 @@
 .tfx-win{position:fixed;z-index:61;pointer-events:none;transform:translate(-50%,-100%);text-align:center;color:#121211;
   background:#FBFAF7;border:2px solid #121211;padding:10px 18px 12px;min-width:200px;}
 .tfx-win small{display:block;font:500 13px/1.3 'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase;color:#55534D;}
-.tfx-win b{display:block;font:800 56px/1 Doto,'IBM Plex Mono',monospace;font-variation-settings:'ROND' 100;color:var(--accent,#D2401B);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.tfx-win b{display:block;font:900 48px/1 Unbounded,system-ui,sans-serif;color:var(--accent,#D2401B);font-variant-numeric:tabular-nums;white-space:nowrap;}
 .tfx-win.neutral{border-width:1px;}
 .tfx-win.neutral b{font:500 20px/1.2 'IBM Plex Mono',monospace;color:#121211;margin-top:2px;}
 `;

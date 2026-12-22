@@ -262,8 +262,8 @@
 
   function renderNav() {
     $('#adm-nav').innerHTML = `<ul>${NAV.map(([id, t, ic]) => `<li><a href="#${id}" data-v="${id}">${I(ic)}<span>${t}</span><span class="q" data-q="${id}" hidden></span></a></li>`).join('')}</ul>
-      <div class="adm-nav-foot">${api.mode === 'mock' ? `Данные: <b>mock</b>, хранятся в этом браузере. Ответы приходят с задержкой ${api.latency[0]}–${api.latency[1]} мс` : 'Данные: <b>сервер</b>'}</div>`;
-    $('#api-mode').innerHTML = api.mode === 'mock' ? '<b>mock</b>' : '<b>live</b>';
+      <div class="adm-nav-foot">${api.mode === 'mock' ? 'Демо-данные, хранятся в этом браузере' : 'Данные: <b>сервер</b>'}</div>`;
+    $('#api-mode').innerHTML = api.mode === 'mock' ? '<b>демо-данные</b>' : '<b>живые данные</b>';
   }
   async function badges() {
     try {
@@ -577,7 +577,7 @@
               ${['minDeposit', 'minWithdraw', 'withdrawFee'].map((k) => `<td><label class="sr" for="n${i}${k}">${esc(n.coin + ' ' + n.name)}, ${{ minDeposit: 'депозит от', minWithdraw: 'вывод от', withdrawFee: 'комиссия' }[k]}</label><input class="in num" id="n${i}${k}" data-in="networks.${i}.${k}" data-k="money" inputmode="decimal" value="${esc(show(n[k], 'money'))}" autocomplete="off"></td>`).join('')}
               <td><label class="sr" for="n${i}c">${esc(n.coin + ' ' + n.name)}, подтверждений</label><input class="in num" id="n${i}c" data-in="networks.${i}.confirmations" data-k="int" inputmode="numeric" value="${n.confirmations}" autocomplete="off"></td></tr>`).join('')}
             </tbody></table></div><span class="fld-e" data-net-err aria-live="polite"></span></fieldset>
-          ${api.mode === 'mock' ? `<fieldset class="fs fs--wide"><legend>Демо-данные</legend><p>Только в mock-режиме: засеять матчи, игроков и платежи заново. Данные игрока этого браузера не трогаются</p><div><button type="button" class="b b--bad" data-reset>${I('rotate-ccw')}Засеять заново</button></div></fieldset>` : ''}
+          ${api.mode === 'mock' ? `<fieldset class="fs fs--wide"><legend>Демо-данные</legend><p>Засеять матчи, игроков и платежи заново. Данные игрока этого браузера не трогаются</p><div><button type="button" class="b b--bad" data-reset>${I('rotate-ccw')}Засеять заново</button></div></fieldset>` : ''}
         </div>
         <div class="savebar" data-bar hidden role="region" aria-label="Несохранённые изменения"><b data-cnt></b><span data-what></span><span class="sp"></span><button type="button" class="b" data-undo>Отменить</button><button type="submit" class="b b--acc">Сохранить</button></div></form>`;
         const form = $('#s-form', box);

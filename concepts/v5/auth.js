@@ -241,11 +241,11 @@
       ${kycLine()}
       ${HOME_GO}
       <button class="auth-go auth-go--ghost" type="button" data-out><span>Сменить аккаунт</span></button>`;
-    done.hidden = false;
+    done.hidden = false; main.classList.add('is-in');
     return true;
   }
   done.addEventListener('click', (e) => {
-    if (e.target.closest('[data-out]')) { API.post('/api/auth/logout'); C.signOut(); show('in', true); }
+    if (e.target.closest('[data-out]')) { API.post('/api/auth/logout'); C.signOut(); main.classList.remove('is-in'); show('in', true); }
   });
 
   const tab = q.get('tab');

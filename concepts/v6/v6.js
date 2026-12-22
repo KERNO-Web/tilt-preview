@@ -244,7 +244,8 @@
     const word = x.game === 'cs2' ? 'Карта' : 'Игра', [sa, sb] = x.sc, W = sa >= sb ? 'a' : 'b', L = W === 'a' ? 'b' : 'a', lo = Math.min(sa, sb), out = [];
     for (let i = 0; i < Math.max(sa, sb); i++) { out.push(W); if (i < lo) out.push(L); }   // проигравший не может взять последнюю карту серии
     if (x.st === 'live') out.push('');
-    return out.map((w, i) => ({ n: `${word} ${i + 1}`, w }));
+    let p = 0, q = 0;
+    return out.map((w, i) => { if (w === 'a') p++; if (w === 'b') q++; return { n: `${word} ${i + 1}`, w, sc: `${p}:${q}` }; });
   }
   function renderMatch() {
     const x = FIND(MID) || MATCH.c1, open = !!MATCH[x.id] && !x.closed, live = x.st === 'live', done = x.st === 'done', G = D.GAMES[x.game], w = open || x.closed ? when(x) : '';
@@ -265,14 +266,15 @@
     } else {
       const ms = done || live ? mapsOf(x) : [];
       h = `<section aria-labelledby="mw-h"><div class="res-h"><h2 class="h2" id="mw-h">${done ? 'Итог по картам' : live ? 'Матч идёт' : 'Ставки закрыты'}</h2></div>
-        ${ms.length ? `<ul class="mt-maps">${ms.map((m) => `<li><span>${m.n}</span><b class="${m.w === 'a' ? 'w' : ''}">${tn(x.a)}</b><em>${m.w ? '' : '<i class="dot" aria-hidden="true"></i>идёт'}</em><b class="${m.w === 'b' ? 'w' : ''}">${tn(x.b)}</b></li>`).join('')}</ul>` : ''}
-        <p class="mt-note">${done ? (x.me && C.isDemo() ? (x.me.win ? `Твоя ставка сыграла, выплата ${money(x.me.win, 'DEMO')} DEMO` : 'Твоя ставка на этот матч не сыграла') : 'Ставки на этот матч рассчитаны') : 'Матч начался, ставки больше не принимаются'}</p>
+        ${ms.length ? `<ul class="mt-maps">${ms.map((m) => `<li><span>${m.n}</span><b class="${m.w === 'a' ? 'w' : ''}">${tn(x.a)}${m.w === 'a' ? logo(x.a, 24) : ''}</b><em class="num">${m.w ? m.sc : '<i class="dot" aria-hidden="true"></i>идёт'}</em><b class="${m.w === 'b' ? 'w' : ''}">${m.w === 'b' ? logo(x.b, 24) : ''}${tn(x.b)}</b></li>`).join('')}</ul>` : ''}
+        <p class="mt-note">${done ? (x.me && C.isDemo() ? (x.me.win ? `Твоя ставка сыграла<b class="num">Выплата ${money(x.me.win, 'DEMO')} DEMO</b>` : 'Твоя ставка на этот матч не сыграла') : 'Ставки на этот матч рассчитаны') : 'Матч начался, ставки больше не принимаются'}</p>
         <a class="btn btn--ink mt-go" href="${done && x.me && C.isDemo() ? '../v5/bets.html' : 'index.html?game=' + x.game}">${done && x.me && C.isDemo() ? 'Открыть Мои ставки' : 'К открытым матчам'}</a></section>`;
     }
     const col = (t) => { const L = form(t, x.game).filter((r) => r.id !== x.id);
       return `<div class="mt-f"><h3 class="h3">${logo(t, 28)}${tn(t)}</h3>${L.length ? `<ul>${L.map((r) => { const me = r.a === t, my = r.sc[me ? 0 : 1], op = r.sc[me ? 1 : 0]; return `<li><a href="${mhref(r.id)}"><b class="mt-wl${my > op ? ' is-w' : ''}">${my > op ? 'Победа' : 'Поражение'}</b><span>${tn(me ? r.b : r.a)}</span><b class="num">${my}:${op}</b></a></li>`; }).join('')}</ul>` : '<p>Прошлых матчей пока нет</p>'}</div>`; };
     h += `<section class="mt-s" aria-labelledby="mf-h"><div class="res-h"><h2 class="h2" id="mf-h">Прошлые матчи</h2></div><div class="mt-form">${col(x.a)}${col(x.b)}</div></section>`;
     $('#line').innerHTML = h;
+    document.body.classList.toggle('no-line', !open && !S.legs.length && !S.placed);   // ставить не на что и купон пуст: колонка купона не нужна
   }
 
   function renderLine() {
@@ -289,7 +291,7 @@
     const pk = (sd, t, k) => `<button class="pk pk--${sd}" type="button" data-pick="${M.id}" data-side="${sd}" data-mk="win" aria-pressed="${picked(M.id, sd, 'win')}" aria-label="Победа ${tn(t)}, коэффициент ${k2(k)}"><span>Победа ${tn(t)}</span><b class="num">${k2(k)}</b></button>`;
     $('#motd').innerHTML = `<div class="motd-top"><span class="tag">Матч дня</span><p class="motd-i"><b>${G.motd.tour}</b>BO${M.bo}, ${DAY[M.day]}</p>
         <p class="motd-c"><b class="num">${M.time}</b>${mw && !M.day ? mw : ''}</p></div>
-      <div class="motd-t"><p>${logo(M.a, 64)}<b>${tn(M.a)}</b></p><a class="btn btn--s btn--night" href="${mhref(M.id)}" aria-label="Все рынки матча: ${M.more + 1}">${M.more + 1} ${plural(M.more + 1, 'рынок', 'рынка', 'рынков')}</a><p class="mt-b">${logo(M.b, 64)}<b>${tn(M.b)}</b></p></div>
+      <div class="motd-t"><p>${logo(M.a, 64)}<b>${tn(M.a)}</b></p><a class="btn btn--s btn--night" href="${mhref(M.id)}" aria-label="Все рынки матча: ${M.more + 1}">+${M.more} ${plural(M.more, 'рынок', 'рынка', 'рынков')}${I('chevron-right', 'ic ic--s')}</a><p class="mt-b">${logo(M.b, 64)}<b>${tn(M.b)}</b></p></div>
       <div class="picks">${pk('a', M.a, M.k1)}${pk('b', M.b, M.k2)}</div>`;
     $('#live').innerHTML = `<div class="res-h"><h2 class="h2">Идут сейчас</h2><span class="res-s">приём ставок закрыт</span></div><ul>${G.live.map((l) => `<li><a class="rrow" href="${mhref(l.id)}">
       <span class="rd"><i class="dot" aria-hidden="true"></i>${l.part}</span>
@@ -336,14 +338,14 @@
         : line(P.boost ? 'Экспресс дня' : 'Экспресс', `${P.legs.length} ${plural(P.legs.length, 'исход', 'исхода', 'исходов')}`) + line('Сумма', `${money(P.stake, P.acc)} ${P.acc}`) + line('Коэффициент', k2(k)) + line('Возможный выигрыш', `${money(P.stake * k, P.acc)} ${P.acc}`);
       el.innerHTML = head('Купон', 0, false) + `<div class="slip-scroll"><div class="done" role="status">
         <p class="done-h">${I('check', 'ic ok')}<b>${many > 1 ? `Принято: ${many} ${plural(many, 'ставка', 'ставки', 'ставок')}` : 'Ставка принята'}</b></p>
-        <p class="done-no">${many > 1 ? 'Чеки' : 'Номер чека'} <b class="num">№&nbsp;${many > 1 ? P.nos[0] + '–' + P.nos[many - 1].slice(-2) : P.nos[0]}</b></p>
+        <p class="done-no">${many > 1 ? 'Билеты' : 'Билет'} <b class="num">№&nbsp;${many > 1 ? P.nos[0] + '–' + P.nos[many - 1].slice(-2) : P.nos[0]}</b></p>
         <dl class="done-d">${body}</dl>
         <ul class="legs legs--done">${P.legs.map((l) => legHtml(l, false)).join('')}</ul>
       </div></div>
       <div class="slip-foot slip-foot--done">
         <a class="btn btn--line" href="../v5/bets.html">В Мои ставки</a>
         <button class="btn btn--ink" type="button" data-new>Новая ставка</button>
-      </div>` + MOUTH;
+      </div>` + MOUTH.replace(/<span>.*?<\/span>/, '');
       return;
     }
 
@@ -419,10 +421,9 @@
     document.body.classList.toggle('has-bar', !b.hidden);
     if (b.hidden) return;
     const c = calc(), cur = S.acc;
-    b.innerHTML = `<span class="mb-n"><b class="mb-s">Купон</b><b class="mb-l">К сумме</b><span class="cnt num">${n}</span></span>
+    b.innerHTML = `<span class="mb-n"><b>Купон</b><span class="cnt num">${n}</span></span>
       ${c.k ? `<span class="mb-k"><span class="mb-kw">коэф. </span><b class="num">${k2(c.k)}</b></span>` : `<span class="mb-k">${n} ${plural(n, 'ставка', 'ставки', 'ставок')}</span>`}
       <span class="mb-w">выигрыш <b class="num">${money(c.win, cur)}</b></span>${I('chevron-up')}`;
-    offCheck();
   }
 
   function renderAll() { if (PAGE === 'home') renderTabs(); renderLine(); renderSlip(); renderBar(); }
@@ -501,7 +502,7 @@
     if (t.closest('[data-accept]')) { S.legs.forEach((l) => { delete l.old; }); renderSlip(); renderBar(); return; }
     if (t.closest('[data-place]')) { place(); return; }
     if (t.closest('[data-new]')) { S.placed = null; renderSlip(); renderBar(); sheet(false); return; }
-    if (t.closest('#mbar')) { if (narrow.matches) sheet(true); else { $('.body').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); } return; }
+    if (t.closest('#mbar')) { sheet(true); return; }
     if (t.closest('[data-sheet-close]')) { sheet(false); }
   });
 
@@ -596,10 +597,6 @@
     paintSum(); renderBar();
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('sheet-open')) sheet(false); });
-
-  /* широкий экран: плашка видна, только пока низ купона (сумма и кнопка) за нижним краем окна */
-  function offCheck() { const f = $('.slip-foot'), b = $('#mbar'); b.classList.toggle('is-off', !!f && f.getBoundingClientRect().bottom > innerHeight + 4); }
-  addEventListener('scroll', offCheck, { passive: true }); addEventListener('resize', offCheck);
 
   // иконки из разметки
   $$('[data-ic]').forEach((s) => { s.outerHTML = I(s.dataset.ic); });

@@ -10,21 +10,20 @@ button.balance:hover{ background:var(--night-2); }
 button.balance:focus-visible{ outline:none; box-shadow:inset 0 0 0 2px var(--accent); }
 .balance .ic--chev{ width:16px; height:16px; color:var(--on-night-2); transition:transform var(--dur) var(--ease); }
 .balance[aria-expanded="true"] .ic--chev{ transform:rotate(180deg); }
-.acc-menu{ position:absolute; right:0; top:calc(100% + 12px); z-index:60; width:300px; background:var(--ink); color:var(--on-night); border:2px solid var(--on-night); }
+.acc-menu{ position:absolute; right:0; top:calc(100% + 12px); z-index:60; width:300px; background:var(--paper); color:var(--ink); border:3px solid var(--ink); }
 .acc-menu[hidden]{ display:none; }
-.acc-h{ padding:14px 16px 6px; font-size:var(--t-xs); font-weight:var(--w-b); color:var(--on-night-3); }
-.acc-opt{ display:grid; grid-template-columns:auto minmax(0,1fr) 20px; grid-template-areas:"c v k" "s s k"; align-items:center; column-gap:var(--s3); row-gap:4px; width:100%; min-height:60px; padding:10px 16px; color:var(--on-night); transition:background-color var(--dur) var(--ease); }
+.acc-h{ padding:14px 16px 6px; font-size:var(--t-xs); font-weight:var(--w-b); color:var(--ink-2); }
+.acc-opt{ display:grid; grid-template-columns:auto minmax(0,1fr) 20px; grid-template-areas:"c v k" "s s k"; align-items:center; column-gap:var(--s3); row-gap:4px; width:100%; min-height:60px; padding:10px 16px; color:var(--ink); transition:background-color var(--dur) var(--ease); }
 .acc-opt b{ grid-area:c; display:flex; align-items:center; gap:8px; font:var(--w-x) var(--t-s)/1 var(--f-display); }
 .acc-v{ grid-area:v; justify-self:end; font-weight:var(--w-b); }
-.acc-opt small{ grid-area:s; font-size:var(--t-xs); color:var(--on-night-3); }
+.acc-opt small{ grid-area:s; font-size:var(--t-xs); color:var(--ink-2); }
 .acc-ok{ grid-area:k; width:18px; height:18px; color:var(--accent); visibility:hidden; }
-.acc-opt:hover{ background:var(--night-2); }
+.acc-opt[aria-checked="false"]:hover,.acc-go:hover{ background:var(--paper-2); }
 .acc-opt:focus-visible, .acc-go:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
-.acc-opt[aria-checked="true"]{ background:var(--night-2); }
+.acc-opt[aria-checked="true"]{ background:var(--ink); color:var(--on-night); } .acc-opt[aria-checked="true"] small{ color:var(--on-night-2); }
 .acc-opt[aria-checked="true"] .acc-ok{ visibility:visible; }
-.acc-go{ display:flex; align-items:center; gap:var(--s2); margin-top:6px; padding:14px 16px; border-top:1px solid var(--night-rule); font-size:var(--t-xs); font-weight:var(--w-b); color:var(--on-night); }
-.acc-go .ic{ width:18px; height:18px; color:var(--on-night-2); }
-.acc-go:hover span{ text-decoration:underline; text-underline-offset:3px; }
+.acc-go{ display:flex; align-items:center; gap:var(--s2); margin-top:6px; padding:14px 16px; border-top:1px solid var(--rule); font-size:var(--t-xs); font-weight:var(--w-b); color:var(--ink); }
+.acc-go .ic{ width:18px; height:18px; color:var(--ink-2); }
 
 /* ---------- тёмная полоса ---------- */
 .wl-band{ position:relative; isolation:isolate; overflow:hidden; background:var(--night); color:var(--on-night); clip-path:polygon(0 0, 100% 0, 100% calc(100% - 40px), 0 100%); }
@@ -42,7 +41,6 @@ button.balance:focus-visible{ outline:none; box-shadow:inset 0 0 0 2px var(--acc
 .ws dd > b{ font:var(--w-b) var(--t-m)/1.2 var(--f-display); font-variant-numeric:tabular-nums; white-space:nowrap; }
 .ws dd > span{ font-size:var(--t-xs); color:var(--on-night-2); line-height:1.4; }
 .ws--usdt dd{ display:grid; grid-template-columns:auto minmax(0,1fr); align-items:baseline; justify-items:start; gap:var(--s2) var(--s3); }
-.ws--acc dd > b{ font-size:1.75rem; }
 .ws-big{ font:var(--w-dot) 2.5rem/1 var(--f-dot) !important; color:var(--accent); }
 .dt-c{ font-size:.6em; }
 .ws--usdt .ws-cur{ font:var(--w-b) var(--t-m)/1 var(--f-display); color:var(--on-night); }
@@ -53,8 +51,6 @@ button.balance:focus-visible{ outline:none; box-shadow:inset 0 0 0 2px var(--acc
 .ws-kyc .ic{ width:26px; height:26px; }
 .ws-kyc--ok{ color:var(--ok-on-night); }
 .ws-kyc--bad{ color:var(--err); }
-.ws-link{ display:inline-flex; align-items:center; min-height:44px; margin:-8px 0; font-size:var(--t-xs); font-weight:var(--w-b); color:var(--on-night); text-decoration:underline; text-underline-offset:3px; }
-.ws-link:hover{ color:var(--accent); }
 .ws-skel{ display:block; width:min(160px, 80%); height:1.75rem; background:var(--night-2); color:transparent; animation:busy 1.4s infinite; }
 /* те же счета под формой на телефоне: чернилами по бумаге */
 .wl-more{ display:none; }
@@ -65,7 +61,7 @@ button.balance:focus-visible{ outline:none; box-shadow:inset 0 0 0 2px var(--acc
 .wl-more .ws dd > span{ color:var(--ink-2); }
 .wl-more .ws dd > .ws-use{ color:var(--ink); }
 .wl-more .ws dd > .ws-use--btn{ color:var(--ink); box-shadow:inset 0 0 0 2px var(--ink); }
-.wl-more .ws-link{ color:var(--ink); }
+.wl-more .ws-link{ color:var(--ink); box-shadow:inset 0 0 0 2px var(--ink); }
 .wl-more .ws-kyc--ok{ color:var(--win); } .wl-more .ws-kyc--bad{ color:#B3261E; }
 
 /* гость: одна панель, одна кнопка */
@@ -91,7 +87,7 @@ button.balance:focus-visible{ outline:none; box-shadow:inset 0 0 0 2px var(--acc
 .wl-pane[hidden]{ display:none; }
 .wl-pane:focus{ outline:none; }
 
-.wl-mock{ display:flex; align-items:flex-start; gap:10px; padding:10px 14px; font-size:var(--t-xs); color:var(--on-night-2); border:1.5px dashed var(--night-rule); line-height:1.45; }
+.wl-mock{ display:flex; align-items:flex-start; gap:10px; padding:10px 14px; font-size:var(--t-xs); color:var(--on-night-2); background:var(--night-2); line-height:1.45; }
 .wl-mock .ic{ width:18px; height:18px; margin-top:1px; color:var(--on-night-3); }
 
 .wl-step{ display:grid; gap:var(--s3); }
@@ -450,3 +446,7 @@ button.balance:focus-visible{ outline:none; box-shadow:inset 0 0 0 2px var(--acc
 @media (min-width:761px) and (max-width:1180px){ .wl-tiles--coin .wl-tile{ padding:10px 8px; column-gap:8px; } .wl-tiles--coin .wl-tile .coin{ width:26px; height:26px; } .wl-tiles--coin .wl-tile b{ font-size:.875rem; } }
 
 .wl-tiles--coin .wl-tile{ padding-right:12px; column-gap:8px; }
+/* четыре колонки сводки: подписи, суммы и кнопки каждая на своей линии */
+.ws dd > b{ font-size:1.5rem; }
+.ws dt{ display:flex; align-items:center; min-height:24px; }
+@media (min-width:1101px){ .wl-stats .ws{ grid-template-rows:auto 1fr; align-content:stretch; } .wl-stats .ws dd{ align-content:start; grid-template-rows:auto 1fr auto; } .wl-stats .ws dd > .ws-use,.wl-stats .ws dd > .ws-link{ align-self:end; } }

@@ -249,7 +249,7 @@
     const frozen = hold.reduce((a, p) => a + Number(p.amount.amount), 0);
     const k = (me.kyc && me.kyc.status) || 'NONE', [kt, kl, kc] = KYC[k] || KYC.NONE;
     const sig = JSON.stringify([acc, usdt, demo, frozen, hold.length, k]); if (bandSig === sig) return; bandSig = sig;
-    const use = (a) => (acc === a ? '<span class="ws-use">Выбран для ставок</span>' : `<button type="button" class="ws-use ws-use--btn" data-use="${a}">Ставить с этого счёта</button>`);
+    const use = (a) => (acc === a ? '<span class="ws-use">Выбран для ставок</span>' : `<button type="button" class="ws-use ws-use--btn" data-use="${a}"><span>Выбрать для ставок</span></button>`);
     const usdtBox = `
       <div class="ws ws--acc"><dt>${C.coin('USDT', 22)}Счёт USDT</dt><dd><b id="ws-usdt">${fmt(usdt, 'USDT')}</b><span>Пополнение и вывод в крипте</span>${use('USDT')}</dd></div>`;
     const demoBox = `
@@ -420,7 +420,7 @@
   }
   function kycGate(k) {
     const T = {
-      NONE: ['Сначала верификация', 'Выводить деньги можно после проверки документов. Так мы знаем, что счёт твой и тебе есть 18, и никто другой не выведет твои USDT.', 'Пройти верификацию'],
+      NONE: ['Сначала верификация', 'Выводить деньги можно после проверки документов. Так мы знаем, что счёт твой и тебе есть 18, и никто другой не выведет твои USDT', 'Пройти верификацию'],
       DRAFT: ['Верификация не закончена', 'Ты начал, но не отправил заявку. Доделай её, и вывод откроется после проверки', 'Продолжить верификацию'],
       PENDING: ['Документы на проверке', 'Как только проверим, вывод откроется здесь сам. Пополнять и ставить можно уже сейчас', 'Статус заявки'],
       REJECTED: ['Верификация не прошла', 'Посмотри причину и отправь документы заново', 'Отправить заново'],
