@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ru" data-game="cs2">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TILT: ставки на CS2, Dota 2 и LoL, макет v7a</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Unbounded: логотип, заголовок баннера, сумма выигрыша. Всё остальное Onest -->
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@600;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="v7.css?v=f2">
+<!-- метка для ../v5/core.js: стили счёта уже в v7.css, wallet.css подключать не нужно -->
+<link data-own="wallet.css" href="#wallet.css">
+</head>
+<!-- Состояния купона: ?state=empty|two|changed|placed. Счёт: ?acc=demo|usdt. Игра: ?game=cs2|dota|lol. Шторка на телефоне: ?sheet=1 -->
+<body data-page="bets">
+
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="index.html" aria-label="TILT, главная">TILT</a>
+    <nav class="nav" aria-label="Разделы">
+      <a href="index.html" aria-current="page">Ставки</a>
+      <a href="../v5/bets.html">Мои ставки <span class="n num" data-mybets>3</span></a>
+      <a href="../v5/wallet.html">Кошелёк</a>
+      <a href="../v5/rating.html">Рейтинг</a>
+    </nav>
+    <div class="top-r">
+      <button class="snd" type="button" data-sound-toggle aria-pressed="true" aria-label="Звук"></button>
+      <div class="acc" data-acc><button class="balance" type="button" data-acc-btn aria-haspopup="menu" aria-expanded="false"><b class="num" data-balance>9&#8239;500</b><span data-cur>DEMO</span></button></div>
+      <a class="acct" href="../v5/bets.html#acct" data-acct>kirill_s</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap body">
+  <h1 class="sr">Ставки на CS2, Dota 2 и League of Legends</h1>
+
+  <aside class="side card" aria-label="Игры и турниры">
+    <div class="games" id="gtabs" role="group" aria-label="Игра"></div>
+    <div class="tours" id="tours" role="group" aria-label="Турнир"></div>
+  </aside>
+
+  <div class="mid">
+    <section class="poster" id="poster" aria-label="Матч дня">
+      <div class="poster-stage" id="poster-stage" aria-hidden="true"></div>
+      <div class="motd" id="motd"></div>
+    </section>
+
+    <section class="line" aria-labelledby="line-h">
+      <h2 class="sr" id="line-h">Матчи CS2</h2>
+      <div id="line"></div>
+    </section>
+
+    <section class="card res" aria-labelledby="res-h">
+      <div class="gh"><h2 class="gh-t" id="res-h">Результаты</h2><span class="gh-m">Счёт</span></div>
+      <div id="results"></div>
+    </section>
+  </div>
+
+  <aside class="rail" aria-label="Купон">
+    <section class="slip" id="slip" tabindex="-1" aria-label="Купон"></section>
+  </aside>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <b class="brand">TILT</b>
+    <p>Ставки на CS2, Dota&nbsp;2 и&nbsp;League of Legends. Демо-баланс для игры и&nbsp;счёт в&nbsp;USDT</p>
+    <ul><li><a href="../v5/rating.html">Рейтинг игроков</a></li><li><a href="../v6/rules.html">Правила ставок</a></li><li><a href="../v6/rules.html#responsible">Ответственная игра</a></li><li><a href="../v6/rules.html#support">Поддержка</a></li></ul>
+    <span class="age">18+</span>
+  </div>
+</footer>
+
+<div class="sheet-bg" data-sheet-close hidden></div>
+<button class="mbar" type="button" id="mbar" hidden aria-label="Открыть купон"></button>
+<nav class="mnav" aria-label="Разделы" id="mnav"></nav>
+
+<script src="../v5/icons.js?v=20261222d"></script>
+<script src="../v5/core.js?v=20261222d"></script>
+<script src="../v6/data.js?v=20261222d"></script>
+<script src="../v7/teams.js?v=1"></script>
+<script src="v7.js?v=f2"></script>
+<script src="../../lab/v6/hero.js?v=20261222d"></script>
+<script src="scene.js?v=a4"></script>
+<script src="../../lab/v6/fx.js?v=20261222d"></script>
+</body>
+</html>
