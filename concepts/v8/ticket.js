@@ -27,10 +27,10 @@
   /* печать: каждая строка выходит отдельно и успевает прочитаться */
   async function print(box, { onStamp } = {}) {
     const tk = box.querySelector(".bt"), fx = window.TiltFX, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
-    if (!tk) return; const H = tk.offsetHeight, ends = [...bt.querySelectorAll('.bt-b')].map((b) => b.offsetTop + b.offsetHeight), st = tk.querySelector('.bt-stamp');
+    if (!tk) return; const H = tk.offsetHeight, ends = [...tk.querySelectorAll('.bt-b')].map((b) => b.offsetTop + b.offsetHeight), st = tk.querySelector('.bt-stamp');
     const scroll = box.closest('.slip-scroll');
     if (still) {   // анимации в системе выключены: без движения, строки просто проявляются по очереди
-      const bl = [...bt.querySelectorAll('.bt-b'), ...(st ? [st] : [])];
+      const bl = [...tk.querySelectorAll('.bt-b'), ...(st ? [st] : [])];
       bl.forEach((b, i) => b.animate([{ opacity: 0 }, { opacity: 0, offset: i * 420 / (i * 420 + 260) }, { opacity: 1 }], { duration: i * 420 + 260, fill: 'backwards' }));
       setTimeout(() => { if (fx && fx.snd && box.isConnected) { fx.snd.stamp(); fx.snd.receipt(); } if (onStamp) onStamp(); }, bl.length * 420); return;
     }
