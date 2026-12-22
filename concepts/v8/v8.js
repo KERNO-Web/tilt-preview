@@ -84,7 +84,7 @@
   const PAGE = document.body.dataset.view || 'home', MID = FIND(Q.get('id')) ? Q.get('id') : 'c1';   // home — линия, match — страница одного матча
   const S = {
     game: PAGE === 'match' ? FIND(MID).game : ['cs2', 'dota', 'lol'].includes(Q.get('game')) ? Q.get('game') : 'cs2',
-    only: ['cs2', 'dota', 'lol'].includes(Q.get('game')) ? Q.get('game') : '',   // «Все матчи»: выбранная игра или все
+    only: ['cs2', 'dota', 'lol'].includes(Q.get('game')) ? Q.get('game') : '',   // выбранная в шапке игра или все
     acc: C.account(),
     legs: [],           // { id, side: 'a'|'b', mk: 'win'|ключ ставки, k, t, old? }
     open: '',           // матч, у которого раскрыты ставки
@@ -181,7 +181,7 @@
     /* между играми сцена меняется на месте, со «Всех матчей» и обратно — переход */
     if (ALLP && !S.only) { $('#gtabs').innerHTML = `<a class="gtab gtab--all" href="matches.html" aria-current="page" aria-pressed="true">${ALL_L}</a>` + GAMES.map((g) => `<a class="gtab" href="matches.html?game=${g}">${gmark(g)}<b>${D.GAMES[g].name}</b><small class="num">${count(g)}</small></a>`).join(''); return; }
     $('#gtabs').innerHTML = `<a class="gtab gtab--all" href="matches.html">${ALL_L}</a>`
-      + GAMES.map((g) => `<button class="gtab" type="button" data-game="${g}" aria-pressed="${g === S.game}" aria-label="${D.GAMES[g].name}, матчей: ${count(g)}">
+      + GAMES.map((g) => `<button class="gtab" type="button" data-game="${g}" aria-pressed="${g === S.only}" aria-label="${D.GAMES[g].name}, матчей: ${count(g)}">
         ${gmark(g)}<b>${D.GAMES[g].name}</b><small class="num">${count(g)}</small></button>`).join('');
   }
 
@@ -281,16 +281,16 @@
       $('#line').innerHTML = bonus(1) + `<div class="near"><p>${plural2(GAMES.reduce((a, g) => a + count(g), 0))}, время московское</p><p>Точки под командами: у кого шансов больше</p></div>` + GAMES.map(gameBlock).join('');
       return;
     }
-    /* главная: ближайшие матчи по играм, выбранная в шапке игра первой */
-    const G = D.GAMES[S.game], order = [S.game, ...GAMES.filter((g) => g !== S.game)];
+    /* главная: игра выбрана в шапке — только она, без выбора все три */
+    const G = D.GAMES[S.game], order = S.only ? [S.only] : GAMES;
     $('#line').innerHTML = ALLP ? gameBlock(S.game) : bonus(1) + `<div class="near"><h2>Ближайшие матчи</h2><p>время московское</p><p>Точки под командами: у кого шансов больше</p></div>`
-      + order.map((g) => { const L = lineOf(g), N = L.filter((x) => x.id !== G.motd.match.id && !x.closed).slice(0, 4);
+      + order.map((g) => { const L = lineOf(g), N = L.filter((x) => x.id !== G.motd.match.id && !x.closed).slice(0, S.only ? 8 : 4);
         return `<section class="gs" aria-labelledby="gs-${g}" style="--accent:${ACCENT[g]}"><div class="gs-h">${gmark(g)}<h3 id="gs-${g}">${D.GAMES[g].name}</h3><small>${plural2(L.length)}</small><a class="btn" href="matches.html?game=${g}" aria-label="Все матчи ${D.GAMES[g].name}">Все${I('chevron-right', 'ic ic--s')}</a></div>${N.map((x) => row(x)).join('')}</section>`; }).join('')
-      + liveBlock(GAMES, true, 6);
+      + (S.only ? liveBlock(order, false) : liveBlock(GAMES, true, 6));
     const M = MATCH[G.motd.match.id], w = when(M);
     const side = (sd, t, k) => `<button class="pk pk--${sd}" type="button" data-pick="${M.id}" data-side="${sd}" data-mk="win" aria-pressed="${picked(M.id, sd, 'win')}" aria-label="Победа ${tn(t)}, шанс ${pct(M, sd)}%, коэффициент ${k2(k)}"><span class="pk-l">Победа ${tn(t)}</span><b class="num">${k2(k)}</b><small class="num" data-pct="${sd}">${pct(M, sd)}%</small></button>`;
     const nm = (sd, t) => `<div class="mt mt--${sd}">${logo(t, 64)}<h2>${tn(t)}</h2></div>`;
-    $('#motd').innerHTML = `<p class="mid-t"><b>Матч дня</b><span>${G.motd.tour}</span></p>
+    $('#motd').innerHTML = `<p class="mid-t"><b>Матч дня${S.only ? '' : ' ' + G.name}</b><span>${G.motd.tour}</span></p>
       ${nm('a', M.a)}<p class="mid-c"><b class="num">${M.time}</b><span>${w && !M.day ? w : DAY[M.day]}, BO${M.bo}</span></p>${nm('b', M.b)}
       <div class="pks">${side('a', M.a, M.k1)}${side('b', M.b, M.k2)}</div>
       <div class="hero-go"><a class="btn" href="${mhref(M.id)}">Ещё ${M.more} ${plural(M.more, 'ставка', 'ставки', 'ставок')}</a><span class="hero-all"><a class="tkb" href="matches.html">Все матчи<span class="num">${GAMES.reduce((a, g) => a + count(g), 0)}</span></a></span></div>`;
@@ -464,8 +464,7 @@
     }
     const g = t.closest('button.gtab');
     if (g) {
-      if (ALLP) S.only = g.dataset.game;
-      S.game = g.dataset.game; S.fresh = {}; S.open = '';
+      S.game = S.only = g.dataset.game; S.fresh = {}; S.open = '';
       document.documentElement.dataset.game = S.game;
       const url = new URL(location.href); url.searchParams.set('game', S.game); history.replaceState(null, '', url);
       keep(() => { renderTabs(); renderLine(); });
