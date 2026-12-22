@@ -1,6 +1,7 @@
 /* v8: герои и поле. Слушает 'tilt:scene' {game, id, a, b, share, side, colors}. */
 (function () {
   'use strict';
+  if (!document.getElementById('poster')) return;
   const A = '../../art/v8/';
   const ACC = { cs2: '#FF7A2A', dota: '#F0444B', lol: '#9C7FF0' };
   const CAST = { cs2: ['phoenix', 'darryl'], dota: ['juggernaut', 'bounty'], lol: ['jinx', 'twisted-fate'] };

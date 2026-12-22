@@ -174,12 +174,14 @@
 
   /* ---------- вкладки игр ---------- */
   function count(g) { const G = D.GAMES[g]; return 1 + G.tours.reduce((a, t) => a + t.matches.length, 0); }
-  const GAMES = ['cs2', 'dota', 'lol'], ALLP = PAGE === 'all', ACCENT = { cs2: '#FF7A2A', dota: '#F0444B', lol: '#9C7FF0' }, plural2 = (n) => `${n} ${plural(n, 'матч', 'матча', 'матчей')}`;
+  const GAMES = ['cs2', 'dota', 'lol'], ALLP = document.body.hasAttribute('data-list'), ACCENT = { cs2: '#FF7A2A', dota: '#F0444B', lol: '#9C7FF0' }, plural2 = (n) => `${n} ${plural(n, 'матч', 'матча', 'матчей')}`;
   const ALL_L = '<b><span class="l">Все матчи</span><span class="s">Все</span></b>';
   function renderTabs() {
     if (PAGE === 'match') return;
-    $('#gtabs').innerHTML = (ALLP ? `<button class="gtab gtab--all" type="button" data-game="" aria-pressed="${!S.only}">${ALL_L}</button>` : `<a class="gtab gtab--all" href="matches.html">${ALL_L}</a>`)
-      + GAMES.map((g) => `<button class="gtab" type="button" data-game="${g}" aria-pressed="${g === (ALLP ? S.only : S.game)}" aria-label="${D.GAMES[g].name}, матчей: ${count(g)}">
+    /* между играми сцена меняется на месте, со «Всех матчей» и обратно — переход */
+    if (ALLP && !S.only) { $('#gtabs').innerHTML = `<a class="gtab gtab--all" href="matches.html" aria-current="page" aria-pressed="true">${ALL_L}</a>` + GAMES.map((g) => `<a class="gtab" href="matches.html?game=${g}">${gmark(g)}<b>${D.GAMES[g].name}</b><small class="num">${count(g)}</small></a>`).join(''); return; }
+    $('#gtabs').innerHTML = `<a class="gtab gtab--all" href="matches.html">${ALL_L}</a>`
+      + GAMES.map((g) => `<button class="gtab" type="button" data-game="${g}" aria-pressed="${g === S.game}" aria-label="${D.GAMES[g].name}, матчей: ${count(g)}">
         ${gmark(g)}<b>${D.GAMES[g].name}</b><small class="num">${count(g)}</small></button>`).join('');
   }
 
@@ -206,9 +208,9 @@
   }
   /* строка: время и турнир, команда вплотную к своему коэффициенту, зеркально вторая. Нажатие мимо кнопок раскрывает ставки */
   function row(mt, o = {}) {
-    const open = S.open === mt.id, sub = mt.closed ? 'начинается' : [o.day && mt.day ? DAY[mt.day] : '', 'BO' + mt.bo].filter(Boolean).join(', ');
+    const open = S.open === mt.id, sub = mt.closed ? 'начинается' : [o.bare || mt.day ? DAY[mt.day] : '', 'BO' + mt.bo].filter(Boolean).join(', ');
     return `<div class="card${open ? ' is-open' : ''}" style="--accent:${ACCENT[mt.game]}"><div class="row${mt.closed ? ' row--shut' : ''}"${mt.closed ? '' : ` data-row="${mt.id}"`}>
-      <span class="t"><span class="t-1"><b class="num">${mt.time}</b><span>${sub}</span></span><small>${o.tag ? `<span class="tg">${D.GAMES[mt.game].name} </span>` : ''}${mt.tour}</small></span>
+      <span class="t"><span class="t-1"><b class="num">${mt.time}</b>${o.bare ? '' : `<span>${sub}</span>`}</span><small>${o.bare ? sub : mt.tour}</small></span>
       ${team(mt.a, 'a')}${odd(mt, 'a')}${odd(mt, 'b')}${team(mt.b, 'b')}${moreBtn(mt)}${oline(mt)}
     </div>${open ? panel(mt) : ''}</div>`;
   }
@@ -247,28 +249,34 @@
   }
   const lineOf = (g) => { const G = D.GAMES[g]; return [G.motd.match, ...G.tours.flatMap((t) => t.matches)].map((mt) => MATCH[mt.id]).sort((x, y) => x.day - y.day || mins(x.time) - mins(y.time)); };
   const liveRow = (g, l, tag) => `<div class="card"><a class="row row--live" href="${mhref(l.id)}">
-      <span class="t"><span class="t-1"><b class="lv">${cap(l.part)}</b></span><small>${tag ? `<span class="tg">${D.GAMES[g].name} </span>` : ''}${l.tour}</small></span>
+      <span class="t"><span class="t-1"><b class="lv">${cap(l.part)}</b>${tag ? `<span class="tg" style="--accent:${ACCENT[g]}">${gmark(g)}${D.GAMES[g].name}</span>` : ''}</span><small>${l.tour}</small></span>
       ${team(l.a, 'a')}<b class="sc num">${l.sc.split(':').map((n) => `<span>${n}</span>`).join('<i>:</i>')}</b>${team(l.b, 'b')}<span class="more">${I('chevron-right', 'ic ic--s')}</span></a></div>`;
   const liveBlock = (gs, tag, max = 99) => { const L = gs.flatMap((g) => D.GAMES[g].live.map((l) => liveRow(g, l, tag))).slice(0, max); return L.length ? `<section class="grp grp--live" aria-label="Идут сейчас">${ghead('<i class="dot" aria-hidden="true"></i>Идут сейчас', '<span class="gh-s">Счёт</span>', 'ставки закрыты')}${L.join('')}</section>` : ''; };
-  /* «Все матчи»: по дням, потом идущие и результаты */
-  function renderAllMatches() {
-    const gs = S.only ? [S.only] : GAMES, L = gs.flatMap(lineOf).sort((x, y) => x.day - y.day || mins(x.time) - mins(y.time)), tag = !S.only;
-    $('#all-t').textContent = S.only ? 'Матчи ' + D.GAMES[S.only].name : 'Все матчи'; $('#all-n').textContent = plural2(L.length) + ', время московское';
-    $('#line').innerHTML = [0, 1, 2].map((d) => { const X = L.filter((x) => x.day === d); return X.length ? `<section class="grp" aria-label="${cap(DAY[d])}">${ghead(cap(DAY[d]), '<span class="gh-a">Победа 1</span><span class="gh-b">Победа 2</span>' + (d ? '' : '<span class="gh-m">Точки под командами: у кого шансов больше</span>'))}${X.map((x) => row(x, { tag })).join('')}</section>` : ''; }).join('') + liveBlock(gs, tag);
-    $('#results').innerHTML = gs.flatMap((g) => D.GAMES[g].results.slice(0, S.only ? 99 : 3).map(([d, a, sa, sb, b, me], i) => `<li><a class="row row--res" href="${mhref(g[0] + 'r' + (i + 1))}">
-      <span class="t"><small>${tag ? `<span class="tg">${D.GAMES[g].name} </span>` : ''}${d}</small></span>
+  /* «Все матчи»: у каждой игры плашка, под ней турниры, идущие матчи и результаты */
+  const h3head = (title, cols, note = '') => ghead(title, cols, note).replace('<h2>', '<h3>').replace('</h2>', '</h3>');
+  function gameBlock(g) {
+    const only = !!S.only, L = lineOf(g), N = only ? L : L.slice(0, 12), tours = new Map(), R = D.GAMES[g].results.map((r, i) => [r, i]).slice(0, only ? 10 : 3), lv = D.GAMES[g].live;
+    N.forEach((x) => tours.set(x.tour, [...(tours.get(x.tour) || []), x]));
+    return `<section class="gs" aria-labelledby="gs-${g}" style="--accent:${ACCENT[g]}"><div class="gs-h">${gmark(g)}<h2 id="gs-${g}">${D.GAMES[g].name}</h2><small>${plural2(L.length)}${only ? ', время московское' : ''}</small></div>`
+      + [...tours].map(([n, X], i) => `<section class="grp" aria-label="${n}">${h3head(n, i ? '' : '<span class="gh-a">Победа 1</span><span class="gh-b">Победа 2</span>')}${X.map((x) => row(x, { bare: true })).join('')}</section>`).join('')
+      + (L.length > N.length ? `<a class="btn gs-more" href="matches.html?game=${g}">Ещё ${plural2(L.length - N.length)} ${D.GAMES[g].name}</a>` : '')
+      + (lv.length ? `<section class="grp grp--live" aria-label="Идут сейчас">${h3head('<i class="dot" aria-hidden="true"></i>Идут сейчас', '<span class="gh-s">Счёт</span>', 'ставки закрыты')}${lv.map((l) => liveRow(g, l)).join('')}</section>` : '')
+      + (R.length ? `<section class="grp grp--res" aria-label="Результаты">${h3head('Результаты', '<span class="gh-s">Счёт</span><span class="gh-m">Ставка</span>')}<ul>${R.map(([[d, a, sa, sb, b, me], i]) => `<li><a class="row row--res" href="${mhref(g[0] + 'r' + (i + 1))}">
+      <span class="t"><small>${d}</small></span>
       <span class="${sa > sb ? 'w' : ''}">${team(a, 'a')}</span><b class="sc num"><span>${sa}</span><i>:</i><span>${sb}</span></b><span class="${sb > sa ? 'w' : ''}">${team(b, 'b')}</span>
-      <span class="me">${me && C.isDemo() ? (me.win ? `<span class="pos num">+${money(me.win, 'DEMO')}</span>` : 'не сыграла') : ''}</span></a></li>`)).join('');
-    if (window.TILT_SCENE_G !== S.only) { window.TILT_SCENE_G = S.only; document.dispatchEvent(new CustomEvent('tilt:all', { detail: S.only })); }
+      <span class="me">${me && C.isDemo() ? (me.win ? `<span class="pos num">+${money(me.win, 'DEMO')}</span>` : 'не сыграла') : ''}</span></a></li>`).join('')}</ul></section>` : '') + '</section>';
   }
   function renderLine() {
     if (PAGE === 'match') { renderMatch(); return; }
-    if (ALLP) { renderAllMatches(); return; }
+    if (ALLP && !S.only) {
+      $('#line').innerHTML = `<div class="near"><p>${plural2(GAMES.reduce((a, g) => a + count(g), 0))}, время московское</p><p>Точки под командами: у кого шансов больше</p></div>` + GAMES.map(gameBlock).join('');
+      return;
+    }
     /* главная: ближайшие матчи по играм, выбранная в шапке игра первой */
     const G = D.GAMES[S.game], order = [S.game, ...GAMES.filter((g) => g !== S.game)];
-    $('#line').innerHTML = `<div class="near"><h2>Ближайшие матчи</h2><p>время московское</p><p>Точки под командами: у кого шансов больше</p></div>`
+    $('#line').innerHTML = ALLP ? gameBlock(S.game) : `<div class="near"><h2>Ближайшие матчи</h2><p>время московское</p><p>Точки под командами: у кого шансов больше</p></div>`
       + order.map((g) => { const L = lineOf(g), N = L.filter((x) => x.id !== G.motd.match.id && !x.closed).slice(0, 4);
-        return `<section class="gs" aria-labelledby="gs-${g}" style="--accent:${ACCENT[g]}"><div class="gs-h">${gmark(g)}<h3 id="gs-${g}">${D.GAMES[g].name}</h3><small>${plural2(L.length)}</small><a class="btn" href="matches.html?game=${g}" aria-label="Все матчи ${D.GAMES[g].name}">Все${I('chevron-right', 'ic ic--s')}</a></div>${N.map((x) => row(x, { day: true })).join('')}</section>`; }).join('')
+        return `<section class="gs" aria-labelledby="gs-${g}" style="--accent:${ACCENT[g]}"><div class="gs-h">${gmark(g)}<h3 id="gs-${g}">${D.GAMES[g].name}</h3><small>${plural2(L.length)}</small><a class="btn" href="matches.html?game=${g}" aria-label="Все матчи ${D.GAMES[g].name}">Все${I('chevron-right', 'ic ic--s')}</a></div>${N.map((x) => row(x)).join('')}</section>`; }).join('')
       + liveBlock(GAMES, true, 6);
     const M = MATCH[G.motd.match.id], w = when(M);
     const side = (sd, t, k) => `<button class="pk pk--${sd}" type="button" data-pick="${M.id}" data-side="${sd}" data-mk="win" aria-pressed="${picked(M.id, sd, 'win')}" aria-label="Победа ${tn(t)}, шанс ${pct(M, sd)}%, коэффициент ${k2(k)}"><span class="pk-l">Победа ${tn(t)}</span><b class="num">${k2(k)}</b><small class="num" data-pct="${sd}">${pct(M, sd)}%</small></button>`;
@@ -446,7 +454,7 @@
     }
     const g = t.closest('button.gtab');
     if (g) {
-      if (ALLP) { S.only = g.dataset.game; S.open = ''; const u = new URL(location.href); if (S.only) u.searchParams.set('game', S.only); else u.searchParams.delete('game'); history.replaceState(null, '', u); document.documentElement.dataset.game = S.only || 'cs2'; keep(() => { renderTabs(); renderLine(); }); return; }
+      if (ALLP) S.only = g.dataset.game;
       S.game = g.dataset.game; S.fresh = {}; S.open = '';
       document.documentElement.dataset.game = S.game;
       const url = new URL(location.href); url.searchParams.set('game', S.game); history.replaceState(null, '', url);
@@ -527,7 +535,7 @@
       b.classList.remove('is-new'); void b.offsetWidth; b.classList.add('is-new');
     });
     $$(`[data-ol="${mt.id}"]`).forEach((e) => e.style.setProperty('--p', pct(mt, 'a') + '%'));
-    if (PAGE === 'match' || (!ALLP && mt.id === G.motd.match.id)) { $$('[data-pct]').forEach((e) => { e.textContent = pct(mt, e.dataset.pct) + '%'; }); tellScene(mt); }
+    if (PAGE === 'match' || ((!ALLP || S.only) && mt.id === D.GAMES[S.game].motd.match.id)) { $$('[data-pct]').forEach((e) => { e.textContent = pct(mt, e.dataset.pct) + '%'; }); tellScene(mt); }
     if (S.placed) return;
     const p = policy(), flash = new Set();
     let hit = false;

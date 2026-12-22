@@ -1,11 +1,13 @@
-/* «Все матчи»: поле точек за заголовком и знаки игр, напечатанные точками. Слушает 'tilt:all' {игра или ''} */
+/* «Все матчи»: герои всех игр перед заголовком, поле трёх цветов. Состав и места — в разметке (matches.html). */
 (function () {
   'use strict';
-  const ACC = { cs2: '#FF7A2A', dota: '#F0444B', lol: '#9C7FF0' }, $ = (s) => document.querySelector(s), gc = $('#all-fig');
-  const field = Field.mount($('#field'), { horizon: .42 }), fig = Figure.mount(gc, { dir: -1, awake: false, tint: true, paper: '', fade: .2, step: innerWidth < 760 ? 4 : 6, repel: 90, ink: '#15120F' });
-  function draw(L) { const c = document.createElement('canvas'); c.width = 600 + 750 * (L.length - 1); c.height = 600; const x = c.getContext('2d'); x.scale(25, 25); L.forEach((g) => { x.fill(new Path2D(TILT_GICON[g]), 'evenodd'); x.translate(30, 0); }); return c.toDataURL(); }
-  let first = true;
-  function paint(g) { field.set({ share: 72, side: '', accent: ACC[g || 'cs2'], now: first, left: 0, right: innerWidth }); first = false; gc.classList.remove('is-on'); fig.load(draw(g ? [g] : ['cs2', 'dota', 'lol']), ACC[g || 'cs2']).then(() => gc.classList.add('is-on')); }
-  document.addEventListener('tilt:all', (e) => paint(e.detail)); addEventListener('resize', () => field.set({ left: 0, right: innerWidth }));
-  paint(window.TILT_SCENE_G || '');
+  const box = document.getElementById('crew'); if (!box) return;
+  const ACC = { cs2: '#FF7A2A', dota: '#F0444B', lol: '#9C7FF0' }, field = Field.mount(document.getElementById('field'), { horizon: .5 });
+  const edges = () => { const r = box.getBoundingClientRect(); return { left: r.left, right: r.right }; };
+  field.set(Object.assign({ side: '', accent: ACC.cs2, three: [ACC.dota, ACC.cs2, ACC.lol], now: true }, edges())); addEventListener('resize', () => field.set(edges()));
+  box.querySelectorAll('.man').forEach((c) => { const f = Figure.mount(c, { dir: 1, auto: true }); f.load('../../art/v8/' + c.dataset.hero + '.webp', ACC[c.dataset.g]).then(() => c.classList.add('is-on')); });
+  if (!matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches) return;
+  let to = 0, x = 0, raf = 0;
+  const go = () => { raf = 0; x += (to - x) * .09; box.style.setProperty('--px', x.toFixed(3)); if (Math.abs(to - x) > .004) raf = requestAnimationFrame(go); };
+  addEventListener('pointermove', (e) => { to = e.clientX / innerWidth * 2 - 1; raf = raf || requestAnimationFrame(go); }, { passive: true });
 })();

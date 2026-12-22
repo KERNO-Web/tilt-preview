@@ -41,7 +41,7 @@
 @media (hover:hover){ .tkb:hover{ background-color:#FBF3E8; } }
 
 /* ---------- линия по играм ---------- */
-.near{ display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 12px; margin-bottom:14px; } .near h2,.all-h h1{ font:600 1.5rem/1.15 var(--fd); letter-spacing:-.035em; } .near p{ color:var(--t2); font-size:var(--x1); } .near p + p{ margin-left:auto; }
+.near{ display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 12px; margin-bottom:14px; } .near h2{ font:600 1.5rem/1.15 var(--fd); letter-spacing:-.035em; } .near p{ color:var(--t2); font-size:var(--x1); } .near p + p{ margin-left:auto; }
 .gs + .gs,.gs + .grp{ margin-top:36px; }
 .gs-h{ position:relative; isolation:isolate; display:flex; align-items:center; gap:14px; min-height:82px; padding:0 14px 20px 18px; color:#15120F; }
 /* краска игры книзу рассыпается точками */
@@ -50,14 +50,19 @@
   mask:linear-gradient(#000 0 0) 0 0/100% calc(100% - 20px) no-repeat,radial-gradient(circle at 4px 4px,#000 3.9px,#0000 4.4px) 0 100%/8px 26px repeat-x,radial-gradient(circle at 4px 12px,#000 3.1px,#0000 3.6px) 4px 100%/8px 26px repeat-x,radial-gradient(circle at 4px 20px,#000 2px,#0000 2.5px) 0 100%/8px 26px repeat-x; }
 .gs-h .gmark{ width:34px; height:34px; } .gs-h h2,.gs-h h3{ font:600 1.375rem/1 var(--fd); letter-spacing:-.035em; white-space:nowrap; } .gs-h small{ font-size:var(--x2); font-weight:500; white-space:nowrap; }
 .gs-h .btn{ margin-left:auto; background:var(--page); } .gs-h .btn .ic{ margin-left:6px; margin-right:-4px; }
-.t small .tg{ font-weight:600; color:var(--t1); }
+.t-1 .tg{ display:inline-flex; align-items:center; align-self:center; gap:5px; padding:2px 7px 2px 5px; border-radius:3px; background:var(--accent); color:#15120F; font-weight:600; } .tg .gmark{ width:13px; height:13px; }
 .live-one .row--live .t{ gap:2px; }
 
 /* ---------- все матчи ---------- */
-[data-view="all"] .field{ top:-64px; height:300px; -webkit-mask:linear-gradient(90deg,transparent 22%,#000 56%); mask:linear-gradient(90deg,transparent 22%,#000 56%); }
-.all-h{ position:relative; display:grid; align-content:center; gap:8px; min-height:190px; padding-right:360px; } .all-h h1{ font-size:clamp(1.75rem,3.2vw,2.75rem); line-height:1.1; } .all-h p{ color:var(--t2); }
-.all-fig{ position:absolute; right:0; bottom:8px; width:min(400px,46%); height:150px; opacity:0; transition:opacity .28s; pointer-events:none; } .all-fig.is-on{ opacity:1; }
-[data-view="all"] .line{ padding-top:28px; }
+[data-view="all"]{ --scene:436px; } [data-view="all"] .line{ padding-top:26px; }
+.crew{ position:relative; height:var(--scene); container-type:inline-size; --man:352px; }
+/* заголовок во всю ширину, герои стоят перед ним и заходят головами на буквы */
+.crew h1{ position:absolute; left:0; right:0; top:14px; font:900 14.2cqw/.9 var(--fd); letter-spacing:-.045em; z-index:1; white-space:nowrap; text-align:center; color:var(--ink); }
+.man{ position:absolute; z-index:2; bottom:-22px; left:calc(var(--x)*1%); height:calc(var(--man)*var(--s)); aspect-ratio:var(--r); pointer-events:none; opacity:0; transform:translateX(calc(-50% + var(--px,0)*var(--z,2)*3px)) translateY(14px); transition:opacity .3s var(--ease),transform .5s var(--ease); } .man.is-on{ opacity:1; transform:translateX(calc(-50% + var(--px,0)*var(--z,2)*3px)); }
+/* игра и её турниры */
+[data-view="all"] .gs-h{ position:sticky; top:0; z-index:3; background:var(--page); }
+.gs > .grp{ margin-top:14px; } .gs > .grp + .grp{ margin-top:26px; } .gs > .grp--res{ margin-top:26px !important; }
+.gs .gh h3{ min-width:0; } .gs-more{ margin:16px auto 0; display:flex; min-height:48px; padding:0 24px; }
 .gtab--all .s{ display:none; }
 
 /* ---------- мои ставки: билеты по порядку слева направо, разная высота без дыр (useMasonry) ---------- */
@@ -69,14 +74,14 @@
 .coin--sum{ width:1.1em; height:1.1em; vertical-align:-.18em; margin-right:.3em; } .balance .coin{ width:20px; height:20px; margin-right:-2px; } .stake .coin{ width:20px; height:20px; margin-right:6px; } .stake span{ display:flex; align-items:center; } .win b .coin--sum{ width:22px; height:22px; vertical-align:-3px; }
 
 @media (min-width:1101px) and (max-width:1300px){ .pk--a,.pk--b{ padding:0 18px; } .hero-go{ gap:12px; } .hero-go .btn{ padding:0 12px; } .tkb{ --stub:44px; padding-left:16px; padding-right:calc(var(--stub) + 14px); } }
-@media (max-width:900px){ .all-h{ min-height:150px; padding-right:45%; } }
+@media (max-width:900px){ [data-view="all"]{ --scene:380px; } .crew{ --man:300px; } }
 @media (max-width:700px){
   [data-view="home"]{ --scene:440px; } .hero-go{ gap:12px; margin:0; } .hero-go > *{ flex:1 1 0; } .hero-go .btn{ padding:0 8px; } .tkb{ --stub:46px; width:100%; padding-left:12px; padding-right:calc(var(--stub) + 10px); }
   [data-view="home"] .motd{ grid-template-rows:auto auto 1fr auto; row-gap:12px; } [data-view="home"] .fig,[data-view="home"] .fig--b[data-hero]{ bottom:68px; }
   .pk--a,.pk--b{ padding:0 16px; } .odd--a{ border-radius:6px 0 0 6px; } .odd--b{ border-radius:0 6px 6px 0; } .row,.gh{ column-gap:0; } .row .tm{ padding-right:8px; }
   .near p + p{ display:none; } .near{ margin-bottom:12px; } .gs-h{ min-height:74px; gap:10px; padding:0 10px 20px 12px; } .gs-h .gmark{ width:28px; height:28px; } .gs-h h2,.gs-h h3{ font-size:1.125rem; } .gs-h small{ font-size:var(--x1); } .gs-h .btn{ min-height:40px; padding:0 12px; }
   .gtab--all .l{ display:none; } .gtab--all .s{ display:inline; } .gtabs:has(.gtab--all){ grid-template-columns:.7fr 1fr 1.2fr 1fr; } .gtab--all .gmark{ display:none; }
-  .all-h{ min-height:124px; } .all-fig{ height:110px; } [data-view="all"] .field{ height:230px; -webkit-mask:linear-gradient(90deg,transparent 34%,#000 74%); mask:linear-gradient(90deg,transparent 34%,#000 74%); }
+  [data-view="all"]{ --scene:244px; } .crew{ --man:188px; } .crew h1{ top:8px; } .man{ bottom:-12px; } .gs-more{ width:100%; justify-content:center; }
   .mb-grid{ gap:20px; }
 }
 
