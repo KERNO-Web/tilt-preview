@@ -77,7 +77,7 @@
   const logo = (k, size) => (TEAMS[k][1]
     ? `<img class="logo" src="${ROOT}logos/${k}.png" alt="" width="${size}" height="${size}">`
     : `<span class="mono" style="width:${size}px;height:${size}px" aria-hidden="true">${TEAMS[k][3]}</span>`);
-  const coin = (c, size) => window.TILT_COIN(c, size, ROOT);
+  const coin = (c, size) => window.TILT_COIN(c, size, '../v5/');
   const plural = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
 
   const START_BALANCE = 10000;   // демо-бонус при регистрации (в проде — из настроек админки)
