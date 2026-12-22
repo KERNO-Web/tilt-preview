@@ -291,7 +291,7 @@
     let dots = [];
     busy.forEach(({ b }) => {
       b.classList.add('tfx-btn'); b.disabled = true; b.setAttribute('aria-busy', 'true');
-      b.innerHTML = '<span class="tfx-busy"><span>Печатаем чек</span><span class="tfx-dots" aria-hidden="true">' + '<i></i>'.repeat(8) + '</span></span>';
+      b.innerHTML = '<span class="tfx-busy"><span>Печатаем билет</span><span class="tfx-dots" aria-hidden="true">' + '<i></i>'.repeat(8) + '</span></span>';
       dots = dots.concat([...b.querySelectorAll('.tfx-dots i')]);
     });
     const progress = (k) => busy.forEach(({ b }) => b.querySelectorAll('.tfx-dots i').forEach((d, i, all) => d.classList.toggle('on', i < Math.round(k * all.length))));
@@ -300,14 +300,14 @@
 
     // 2. чек
     const no = String(t.no || ''), money = o.format || fmtNum;
-    const now = new Date(), p2 = (n) => String(n).padStart(2, '0');
-    const stamp = `${p2(now.getDate())}.${p2(now.getMonth() + 1)}.${now.getFullYear()}, ${p2(now.getHours())}:${p2(now.getMinutes())}`;
+    // время на сайте везде московское, на билете тоже
+    const stamp = new Date().toLocaleString('ru-RU', { timeZone: 'Europe/Moscow', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
     const single = Array.isArray(t.odds);
     const kind = single ? `Ставок: ${legs.length}` : legs.length > 1 ? `Экспресс из ${legs.length}` : 'Одиночная';
     const wrap = document.createElement('div'); wrap.className = 'rcpt-wrap';
-    wrap.setAttribute('role', 'status'); wrap.setAttribute('aria-live', 'polite'); wrap.title = 'Нажми, чтобы оторвать чек';
+    wrap.setAttribute('role', 'status'); wrap.setAttribute('aria-live', 'polite'); wrap.title = 'Нажми, чтобы оторвать билет';
     const blocks = [
-      `<div class="rc-top"><b class="rc-logo">TILT</b><span>Ставка № ${no}<br>${stamp}</span></div><div class="rc-band"></div>`,
+      `<div class="rc-top"><b class="rc-logo">TILT</b><span>Билет № ${no}<br>${stamp}</span></div><div class="rc-band"></div>`,
       ...legs.map((g, k) => `<div class="rc-leg" style="--g:${GCOL[g.game] || 'var(--accent,#FF7A2A)'}"><div class="rc-g"><i class="rc-n">${k + 1}</i><b class="rc-chip">${g.mark || ''}${esc(GSHORT[g.game] || g.gameName || '')}</b><span>${esc(g.ev || '')}${g.stage ? ', ' + esc(g.stage) : ''}</span></div>
         <div class="rc-m"><b>${esc(g.match)}</b><span>${esc(g.when || '')}</span></div>
         <div class="rc-p"><span>${esc(g.pick)}</span><b>${(+g.odds).toFixed(2)}</b></div></div>`),
