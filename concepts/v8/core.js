@@ -17,7 +17,7 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   /* экраны лежат в двух папках: главная в v6, остальные в v5 */
-  const V6 = /\/v(6|7b)\//.test(location.pathname), ROOT = V6 ? '../v5/' : '', HOME = V6 ? 'index.html' : '../v6/index.html';
+  const V6 = /\/v(6|7b|8)\//.test(location.pathname), ROOT = V6 ? '../v5/' : '', HOME = V6 ? 'index.html' : '../v6/index.html';
 
   /* первый заход в макет: вошедший игрок с одним и тем же балансом на всех экранах (выйти можно в «Моих ставках») */
   const DEMO_LOGIN = 'kirill_s';
@@ -77,7 +77,7 @@
   const logo = (k, size) => (TEAMS[k][1]
     ? `<img class="logo" src="${ROOT}logos/${k}.png" alt="" width="${size}" height="${size}">`
     : `<span class="mono" style="width:${size}px;height:${size}px" aria-hidden="true">${TEAMS[k][3]}</span>`);
-  const coin = (c, size) => window.TILT_COIN(c, size, '../v5/');
+  const coin = (c, size) => window.TILT_COIN(c, size, ROOT);
   const plural = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
 
   const START_BALANCE = 10000;   // демо-бонус при регистрации (в проде — из настроек админки)
@@ -151,7 +151,7 @@
   /* переключатель счёта: кнопка баланса открывает меню с DEMO и USDT. Старая разметка (div.balance) достраивается сама */
   const CHEV = '<path d="m6 9 6 6 6-6" />';
   function accSwitch() {
-    if (false) {   // стили переключателя и меню телефона живут в wallet.css
+    if (!V6) {   // стили переключателя и меню телефона живут в wallet.css
       const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'wallet.css?v=20261222d'; document.head.appendChild(l);
     }
     $$('.top .balance').forEach((old) => {
