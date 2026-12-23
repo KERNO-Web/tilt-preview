@@ -11,17 +11,17 @@
   }
   function html(t, X) {
     const nb = (v) => String(v).replace(/\u202F/g, '\u00A0'); t = Object.assign({}, t, { stake: nb(t.stake), win: nb(t.win) });   // узкий пробел в Unbounded почти не виден
-    const g1 = t.legs.every((l) => l.game === t.legs[0].game) ? GC[t.legs[0].game] : '#15120F', dark = g1 === '#15120F';
+    const g1 = t.legs.every((l) => l.game === t.legs[0].game) ? GC[t.legs[0].game] : 'var(--q-slab)', dark = g1 === 'var(--q-slab)';
     const GN = { cs2: 'CS2', dota: 'Dota 2', lol: 'LoL' }, games = [...new Set(t.legs.map((l) => l.game))], one = games.length === 1, many = t.legs.length > 1, SHOW = 3;
     const coin = (c) => (window.TILT_COIN ? TILT_COIN(c, 30, '../v5/') : ''), gm = (g) => `<svg class="gmark" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${TILT_GICON[g]}"/></svg>`;
     const cup = `<i class="bt-cup" title="Победитель"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TILT_ICONS.trophy}</svg></i>`;
-    /* команды лицом к лицу: полоса краской игры — на кого поставил, кубок — кто победил */
+    /* команды лицом к лицу: рамка — на кого поставил, кубок — кто победил */
     const tm = (l, sd) => `<span class="bt-tm bt-tm--${sd}${l.side === sd ? ' is-pick' : ''}${l.win && l.win !== sd ? ' is-out' : ''}">${l.win === sd ? cup : ''}${X.logo(l[sd], many ? 34 : 54)}<b>${X.tn(l[sd])}</b>${l.win === sd ? '<span class="sr">, победитель</span>' : ''}</span>`;
     const leg = (l, i) => { const duel = `${tm(l, 'a')}<span class="bt-mid${l.mid.live ? ' is-live' : ''}"><b class="${l.mid.txt ? 'is-txt' : 'num'}">${l.mid.big}</b>${l.mid.small ? `<span>${l.mid.small}</span>` : ''}</span>${tm(l, 'b')}`;
       return `<div class="bt-b bt-leg" style="--g:${GC[l.game]}"${fold && i >= SHOW ? ' hidden' : ''}>
         <p class="bt-g">${one ? '' : `<span class="bt-gm">${gm(l.game)}${GN[l.game]}</span>`}<span>${l.ev || ''}</span></p>
         ${l.href ? `<a class="bt-duel" href="${l.href}">${duel}</a>` : `<div class="bt-duel">${duel}</div>`}
-        <div class="bt-pick"><span><small${l.result && l.st ? ` class="is-${l.st}"` : ''}>Твой выбор${l.result ? ' ' + l.result : ''}</small><b>${l.pick}</b></span><b class="bt-k num">${l.k.toFixed(2)}</b></div></div>`; };
+        <div class="bt-pick"><span>${l.result ? `<small${l.st ? ` class="is-${l.st}"` : ''}>Твой выбор ${l.result}</small>` : ''}<b>${l.pick}</b></span><b class="bt-k num">${l.k.toFixed(2)}</b></div></div>`; };
     const fold = !!t.fold && t.legs.length > SHOW + 1, rest = t.legs.length - SHOW, w = rest % 10 === 1 && rest % 100 !== 11 ? 'исход' : rest % 10 > 1 && rest % 10 < 5 && (rest % 100 < 10 || rest % 100 > 20) ? 'исхода' : 'исходов';
     return `<div class="bt${dark ? ' bt--mix' : ''}${many ? ' bt--many' : ''}${t.st ? ' bt--' + t.st : ''}" style="--g:${g1}">
       <div class="bt-b bt-top"><div class="bt-t">${one ? `<b>${gm(games[0])}${GN[games[0]]}</b><small>${t.title}</small>` : `<b>${t.title}</b><small>${games.map((g) => GN[g]).join(', ')}</small>`}</div><span class="bt-no num">№ ${t.no}<br>${t.when}</span></div>

@@ -418,13 +418,13 @@
           const flags = [fl.firstWithdrawal && ['Первый вывод', 'flag'], fl.aboveThreshold && ['Выше порога ручной проверки', 'triangle-alert'], fl.riskFlag && ['Флаг риска у игрока', 'flag'], w.user.isCurrent && ['Игрок этого браузера', 'user']].filter(Boolean);
           const net = Number(p.playerNetUSDT || 0);
           box.innerHTML = `<div class="wq">
-            <nav class="wq-list" aria-label="Очередь выводов">${list.map((x) => `<button type="button" data-w="${x.id}" aria-current="${x.id === cur}"><b>${esc(x.user.login)}</b><strong>${amt(x.amount.amount)}</strong><span>${window.TILT_COIN(x.coin, 16)}${esc(x.coin)}${x.network === x.coin ? '' : ' ' + esc(x.network)}, ждёт ${waited(x.createdAt)}${x.flags.firstWithdrawal ? ' ' + chip('первый', 'acc') : ''}${x.flags.riskFlag ? ' ' + chip('риск', 'acc') : ''}${x.user.isCurrent ? ' ' + chip('этот браузер') : ''}</span></button>`).join('')}</nav>
+            <nav class="wq-list" aria-label="Очередь выводов">${list.map((x) => `<button type="button" data-w="${x.id}" aria-current="${x.id === cur}"><b>${esc(x.user.login)}</b><strong>${amt(x.amount.amount)}</strong><span>${window.TILT_COIN(x.coin, 16, '../v5/')}${esc(x.coin)}${x.network === x.coin ? '' : ' ' + esc(x.network)}, ждёт ${waited(x.createdAt)}${x.flags.firstWithdrawal ? ' ' + chip('первый', 'acc') : ''}${x.flags.riskFlag ? ' ' + chip('риск', 'acc') : ''}${x.user.isCurrent ? ' ' + chip('этот браузер') : ''}</span></button>`).join('')}</nav>
             <div class="wd"><div class="wd-col">
               <section class="cp wd-main" aria-labelledby="wd-h">
                 <dl><dt id="wd-h">К отправке игроку ${esc(w.user.login)}</dt><dd class="wd-amt"><span class="big">${bigNum(w.receive.amount)}</span><span class="big-c">${esc(w.coin === 'USDT' ? 'USDT' : 'USDT')}</span></dd></dl>
                 ${flags.length ? `<div class="wd-flags">${flags.map(([t, ic]) => `<span class="flag">${I(ic)}${t}</span>`).join('')}</div>` : ''}
                 <dl class="wd-kv">
-                  <dt>Сеть</dt><dd>${window.TILT_COIN(w.coin, 20)}${esc(w.coin)}${w.network === w.coin ? '' : ', ' + esc(w.network)}${w.coinAmount ? `, ${esc(w.coinAmount)} ${esc(w.coin)}` : ''}</dd>
+                  <dt>Сеть</dt><dd>${window.TILT_COIN(w.coin, 20, '../v5/')}${esc(w.coin)}${w.network === w.coin ? '' : ', ' + esc(w.network)}${w.coinAmount ? `, ${esc(w.coinAmount)} ${esc(w.coin)}` : ''}</dd>
                   <dt>Адрес</dt><dd><div class="adr"><code>${esc(w.address)}</code><button class="ib" type="button" data-copy aria-label="Скопировать адрес">${I('copy')}</button></div></dd>
                   <dt>Списано с баланса</dt><dd>${M(w.amount)}, комиссия ${M(w.fee)}</dd>
                   <dt>Заявка</dt><dd>${when(w.createdAt)}, <span class="hash" style="color:inherit">${esc(w.id)}</span></dd>

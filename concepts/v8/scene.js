@@ -6,7 +6,7 @@
   const ACC = { cs2: '#FF7A2A', dota: '#F0444B', lol: '#9C7FF0' };
   const CAST = { cs2: ['phoenix', 'darryl'], dota: ['juggernaut', 'bounty'], lol: ['jinx', 'twisted-fate'] };
   const $ = (s) => document.querySelector(s), ca = $('#fig-a'), cb = $('#fig-b'), poster = $('#poster');
-  const field = Field.mount($('#field'), { horizon: .47 });
+  const field = Field.mount($('#field'), { horizon: .47, ink: TILT_THEME.ink() }); document.addEventListener('tilt:theme', () => field.set({ ink: TILT_THEME.ink(), now: true }));
   const figs = [Figure.mount(ca, { dir: 1, auto: true }), Figure.mount(cb, { dir: -1, auto: true })];
   let was = null;
   function edges() { const r = poster.getBoundingClientRect(); return { left: r.left, right: r.right }; }

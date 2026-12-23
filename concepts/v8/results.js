@@ -9,8 +9,8 @@
   const G = { cs2: '#FF7A2A', dota: '#F0444B', lol: '#9C7FF0' }, busy = () => document.hidden || document.body.classList.contains('sheet-open') || (document.activeElement && document.activeElement.matches('input,select,textarea'));
   const one = () => T.html({ title: 'Одиночная ставка', no: '482101', when: 'вчера в 20:20', st: 'won', stamp: 'Выиграла', stake: '2\u202F000', k: '1.42', winL: 'Выплата', win: '2\u202F840', cur: 'DEMO',
     legs: [{ game: 'cs2', a: 'vitality', b: 'furia', side: 'a', pick: 'Победа Vitality', k: 1.42, ev: 'IEM Katowice 2027', mid: { big: '2:0', small: 'итог' }, win: 'a', result: 'сыграл', st: 'won' }] }, X);
-  const row = (g, t, s, v, st) => `<div class="bt-b bt-row bt-row--${st}" style="--g:${g ? G[g] : '#15120F'}"><i>${g ? C.gmark(g) : '<b class="num">3</b>'}</i><span><b>${t}</b><small>${s}</small></span><b class="num">${v}</b></div>`;
-  const many = () => `<div class="bt bt--sum bt--won" style="--g:#15120F"><div class="bt-b bt-top"><div class="bt-t"><b>Рассчитано</b><small>4 ставки</small></div></div>
+  const row = (g, t, s, v, st) => `<div class="bt-b bt-row bt-row--${st}" style="--g:${g ? G[g] : 'var(--q-slab)'}"><i>${g ? C.gmark(g) : '<b class="num">3</b>'}</i><span><b>${t}</b><small>${s}</small></span><b class="num">${v}</b></div>`;
+  const many = () => `<div class="bt bt--sum bt--won" style="--g:var(--q-slab)"><div class="bt-b bt-top"><div class="bt-t"><b>Рассчитано</b><small>4 ставки</small></div></div>
     ${row('dota', 'Победа Spirit', 'Spirit vs Aurora', '+3\u202F120', 'won')}${row('cs2', 'Победа Vitality', 'Vitality vs FURIA', '+2\u202F840', 'won')}${row('', 'Экспресс из 3', 'FaZe, T1, Falcons', '+2\u202F405', 'won')}${row('cs2', 'Победа G2', 'G2 vs NAVI', 'не сыграла', 'lost')}
     <div class="bt-b bt-sum"><div class="bt-win"><small>Пришло на счёт</small><b class="num">8\u00A0365 <em>DEMO</em></b></div></div><div class="bt-stamp">Выигрыш</div></div>`;
   function win() {

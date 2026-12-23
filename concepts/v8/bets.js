@@ -147,7 +147,7 @@
     return `<article class="bt-wrap bt-wrap--${b.st}" aria-label="Ставка № ${b.no}, ${STAMP[b.st].toLowerCase()}">${TILT_TICKET.html({
       title: b.legs.length > 1 ? `Экспресс из ${b.legs.length}` : 'Одиночная ставка', fold: true, no: b.no, when: b.fresh ? 'только что' : `${dayShort(b.day)} в ${b.time}`, st: b.st,
       legs: b.legs.map((l) => { const m = MT[l.m]; return { game: m.g, a: m.a, b: m.b, side: /^(Больше|Меньше)/.test(l.t || '') ? '' : l.side ? 'b' : 'a', pick: l.t ? esc(l.t) : 'Победа ' + esc(C.tshort(l.side ? m.b : m.a)), k: l.odds, ev: esc(m.ev), mid: l.mid, win: l.win, result: l.result, st: l.st, href: matchPage(l.m) }; }),
-      stake: M(b.amount), k: b.odds.toFixed(2), kL: b.xd ? `Коэф. с +${b.xd}%` : '', winL: rl, win: M(rv), cur: b.cur, stamp: STAMP[b.st] }, { logo: mlogo, tn: C.tshort })}</article>`;
+      stake: M(b.amount), k: b.odds.toFixed(2).replace(/\B(?=(\d{3})+\.)/g, '\u00A0'), kL: b.xd ? `Коэф. с +${b.xd}%` : '', winL: rl, win: M(rv), cur: b.cur, stamp: STAMP[b.st] }, { logo: mlogo, tn: C.tshort })}</article>`;
   }
 
   /* ---------- список по дням ---------- */

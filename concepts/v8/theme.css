@@ -1,0 +1,29 @@
+/* Краски сайта, светлая и тёмная тема. Подключается первым: остальные стили берут цвета отсюда.
+   Тему ставит html[data-theme] (скрипт в frame.tsx, кнопка в шапке). На краске игры текст всегда тёмный, в обеих темах */
+:root{
+  color-scheme:light;
+  /* страница, лист, подсветка, плашка */
+  --q-pg:#F1EDE5; --q-sheet:#FFF; --q-sheet-h:#FBF3E8; --q-lift:#FBF9F5; --q-chip:#E4DED2; --q-hov:#D6CEBF; --q-row-h:#EAE4D9; --q-more:#EFEAE1; --q-off:#E9E4DA;
+  /* текст; он же заливка выбранного. on-tx — надпись на такой заливке */
+  --q-tx:#15120F; --q-tx2:#5C554B; --q-tx3:#6E665A; --q-tx-h:#2E2923; --q-tx-p:#4A433A; --q-on-tx:#FBF9F5; --q-on-tx2:#CFC7BA; --q-on-tx3:#A79D8D;
+  /* отрывные точки, погашенное, всегда тёмная плашка, щель принтера */
+  --q-dot:#BDB3A2; --q-dim:#CFC5B2; --q-slab:#15120F; --q-slab2:#3A342D; --q-slot:#15120F;
+  --q-ok:#1A6C3D; --q-hot:#C62A2A; --q-no:#B3261E; --q-ok-bg:#DCEBDF; --q-no-bg:#FBE9E6; --q-no-bg2:#F8DEDA; --q-inv-ok:#7EDC9F; --q-inv-no:#FF8A84;
+  --q-shd:60,45,20; --q-rl:21,18,15; --q-irl:241,237,229;
+}
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --q-pg:#14110E; --q-sheet:#221D18; --q-sheet-h:#2C261F; --q-lift:#1C1814; --q-chip:#2D2720; --q-hov:#3B342B; --q-row-h:#262019; --q-more:#2D2720; --q-off:#1F1A15;
+  --q-tx:#F3EEE5; --q-tx2:#BDB3A4; --q-tx3:#A3988A; --q-tx-h:#FFF; --q-tx-p:#D8CFC1; --q-on-tx:#15120F; --q-on-tx2:#5C554B; --q-on-tx3:#6E665A;
+  --q-dot:#5E5547; --q-dim:#4A4238; --q-slab:#3A332A; --q-slab2:#554B3E; --q-slot:#000;
+  --q-ok:#5FCB8C; --q-hot:#FF7168; --q-no:#FF8076; --q-ok-bg:#1D3626; --q-no-bg:#3B1F1A; --q-no-bg2:#4A241E; --q-inv-ok:#1F7A46; --q-inv-no:#B3261E;
+  --q-shd:0,0,0; --q-rl:243,238,229; --q-irl:21,18,15;
+}
+/* знаки команд: чем темнее краска клуба, тем светлее на тёмном; картинки от провайдера — на светлой плашке */
+html[data-theme="dark"] .logo:not(.logo--img,.logo--mono){ background-color:oklch(from var(--c) clamp(.7,calc(1.15 - l),.93) c h); }
+html[data-theme="dark"] .logo.logo--img{ padding:8%; border-radius:18%; background:#F1EDE5; }
+html[data-theme="dark"] .adm .logo{ background:none; filter:brightness(0) invert(.93); }
+/* выбранная игра в шапке: плашка светлая, цветной знак на ней бледный */
+html[data-theme="dark"] .gtab:is([aria-pressed="true"],[aria-current]) .gmark{ color:var(--q-on-tx); }
+/* стрелки в выпадающих списках */
+html[data-theme="dark"] :is(.pol,.adm .sel,.dlg .sel){ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23BDB3A4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }

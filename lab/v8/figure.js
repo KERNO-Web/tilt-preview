@@ -100,7 +100,7 @@
     const ro = new ResizeObserver(() => build()); ro.observe(cv);
     const api = {
       wake(v) { v = v ? 1 : 0; if (goal === v) return; goal = v; if (RM.matches) { t = v; draw(); return; } from = t; t0 = performance.now(); kick(); },
-      ink(c) { o.ink = c; }, async load(src, accent, sign) { const k = ++token; const i = await load(src), lg = sign ? await load(sign.src).catch(() => null) : null; if (dead || k !== token) return; raw = i; o.sign = lg ? Object.assign({}, sign, { logo: lg }) : null; if (accent) o.accent = accent; compose(); build(); if (o.onload) o.onload(api); },
+      ink(c) { o.ink = c; build(); }, async load(src, accent, sign) { const k = ++token; const i = await load(src), lg = sign ? await load(sign.src).catch(() => null) : null; if (dead || k !== token) return; raw = i; o.sign = lg ? Object.assign({}, sign, { logo: lg }) : null; if (accent) o.accent = accent; compose(); build(); if (o.onload) o.onload(api); },
       get awake() { return goal === 1; }, get box() { return box; }, redraw: build,
       destroy() { dead = true; ro.disconnect(); removeEventListener('pointermove', move); cancelAnimationFrame(raf); },
     };

@@ -98,6 +98,7 @@
       set(v) {
         ['share', 'left', 'right', 'side'].forEach((k) => { if (v[k] != null) st[k] = v[k]; });
         if (v.accent) st.acc = hex(v.accent);
+        if (v.ink) st.ink = hex(v.ink);
         if (v.three) { st.three = v.three.map(hex); st.share = 1 / 3; }   // три цвета поровну слева направо
         st.to = st.side === 'b' ? [st.ink, st.acc] : [st.acc, st.ink]; if (st.three) st.to = st.three.slice(0, 2); st.to = st.to.map((c) => c.slice());
         if (v.now) { st.col = st.to.map((c) => c.slice()); target(true); }

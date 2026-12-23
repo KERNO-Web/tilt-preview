@@ -19,7 +19,7 @@
     const dec = D.ACC[cur].dec && !Number.isInteger(Math.round(n * 100) / 100) ? 2 : 0;
     return n.toLocaleString('ru-RU', { minimumFractionDigits: dec, maximumFractionDigits: dec }).replace(/\s/g, NB);
   };
-  const k2 = (v) => v.toFixed(2);
+  const k2 = (v) => v.toFixed(2).replace(/\B(?=(\d{3})+\.)/g, '\u00A0');
   const GICON = window.TILT_GICON;
   const gmark = (g) => `<svg class="gmark" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${GICON[g]}"/></svg>`;
   const tn = (k) => D.T[k][0];

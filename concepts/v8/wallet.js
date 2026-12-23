@@ -276,7 +276,9 @@
   }
 
   /* ---------- пополнение ---------- */
-  function paneDep() {
+  /* большая монета наверху (page.js) — та, что выбрана в открытой вкладке */
+  function tellCoin() { const c = (st.tab === 'withdraw' ? st.wd : st.dep).coin; if (c === (window.TILT_WCOIN || 'USDT')) return; window.TILT_WCOIN = c; document.dispatchEvent(new CustomEvent('tilt:coin')); }
+  function paneDep() { tellCoin();
     const el = $('#wl-dep');
     if (st.cfgErr) { el.innerHTML = errBox(st.cfgErr, 'cfg'); return; }
     if (!st.cfg || !st.me) { el.innerHTML = loading('Загружаем монеты и сети'); return; }
@@ -402,7 +404,7 @@
   }
 
   /* ---------- вывод ---------- */
-  function paneWd() {
+  function paneWd() { tellCoin();
     const el = $('#wl-wd');
     if (st.cfgErr) { el.innerHTML = errBox(st.cfgErr, 'cfg'); return; }
     if (!st.cfg || !st.me) { el.innerHTML = loading('Загружаем'); return; }
@@ -689,7 +691,7 @@
 
   /* ---------- вкладки ---------- */
   function setTab(t, focus) {
-    st.tab = t;
+    st.tab = t; tellCoin();
     $$('.wl-tabs [role="tab"]').forEach((b) => { const on = b.dataset.tab === t; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });
     $('#wl-dep').hidden = t !== 'deposit'; $('#wl-wd').hidden = t !== 'withdraw';
     if (history.replaceState) history.replaceState(null, '', t === 'withdraw' ? '#withdraw' : '#deposit');
