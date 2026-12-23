@@ -38,8 +38,8 @@
     ['mongolz', 'The MongolZ', 'MongolZ', 'mongolz', ['CS2'], ['The Mongolz']],
     ['astralis', 'Astralis', 'Astralis', 'astralis', ['CS2'], ['AST']],
     ['liquid', 'Team Liquid', 'Liquid', 'liquid', ['CS2', 'DOTA2'], ['TL', 'Liquid']],
-    ['heroic', 'HEROIC', 'HEROIC', null, ['CS2'], ['Heroic'], 'HR'],
-    ['ef', 'Eternal Fire', 'Eternal Fire', null, ['CS2'], ['EF'], 'EF'],
+    ['heroic', 'HEROIC', 'HEROIC', '../../v8/logos/heroic', ['CS2'], ['Heroic'], 'HR'],
+    ['ef', 'Eternal Fire', 'Eternal Fire', '../../v8/logos/ef', ['CS2'], ['EF'], 'EF'],
     ['3dmax', '3DMAX', '3DMAX', null, ['CS2'], ['3D MAX'], '3D'],
     ['aurora', 'Aurora', 'Aurora', 'aurora', ['DOTA2'], ['Aurora Gaming']],
     ['tundra', 'Tundra Esports', 'Tundra', 'tundra', ['DOTA2'], ['Tundra'], 'TU'],
@@ -51,7 +51,7 @@
     ['geng', 'Gen.G', 'Gen.G', 'geng', ['LOL'], ['GenG']],
     ['hle', 'Hanwha Life Esports', 'HLE', 'hle', ['LOL'], ['Hanwha Life'], 'HL'],
     ['kt', 'KT Rolster', 'KT', 'kt', ['LOL'], ['kt Rolster'], 'KT'],
-    ['blg', 'Bilibili Gaming', 'BLG', null, ['LOL'], ['Bilibili'], 'BL'],
+    ['blg', 'Bilibili Gaming', 'BLG', '../../v8/logos/blg', ['LOL'], ['Bilibili'], 'BL'],
     ['fnc', 'Fnatic', 'Fnatic', 'fnc', ['LOL'], ['FNC'], 'FN'],
   ];
   const TOURS = [
