@@ -145,3 +145,20 @@
 /* меню счёта на телефоне: во всю ширину шапки, иначе левый край уходит за экран */
 @media (max-width:700px){ .top-in{ position:relative; } .acc{ position:static; } .top .acc-menu{ left:12px; right:12px; top:52px; width:auto; } }
 @media (max-width:700px){ .is-out .top .thm{ margin-right:0; } }
+
+/* ---------- шапка матча: по краям логотипы команд, герои остаются у матча дня ---------- */
+.main--duel .motd{ width:auto; grid-template-columns:minmax(0,1fr) 364px minmax(0,1fr); grid-template-areas:"a t b" "a c b" "a p b" "a g b"; grid-template-rows:auto auto auto 1fr; column-gap:16px; --crest:min(252px,100%); }
+.main--duel .mid-t{ grid-area:t; } .main--duel .mid-c{ grid-area:c; } .main--duel .mid-c b{ font-size:2.75rem; } .main--duel .pks,.main--duel .motd > .shut{ grid-area:p; } .main--duel .hero-go{ grid-area:g; }
+.main--duel .mt{ grid-area:a; width:100%; align-content:start; gap:14px; padding-top:16px; } .main--duel .mt--b{ grid-area:b; } .main--duel .mt h2{ font-size:1.75rem; line-height:1.1; -webkit-text-stroke-width:7px; } .main--duel .mt.is-lost h2{ color:var(--t2); }
+.main--duel .mt .logo{ width:var(--crest); height:auto; aspect-ratio:1; transform:translateX(calc(var(--px,0)*7px)) scale(var(--k,1)); transition:transform .5s var(--ease),opacity .4s var(--ease),filter .4s var(--ease); }
+.main--duel .mt .logo--mono{ width:calc(var(--crest)*.76); margin:calc(var(--crest)*.12) 0; border-radius:16px; font:600 5rem/1 var(--fd) !important; letter-spacing:-.04em; } .main--duel .mt .logo--m3{ font-size:3.5rem !important; } .main--duel .mt .logo--img{ object-fit:contain; }
+.main--duel .poster[data-side="a"] .mt--a,.main--duel .poster[data-side="b"] .mt--b{ --k:1.05; } .main--duel .poster[data-side="a"] .mt--b .logo,.main--duel .poster[data-side="b"] .mt--a .logo{ --k:.94; }
+/* соперник выбранной и проигравшая: плотный серый, лучи не просвечивают; контур цветом фона, чтобы лучи не резали знак */
+.main--duel .crest{ display:grid; justify-items:center; width:100%; filter:drop-shadow(5px 0 0 var(--page)) drop-shadow(-5px 0 0 var(--page)) drop-shadow(0 5px 0 var(--page)) drop-shadow(0 -5px 0 var(--page)); }
+.main--duel :is(.poster[data-side="a"] .mt--b,.poster[data-side="b"] .mt--a,.mt.is-lost) .logo{ opacity:1; filter:grayscale(1); } .main--duel :is(.poster[data-side="a"] .mt--b,.poster[data-side="b"] .mt--a,.mt.is-lost) .logo:not(.logo--img,.logo--mono){ background-color:color-mix(in srgb,var(--ink) 34%,var(--page)) !important; } .main--duel :is(.poster[data-side="a"] .mt--b,.poster[data-side="b"] .mt--a,.mt.is-lost) .logo--mono{ color:var(--t3); } .main--duel :is(.poster[data-side="a"] .mt--b,.poster[data-side="b"] .mt--a,.mt.is-lost) .logo--img{ opacity:.6; }
+@media (min-width:1101px) and (max-width:1300px),(min-width:701px) and (max-width:900px){ .main--duel .motd{ grid-template-columns:minmax(0,1fr) 316px minmax(0,1fr); column-gap:12px; } .main--duel .mt{ padding-top:40px; } .main--duel .mt h2{ font-size:1.25rem; } .main--duel .mt .logo--mono{ font-size:3.5rem !important; } .main--duel .mt .logo--m3{ font-size:2.25rem !important; } }
+@media (max-width:700px){
+  .main--duel[data-view="home"]{ --scene:372px; } .main--duel[data-view="home"] .motd{ grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); grid-template-areas:"t t t" "a c b" "p p p" "g g g"; grid-template-rows:auto 1fr auto auto; column-gap:8px; --crest:min(104px,100%); }
+  .main--duel .mt{ align-self:center; padding-top:0; gap:8px; } .main--duel .mt h2{ font-size:1rem; -webkit-text-stroke-width:5px; } .main--duel .mid-c b{ font-size:1.625rem; } .main--duel .mid-c{ align-self:center; }
+  .main--duel .mt .logo--mono{ border-radius:12px; font-size:2.25rem !important; } .main--duel .mt .logo--m3{ font-size:1.5rem !important; }
+}

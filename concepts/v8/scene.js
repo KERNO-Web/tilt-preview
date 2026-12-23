@@ -1,4 +1,4 @@
-/* v8: герои и поле. Слушает 'tilt:scene' {game, id, a, b, share, side, colors}. */
+/* v8: герои и поле. На странице матча героев нет, там логотипы команд. Слушает 'tilt:scene' {game, id, a, b, share, side, colors}. */
 (function () {
   'use strict';
   if (!document.getElementById('poster')) return;
@@ -7,7 +7,7 @@
   const CAST = { cs2: ['phoenix', 'darryl'], dota: ['juggernaut', 'bounty'], lol: ['jinx', 'twisted-fate'] };
   const $ = (s) => document.querySelector(s), ca = $('#fig-a'), cb = $('#fig-b'), poster = $('#poster');
   const field = Field.mount($('#field'), { horizon: .47, ink: TILT_THEME.ink() }); document.addEventListener('tilt:theme', () => field.set({ ink: TILT_THEME.ink(), now: true }));
-  const figs = [Figure.mount(ca, { dir: 1, auto: true }), Figure.mount(cb, { dir: -1, auto: true })];
+  const figs = !ca ? [] : [Figure.mount(ca, { dir: 1, auto: true }), Figure.mount(cb, { dir: -1, auto: true })];
   let was = null;
   function edges() { const r = poster.getBoundingClientRect(); return { left: r.left, right: r.right }; }
   function paint(s) {
@@ -33,7 +33,7 @@
     const go = () => { raf = 0; x += (tx - x) * .09; poster.style.setProperty('--px', x.toFixed(3)); if (Math.abs(tx - x) > .004) raf = requestAnimationFrame(go); };
     addEventListener('pointermove', (e) => { tx = e.clientX / innerWidth * 2 - 1; raf = raf || requestAnimationFrame(go); }, { passive: true });
   }
-  const pre = () => Figure.preload(Object.values(CAST).flat().map((c) => A + c + '.webp'));
+  const pre = () => ca && Figure.preload(Object.values(CAST).flat().map((c) => A + c + '.webp'));
   (window.requestIdleCallback || setTimeout)(pre);
   window.TILT_STAGE = { field, figs };
 })();
