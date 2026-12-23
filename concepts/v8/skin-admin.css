@@ -44,3 +44,6 @@
 .st-box,.st-box--sm{ padding:24px; } .st-n{ color:var(--ink); }
 /* карточка игрока: статус ставки виден без прокрутки таблицы */
 .pl .t :is(th,td){ padding-left:5px; padding-right:5px; } @media (min-width:1101px) and (max-width:1600px){ .pl{ grid-template-columns:minmax(0,1fr) 290px; gap:20px; } .pl .t{ font-size:.8125rem; } }
+/* превью матча в окне: время строкой выше, чтобы имя команды читалось; белые логотипы чернилом темы */
+.pv .row{ grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr); grid-template-areas:"st st st" "a c b"; row-gap:8px; height:auto; } .pv .st{ display:flex; gap:8px; align-items:baseline; } .pv .sb{ padding:0 8px; gap:6px; } .pv .sb .v{ font-size:1rem; } .pv .tn b{ font-size:.75rem; } .pv .tn small{ color:var(--ink); }
+.pv .sb .logo,.pv .sb .mono{ width:22px !important; height:22px !important; } .pv .sb .mono{ filter:none; background:var(--q-sheet); color:var(--ink); border-radius:4px; font-size:.75rem; } html[data-theme="dark"] .pv .sb .logo{ filter:none; }
